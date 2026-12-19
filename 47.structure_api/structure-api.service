@@ -1,0 +1,28 @@
+[Unit]
+Description=Plant Virus DB - Structure Prediction API (protein homology)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/structure
+Environment=HOME=/root
+Environment=PYTHONUNBUFFERED=1
+Environment=PVDB_STRUCTURE_DAILY_JOBS=20
+Environment=STRUCTURE_JOB_TIMEOUT=1800
+Environment=STRUCTURE_JOB_TTL_SEC=259200
+ExecStart=/opt/miniconda3/envs/dock/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8702 --workers 1
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/var/log/structure-api.log
+StandardError=append:/var/log/structure-api.log
+# Isolate MODELLER from the docking worker and the web front end.
+Slice=pvdb-jobs.slice
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TasksMax=128
+MemoryMax=4G
+CPUQuota=100%
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,74 @@
+{
+ "schema": "pvdb-marker-tree-manifest/1.0",
+ "engine_version": "1.0.0",
+ "generated_at": "2026-12-18T08:09:49Z",
+ "params": {
+  "mcov": 50.0,
+  "mpident": 25.0,
+  "min_len": 500,
+  "min_orf_aa": 60,
+  "concat_mode": "both",
+  "trim": "trimal_automated1",
+  "tree_method": "fasttree",
+  "max_refs": 60,
+  "input_type": "auto",
+  "threads": 4,
+  "genus": ""
+ },
+ "family": "Virgaviridae",
+ "genus": "",
+ "markers": [
+  "RdRp",
+  "CP",
+  "MP"
+ ],
+ "counts": {
+  "input": 1,
+  "kept": 1,
+  "orfs": 26,
+  "queries_with_hits": 1,
+  "concat": {
+   "and": {
+    "n_sequences": 38,
+    "alignment_length": 1515,
+    "gap_fraction": 0.0,
+    "n_queries": 1,
+    "n_refs": 37
+   },
+   "or": {
+    "n_sequences": 84,
+    "alignment_length": 1515,
+    "gap_fraction": 0.2831,
+    "n_queries": 1,
+    "n_refs": 83
+   }
+  }
+ },
+ "reference_db": {
+  "marker_ref_faa_sha256": "038809929d0f6139c29ab3a2fb88911c90e7b8f6b9ddafd54acf418d0a0c567a",
+  "n_marker_rows": 7520,
+  "n_families": 62
+ },
+ "tool_versions": {
+  "diamond": "diamond version 2.2.5",
+  "mafft": "v7.525 (2024/Mar/13)",
+  "trimal": "trimAl v1.5.rev1 build[2025-11-25]",
+  "fasttree": "FastTree 2.1.11 (protein, -lg)",
+  "iqtree": "IQ-TREE multicore version 2.4.0 for Linux x86 64-bit built Feb  7 2025",
+  "python": "3 (standard library)"
+ },
+ "files": [
+  "combined_and.msa.fa",
+  "combined_or.msa.fa",
+  "marker_coverage.tsv",
+  "marker_hits.tsv",
+  "marker_stats.tsv",
+  "overlay.json",
+  "queries.orf.faa",
+  "result.json",
+  "tree_and.nwk",
+  "tree_or.nwk"
+ ],
+ "interpretation": "Marker-gene trees are inferential guides anchored on classified reference proteins; check branch support, marker coverage per query and reference panel composition before taxonomic conclusions.",
+ "example": true
+}

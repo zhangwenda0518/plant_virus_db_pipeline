@@ -1,0 +1,32 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const strlen: (a: number) => number;
+export const free: (a: number) => void;
+export const buildTree: (a: number, b: number, c: number, d: number, e: number) => void;
+export const buildTreeNT: (a: number, b: number, c: number) => void;
+export const buildTreeProtein: (a: number, b: number, c: number) => void;
+export const calloc: (a: number, b: number) => number;
+export const exp: (a: number) => number;
+export const fabs: (a: number) => number;
+export const fastTreePrecision: (a: number) => void;
+export const fastTreeVersion: (a: number) => void;
+export const ft_clear_error: () => void;
+export const ft_exit_hook: (a: number) => void;
+export const ft_fmt_f64: (a: number, b: number, c: number, d: number, e: number) => void;
+export const ft_last_error: () => number;
+export const ft_reset_alloc: () => void;
+export const log: (a: number) => number;
+export const malloc: (a: number) => number;
+export const realloc: (a: number, b: number) => number;
+export const sqrt: (a: number) => number;
+export const strcat: (a: number, b: number) => number;
+export const strchr: (a: number, b: number) => number;
+export const strcmp: (a: number, b: number) => number;
+export const strcpy: (a: number, b: number) => number;
+export const strncmp: (a: number, b: number, c: number) => number;
+export const strncpy: (a: number, b: number, c: number) => number;
+export const __wbindgen_export_0: (a: number, b: number) => number;
+export const __wbindgen_export_1: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_add_to_stack_pointer: (a: number) => number;
+export const __wbindgen_export_2: (a: number, b: number, c: number) => void;

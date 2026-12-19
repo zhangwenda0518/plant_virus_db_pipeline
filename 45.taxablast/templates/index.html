@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virus Classified (TaxaBLAST) — Plant Virus DB</title>
+<meta name="description" content="Upload FASTA sequences to classify plant viruses with the ICTV TaxaBLAST engine (VMR MSL41 exemplar reference library) and view hits, similarity and full taxonomic lineage.">
+<link rel="canonical" href="https://39.106.101.94/taxablast/">
+<link rel="stylesheet" href="/lib/pvdb-tool.css?v=20261217">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body class="pvdb-tool pvdb-taxablast{% if embed %} embed{% endif %}">
+{% if not embed %}
+<script src="/lib/site-nav.js?v=11"></script>
+<section class="pvdb-hero-band">
+  <div class="pvdb-hero-inner">
+    <p class="pvdb-hero-eyebrow">PLANTVIRUSDB · TAXABLAST</p>
+    <h1>序列 → 病毒分类</h1>
+    <p class="sub">上传 FASTA 序列，使用 ICTV 官方 TaxaBLAST 引擎（VMR MSL41 exemplar 参考库）做 BLAST 比对，
+       返回每条序列的命中、相似度与完整分类谱系。无需登录即可使用。</p>
+    <div class="pvdb-hero-actions">
+      <a href="#job-center">任务中心</a>
+      <a href="/explorer/">返回病毒探索器</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<main class="wrap">
+  <div id="health" class="health" hidden></div>
+
+  <section class="card upload-card">
+    <div class="card-head">
+      <h2>1. 上传序列</h2>
+      <span class="card-tag">ICTV VMR · MSL41</span>
+    </div>
+    <form id="job-form">
+      <div class="upload-grid">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="选择或拖入 FASTA 文件">
+          <input id="file-input" type="file" multiple accept=".fa,.fasta,.fna,.fas,.seq,.txt,.faa" hidden>
+          <div class="dz-icon">⇪</div>
+          <div class="dz-title">拖入 FASTA 文件，或点击选择</div>
+          <div class="dz-hint">支持 .fa / .fasta / .fna / .fas / .faa / .txt ·
+            最多 {{ limits.max_records }} 条序列 · 总计 ≤ {{ limits.max_mb }} MB</div>
+        </div>
+
+        <div class="upload-side">
+          <div class="options">
+            <label class="field">
+              <span>比对类型</span>
+              <select id="task" name="task">
+                {% for value, label in limits.tasks.items() %}
+                <option value="{{ value }}"{% if value == 'blastn' %} selected{% endif %}>{{ value }} — {{ label }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="field narrow">
+              <span>最多命中序列</span>
+              <input id="max-target" type="number" min="1" max="500" value="25">
+            </label>
+            <label class="field narrow">
+              <span>每条命中 HSP</span>
+              <input id="max-hsps" type="number" min="1" max="100" value="25">
+            </label>
+          </div>
+
+          <label class="field">
+            <span>任务名称（可选）</span>
+            <input id="job-name" type="text" maxlength="200" placeholder="默认使用文件名">
+          </label>
+
+          <div class="actions">
+            <button id="submit-btn" class="btn primary" type="submit" disabled>开始比对</button>
+            <span id="form-error" class="form-error" role="alert"></span>
+          </div>
+        </div>
+      </div>
+      <ul id="file-list" class="file-list"></ul>
+    </form>
+  </section>
+
+  <section class="card" id="job-center">
+    <div class="section-head">
+      <h2>2. 任务中心</h2>
+      <button id="clear-btn" class="btn ghost small" type="button">清除本机记录</button>
+    </div>
+    <p class="center-hint">
+      <strong>无需注册。</strong>每个任务都有一个可直接分享的链接：提交后地址栏会变成
+      <code>?job=&lt;UID&gt;</code>，点任务卡上的「复制链接」即可发给别人，或粘贴到任意浏览器
+      在 {{ limits.retention_days }} 天内查看。拿到链接的人都能查看结果，请勿提交敏感或未公开序列。
+    </p>
+    <p id="empty-state" class="empty">还没有任务。上传 FASTA 后，任务和结果会显示在这里。</p>
+    <div id="jobs" class="jobs"></div>
+  </section>
+
+  <section class="card note">
+    <h2>说明</h2>
+    <ul>
+      {% if backend == 'ictv' %}
+      <li><strong>当前使用 ICTV 公共服务</strong>（{{ remote_url }}）执行比对：
+        上传的序列会发送到 ICTV 服务器，结果由 ICTV 返回。请勿提交敏感或未公开序列。</li>
+      <li>该接口是 ICTV 官网前端使用的内部接口，不是正式承诺的 API；如遇官网改版或限流，
+        服务可能暂时不可用。</li>
+      {% else %}
+      <li>本机使用 ICTV 官方 TaxaBLAST 容器镜像执行比对，序列不会离开本服务器。</li>
+      {% endif %}
+      <li>参考库为 ICTV VMR MSL41 的 exemplar 序列；分类结果以最新 ICTV 发布为准。</li>
+      <li>任务串行执行，单任务最长 30 分钟；请勿一次提交过多长序列。</li>
+      <li>结果保留 {{ limits.retention_days }} 天。任务 UID 就是分享链接的钥匙：任何拿到链接的人
+        都能查看（无需注册）；到期后自动删除，请及时保存 CSV/JSON/ZIP。</li>
+      <li>任务中心列表保存在本浏览器（localStorage）；换设备时用任务链接打开即可。</li>
+      <li>引擎与参考数据来自
+        <a href="https://github.com/ICTV-Virus-Knowledgebase/ICTVtaxablast" target="_blank" rel="noopener">ICTVtaxablast</a>，
+        分类数据版权归 ICTV 所有。</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  window.TAXABLAST = {
+    maxBytes: {{ limits.max_mb }} * 1024 * 1024,
+    maxRecords: {{ limits.max_records }},
+    retentionDays: {{ limits.retention_days }}
+  };
+</script>
+<script src="static/app.js"></script>
+<script src="/i18n.js"></script>
+</body>
+</html>

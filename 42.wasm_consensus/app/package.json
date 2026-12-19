@@ -1,0 +1,40 @@
+{
+  "name": "plant-virus-wasm-consensus",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "test": "node --test tests/plantPanel.test.mjs tests/contigPipeline.test.mjs tests/exampleData.test.mjs tests/coverageProfile.test.mjs",
+    "test:e2e": "node tests/e2e_minimap2.cjs",
+    "lint": "eslint src --ext js,jsx --report-unused-disable-directives --max-warnings 0",
+    "preview": "vite preview",
+    "host": "python3 run_website.py",
+    "host-dev": "http-server dist/ -p 8000 -c-1"
+  },
+  "dependencies": {
+    "@gera2ld/tarjs": "^0.3.1",
+    "@zip.js/zip.js": "^2.25.0",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
+    "marked": "^18.3.0",
+    "pako": "^3.0.3",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.1",
+    "sass": "^1.108.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react-swc": "^4.3.3",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "http-server": "^14.1.1",
+    "vite": "^8.4.0"
+  }
+}

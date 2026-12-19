@@ -1,0 +1,106 @@
+{
+  "schema": "pvdb-wasm-consensus-example-v1",
+  "generated": "2026-12-16",
+  "species_id": "Tomato_mosaic_leaf_curl_virus_c11e45b8",
+  "species_name": "Tomato mosaic leaf curl virus",
+  "family": "Geminiviridae",
+  "references": [
+    {
+      "acc": "NC_005850.1",
+      "seg": "DNA-A",
+      "len": 2560,
+      "topology": "circular"
+    },
+    {
+      "acc": "NC_005851.1",
+      "seg": "DNA-B",
+      "len": 2525,
+      "topology": "circular"
+    }
+  ],
+  "refs": [
+    "NC_005850.1",
+    "NC_005851.1"
+  ],
+  "variants": [
+    {
+      "acc": "NC_005850.1",
+      "seg": "DNA-A",
+      "tag": "v1",
+      "pos": 640,
+      "ref": "T",
+      "alt": "C"
+    },
+    {
+      "acc": "NC_005850.1",
+      "seg": "DNA-A",
+      "tag": "v2",
+      "pos": 1843,
+      "ref": "A",
+      "alt": "G"
+    },
+    {
+      "acc": "NC_005851.1",
+      "seg": "DNA-B",
+      "tag": "v1",
+      "pos": 631,
+      "ref": "G",
+      "alt": "A"
+    },
+    {
+      "acc": "NC_005851.1",
+      "seg": "DNA-B",
+      "tag": "v2",
+      "pos": 1818,
+      "ref": "A",
+      "alt": "G"
+    }
+  ],
+  "examples": {
+    "reads": {
+      "input_mode": "reads",
+      "files": [
+        {
+          "path": "example/reads.fastq.gz",
+          "name": "example_reads.fastq.gz",
+          "type": "application/gzip"
+        }
+      ],
+      "params": {
+        "minDepth": 10,
+        "minBaseQuality": 20,
+        "minFreq": 0.5,
+        "ambigSymbol": "N",
+        "trimInput": false,
+        "keepMultimapped": "none"
+      },
+      "stats": {
+        "reads": 2712,
+        "read_length": 150,
+        "coverage": 80,
+        "error_rate": 0.002
+      }
+    },
+    "contigs": {
+      "input_mode": "contigs",
+      "files": [
+        {
+          "path": "example/contigs.fasta",
+          "name": "example_contigs.fasta",
+          "type": "text/plain"
+        }
+      ],
+      "params": {
+        "alignPreset": "asm5",
+        "contigMinSupport": 1,
+        "minFreq": 0.5,
+        "ambigSymbol": "N",
+        "useIupac": false,
+        "keepMultimapped": "none"
+      },
+      "stats": {
+        "contigs": 4
+      }
+    }
+  }
+}

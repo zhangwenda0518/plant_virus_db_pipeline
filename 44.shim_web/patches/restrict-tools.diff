@@ -1,0 +1,34 @@
+--- a/internal/cli/run.go
++++ b/internal/cli/run.go
+@@ -59,13 +59,10 @@
+ 	if err != nil {
+ 		return "", err
+ 	}
++	// Public web deployment: no shell, no file access.  The only tools are
++	// load_skill and the configured MCP servers, so a prompt-injected visitor
++	// cannot read /opt/.../.env or run commands as the service user.
+ 	registry := tools.NewRegistry()
+-	files, err := tools.NewFileTools(a.Workspace)
+-	if err != nil {
+-		return "", err
+-	}
+-	files.Register(registry)
+-	tools.ShellTool{Root: a.Workspace}.Register(registry)
+ 	skillManager := skills.Manager{GlobalDir: configSkillDir(a), Workspace: a.Workspace}
+ 	skillManager.Register(registry)
+ 	if mode != "read-only" {
+--- a/internal/cli/mcp.go
++++ b/internal/cli/mcp.go
+@@ -111,12 +111,6 @@
+ 
+ func (a *App) toolsCommand(ctx context.Context) error {
+ 	registry := tools.NewRegistry()
+-	files, err := tools.NewFileTools(a.Workspace)
+-	if err != nil {
+-		return err
+-	}
+-	files.Register(registry)
+-	tools.ShellTool{Root: a.Workspace}.Register(registry)
+ 	a.skillManager().Register(registry)
+ 	for _, err := range a.MCP.RegisterAll(ctx, registry) {
+ 		fmt.Fprintln(a.Err, "mcp:", err)

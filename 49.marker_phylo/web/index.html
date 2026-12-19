@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en" data-i18n-doc="Marker-Gene Phylogeny · PlantVirusDB|Marker 基因树 · PlantVirusDB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Marker-Gene Phylogeny · PlantVirusDB</title>
+<meta name="description" content="Plant-virus marker-gene phylogeny: core-gene catalog for 62 families / 285 genera, DIAMOND marker search, MAFFT reference-anchored alignments, AND/OR concatenation, FastTree, and an interactive tree + genome overlay viewer." />
+<link rel="canonical" href="https://39.106.101.94/tools/phylo-marker/" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="stylesheet" href="style.css?v=20261218f" />
+</head>
+<body>
+<script src="/lib/site-nav.js?v=11"></script>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">PLANTVIRUSDB · MARKER-GENE PHYLOGENY</p>
+    <h1 data-i18n="Plant Virus Marker-Gene Tree|植物病毒 Marker 基因树">Plant Virus Marker-Gene Tree</h1>
+    <p class="lead" data-i18n="Built on the ICTV 2026 core-gene catalog (62 families / 285 genera): six-frame ORFs from query sequences are searched against the marker reference protein database with DIAMOND, best hits are aligned with the reference marker panel using MAFFT, markers are concatenated in AND / OR mode, and a protein phylogeny anchored to classified references is inferred and displayed in Archaeopteryx with genome tracks and homology links.|基于 ICTV 2026 核心分类基因目录（62 科 / 285 属），把查询序列的六框 ORF 用 DIAMOND 比对到 marker 参考蛋白库，取最佳命中后与参考 marker 序列一起用 MAFFT 比对，按 AND / OR 拼接多个 marker，构建带分类锚点的蛋白系统发育树，并在浏览器中用 Archaeopteryx 叠加基因组轨道与同源连线。">Built on the ICTV 2026 core-gene catalog (62 families / 285 genera): six-frame ORFs from query sequences are searched against the marker reference protein database with DIAMOND, best hits are aligned with the reference marker panel using MAFFT, markers are concatenated in AND / OR mode, and a protein phylogeny anchored to classified references is inferred and displayed in Archaeopteryx with genome tracks and homology links.</p>
+    <div class="hero-links">
+      <a href="/tools/phylo/" data-i18n="Phylogeny &amp; Synteny (whole-genome) /tools/phylo/|Phylogeny &amp; Synteny（全基因组建树 /tools/phylo/）">Phylogeny &amp; Synteny (whole-genome) /tools/phylo/</a>
+      <a href="/phylo/" data-i18n="ICTV taxonomy tree|ICTV 分类树">ICTV taxonomy tree</a>
+      <a href="/phylo/molecular/" data-i18n="ICTV molecular trees|ICTV 分子树">ICTV molecular trees</a>
+    </div>
+  </div>
+</header>
+
+<div class="phylo-tab-nav" role="tablist" aria-label="Phylogeny tools">
+  <a href="/tools/phylo/"><span data-i18n="Phylogeny &amp; Synteny|进化树与共线性">Phylogeny &amp; Synteny</span> <span class="tab-badge" data-i18n="whole-genome|全基因组">whole-genome</span></a>
+  <a class="active" href="/tools/phylo-marker/"><span data-i18n="Marker-Gene Tree|Marker 基因树">Marker-Gene Tree</span> <span class="tab-badge" data-i18n="62 families · 285 genera|62 科 · 285 属">62 families · 285 genera</span></a>
+</div>
+
+<div class="page">
+  <div class="workspace">
+    <section class="card input-card">
+      <div class="card-head">
+        <h2 data-i18n="Build a marker-gene tree|构建 Marker 基因树">Build a marker-gene tree</h2>
+        <p data-i18n="Paste a nucleotide FASTA (recommended; six-frame translation) or a protein FASTA, choose a family/genus and core markers, and submit a server-side job. Results can be viewed and downloaded directly.|输入核酸 FASTA（推荐，自动六框翻译）或蛋白 FASTA，选择科/属与核心 marker，提交后服务端任务运行；结果可直接查看、下载。">Paste a nucleotide FASTA (recommended; six-frame translation) or a protein FASTA, choose a family/genus and core markers, and submit a server-side job. Results can be viewed and downloaded directly.</p>
+      </div>
+
+      <div class="field-block">
+        <label class="block-label" for="seqInput" data-i18n="1 · Input sequences (FASTA)|1 · 输入序列（FASTA）">1 · Input sequences (FASTA)</label>
+        <textarea id="seqInput" spellcheck="false" placeholder="&gt;sample_1&#10;ATGCGT...&#10;&gt;sample_2&#10;ATGCGT..."></textarea>
+        <div class="row-meta"><span id="seqCount">0 sequences</span><span data-i18n="≤ 50 sequences · ≤ 2 MB|≤ 50 条序列 · ≤ 2 MB">≤ 50 sequences · ≤ 2 MB</span></div>
+        <div class="btn-row">
+          <label class="file-btn"><span data-i18n="Upload FASTA|上传 FASTA">Upload FASTA</span><input id="fileInput" type="file" accept=".fa,.fasta,.fna,.faa,.fas,.txt" /></label>
+          <button type="button" id="loadTmv" class="ghost small" data-i18n="Example: TMV|示例：TMV">Example: TMV</button>
+          <button type="button" id="loadCsmv" class="ghost small" data-i18n="Example: CSMV|示例：CSMV">Example: CSMV</button>
+          <button type="button" id="loadTbsv" class="ghost small" data-i18n="Example: TBSV|示例：TBSV">Example: TBSV</button>
+          <button type="button" id="clearInput" class="ghost small" data-i18n="Clear|清空">Clear</button>
+        </div>
+      </div>
+
+      <div class="field-block">
+        <div class="block-label" data-i18n="2 · Family &amp; core-gene markers|2 · 科与核心分类基因">2 · Family &amp; core-gene markers</div>
+        <div class="param-grid two">
+          <label class="field"><span data-i18n="Family|科">Family</span>
+            <select id="familySelect"><option value="auto" data-i18n="Auto-detect from marker hits|按 marker 命中自动识别">Auto-detect from marker hits</option></select>
+          </label>
+          <label class="field"><span data-i18n="Genus (optional)|属（可选）">Genus (optional)</span>
+            <select id="genusSelect"><option value="" data-i18n="All genera (family-level)|全部属（科级）">All genera (family-level)</option></select>
+          </label>
+        </div>
+        <div id="familyInfo" class="family-info">Loading core-gene catalog…</div>
+        <div class="marker-head"><span class="block-label" data-i18n="Markers|Marker 选择">Markers</span><span id="markerHint" class="hint"></span></div>
+        <div id="markerList" class="marker-list"></div>
+      </div>
+
+      <div class="field-block">
+        <div class="block-label" data-i18n="3 · Parameters|3 · 参数">3 · Parameters</div>
+        <div class="param-grid">
+          <label class="field"><span data-i18n="Input type|输入类型">Input type</span>
+            <select id="inputType">
+              <option value="auto" selected data-i18n="Auto (detect)|自动识别">Auto (detect)</option>
+              <option value="nucleotide" data-i18n="Nucleotide (six-frame ORF)|核酸（六框 ORF）">Nucleotide (six-frame ORF)</option>
+              <option value="protein" data-i18n="Protein (already translated)|蛋白（已翻译）">Protein (already translated)</option>
+            </select>
+          </label>
+          <label class="field"><span data-i18n="Concat mode|拼接方式">Concat mode</span>
+            <select id="concatMode">
+              <option value="and" selected data-i18n="AND (intersection)|AND（交集）">AND (intersection)</option>
+              <option value="or" data-i18n="OR (union, gap-padded)|OR（并集，补 gap）">OR (union, gap-padded)</option>
+              <option value="both" data-i18n="Both AND + OR|同时生成 AND + OR">Both AND + OR</option>
+            </select>
+          </label>
+          <label class="field"><span data-i18n="Trim|修剪">Trim</span>
+            <select id="trimMode">
+              <option value="trimal_automated1" selected data-i18n="trimAl automated1|trimAl automated1（自动修剪）">trimAl automated1</option>
+              <option value="trimal_gt">trimAl -gt 0.8 -st 0.005</option>
+              <option value="none" data-i18n="No trimming|不修剪">No trimming</option>
+            </select>
+          </label>
+          <label class="field"><span data-i18n="Tree method|建树方法">Tree method</span>
+            <select id="treeMethod">
+              <option value="fasttree" selected data-i18n="FastTree (LG, protein)|FastTree（LG 蛋白模型）">FastTree (LG, protein)</option>
+              <option value="iqtree" data-i18n="IQ-TREE MFP+UFBoot (slower, minutes)|IQ-TREE MFP+UFBoot（较慢，数分钟）">IQ-TREE MFP+UFBoot (slower, minutes)</option>
+            </select>
+          </label>
+          <label class="field"><span data-i18n="Min query length|查询最小长度">Min query length</span>
+            <input id="minLen" type="number" value="500" min="50" max="100000" step="50" />
+          </label>
+          <label class="field"><span data-i18n="Min ORF length (aa)|最小 ORF 长度（aa）">Min ORF length (aa)</span>
+            <input id="minOrf" type="number" value="60" min="20" max="1000" step="10" />
+          </label>
+          <label class="field"><span data-i18n="Min coverage % (mcov)|最小覆盖度 %（mcov）">Min coverage % (mcov)</span>
+            <input id="mcov" type="number" value="50" min="0" max="100" step="1" />
+          </label>
+          <label class="field"><span data-i18n="Min identity % (mpident)|最小相似度 %（mpident）">Min identity % (mpident)</span>
+            <input id="mpident" type="number" value="25" min="0" max="100" step="1" />
+          </label>
+          <label class="field"><span data-i18n="Max reference panel|最大参考面板">Max reference panel</span>
+            <input id="maxRefs" type="number" value="60" min="10" max="150" step="10" />
+          </label>
+        </div>
+        <p class="hint" data-i18n="Coverage defaults to requiring both query and reference coverage ≥ mcov. For long polyprotein queries (e.g. Potyviridae/Secoviridae), a hit is accepted when reference coverage ≥ mcov and query length ≥ 1.5× reference; only the aligned marker slice enters the tree.|覆盖度默认要求查询与参考双覆盖 ≥ mcov；若查询为长多聚蛋白（如 Potyviridae/Secoviridae），参考覆盖达标且查询长度 ≥ 1.5× 参考时按“嵌入 marker”接受，只取比对到的 marker 片段进入树。">Coverage defaults to requiring both query and reference coverage ≥ mcov. For long polyprotein queries (e.g. Potyviridae/Secoviridae), a hit is accepted when reference coverage ≥ mcov and query length ≥ 1.5× reference; only the aligned marker slice enters the tree.</p>
+      </div>
+
+      <button id="submitBtn" class="primary big" data-i18n="Build marker tree|构建 Marker 树">Build marker tree</button>
+      <div id="jobStatus" class="status"></div>
+      <div id="progressWrap" class="progress-wrap hidden"><div id="progressBar" class="progress-bar"></div></div>
+      <div id="jobMeta" class="job-meta"></div>
+    </section>
+
+    <section class="card result-card">
+      <div class="result-head">
+        <h2 data-i18n="Result &amp; tree viewer|结果与树查看器">Result &amp; tree viewer</h2>
+        <div class="result-head-right">
+          <button type="button" id="loadExampleResult" class="ghost small" data-i18n="Example result|示例结果">Example result</button>
+          <div id="resultMeta" class="meta">–</div>
+        </div>
+      </div>
+      <div id="emptyResult" class="empty-result">
+        <span data-i18n-html="Submit a FASTA query, or open a completed marker-tree job via &lt;code&gt;?jobID=…&lt;/code&gt;.|提交一条 FASTA 查询，或通过 &lt;code&gt;?jobID=…&lt;/code&gt; 打开已完成的 marker 树任务。">Submit a FASTA query, or open a completed marker-tree job via <code>?jobID=…</code>.</span>
+      </div>
+      <div id="resultBody" class="hidden">
+        <div id="summaryBox" class="summary-box"></div>
+        <div id="warningsBox" class="warnings"></div>
+
+        <div class="viewer-layout-res">
+          <section class="control-card-res">
+            <h3 data-i18n="Viewer controls|查看器控制">Viewer controls</h3>
+            <div id="viewerControls" class="control-host-res" data-i18n-skip>
+              <div class="hint" data-i18n="Archaeopteryx controls appear after a tree is loaded.|树加载后显示 Archaeopteryx 控制面板。">Archaeopteryx controls appear after a tree is loaded.</div>
+            </div>
+          </section>
+          <section class="viewer-card-res">
+            <div class="tree-head">
+              <h3 data-i18n="Tree &amp; marker overlay|树与 marker 叠加">Tree &amp; marker overlay</h3>
+              <div id="treeMeta" class="meta">–</div>
+            </div>
+            <div id="treeTabs" class="tree-tabs"></div>
+            <div id="treeBox" data-i18n-skip></div>
+            <div class="legend-row">
+              <span><i class="sw"></i> <span data-i18n="marker / ORF|marker / ORF">marker / ORF</span></span>
+              <span><i class="sw link"></i> <span data-i18n="protein identity (30 → 100%)|蛋白同一性（30 → 100%）">protein identity (30 → 100%)</span></span>
+              <span><i class="sw band"></i> <span data-i18n="genus band|属色带">genus band</span></span>
+            </div>
+          </section>
+        </div>
+
+        <div id="downloadRow" class="download-row"></div>
+
+        <div class="tables-wrap">
+          <details open>
+            <summary data-i18n="Marker coverage matrix (query × marker)|Marker 覆盖矩阵（查询 × marker）">Marker coverage matrix (query × marker)</summary>
+            <div id="coverageTable" class="table-scroll"></div>
+          </details>
+          <details>
+            <summary data-i18n="Marker hit details (best hit per query × marker)|Marker 命中明细（每条查询 × marker 最佳命中）">Marker hit details (best hit per query × marker)</summary>
+            <div id="hitsTable" class="table-scroll"></div>
+          </details>
+          <details>
+            <summary data-i18n="Reference panel statistics (marker_stats.tsv)|参考面板统计（marker_stats.tsv）">Reference panel statistics (marker_stats.tsv)</summary>
+            <div id="statsTable" class="table-scroll"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card info-card">
+    <h3 data-i18n="Methods and interpretation boundaries|方法说明与解读边界">Methods and interpretation boundaries</h3>
+    <p data-i18n-html="&lt;b&gt;Marker catalog:&lt;/b&gt; core classification genes for 62 plant-virus families / 285 genera curated from the ICTV 2026 family reports and threshold tables (&lt;code&gt;FULL_ICTV_62_FAMILY/GENUS_THRESHOLDS_METHODS&lt;/code&gt;, &lt;code&gt;CORE_GENES_GENOME_ORG_BY_FAMILY/GENUS&lt;/code&gt;). Each family panel shows its recommended phylogeny molecule (&lt;code&gt;phylogeny_molecule&lt;/code&gt;) and core replication/structure genes.|&lt;b&gt;Marker 目录：&lt;/b&gt;62 个植物病毒科 / 285 个属的核心分类基因整理自 ICTV 2026 各科报告与阈值表（&lt;code&gt;FULL_ICTV_62_FAMILY/GENUS_THRESHOLDS_METHODS&lt;/code&gt;、&lt;code&gt;CORE_GENES_GENOME_ORG_BY_FAMILY/GENUS&lt;/code&gt;）；每科页面显示其推荐系统发育分子（&lt;code&gt;phylogeny_molecule&lt;/code&gt;）与核心复制/结构基因。"><b>Marker catalog:</b> core classification genes for 62 plant-virus families / 285 genera curated from the ICTV 2026 family reports and threshold tables (<code>FULL_ICTV_62_FAMILY/GENUS_THRESHOLDS_METHODS</code>, <code>CORE_GENES_GENOME_ORG_BY_FAMILY/GENUS</code>). Each family panel shows its recommended phylogeny molecule (<code>phylogeny_molecule</code>) and core replication/structure genes.</p>
+    <p data-i18n-html="&lt;b&gt;Reference database:&lt;/b&gt; built from &lt;code&gt;Plant_Virus_proteins.faa&lt;/code&gt; (NCBI CDS translations) + &lt;code&gt;Plant_Virus_Ref.Info.tsv&lt;/code&gt; annotations; one longest protein per species per marker, searched with DIAMOND blastp. Nucleotide queries are six-frame translated (standard genetic code) first.|&lt;b&gt;参考库：&lt;/b&gt;&lt;code&gt;Plant_Virus_proteins.faa&lt;/code&gt;（NCBI CDS 翻译）+ &lt;code&gt;Plant_Virus_Ref.Info.tsv&lt;/code&gt; 注释构建，一个物种每个 marker 取最长蛋白，DIAMOND blastp 检索；查询核酸先做六框 ORF 翻译（标准遗传密码）。"><b>Reference database:</b> built from <code>Plant_Virus_proteins.faa</code> (NCBI CDS translations) + <code>Plant_Virus_Ref.Info.tsv</code> annotations; one longest protein per species per marker, searched with DIAMOND blastp. Nucleotide queries are six-frame translated (standard genetic code) first.</p>
+    <p data-i18n-html="&lt;b&gt;Alignment and tree:&lt;/b&gt; each marker reference panel (genus-balanced, one sequence per species, default ≤60) is pre-aligned and cached; query sequences are added with &lt;code&gt;mafft --add&lt;/code&gt;; trimAl is optional; AND mode keeps only sequences carrying every selected marker, OR mode pads missing markers with gaps (inflating the alignment and reducing topological comparability — the page warns when gap fraction is high); FastTree uses the protein LG model and support values are shown on nodes.|&lt;b&gt;比对与建树：&lt;/b&gt;每个 marker 的参考面板（属平衡抽样，每物种 1 条，默认 ≤60 条）预比对并缓存，查询序列用 &lt;code&gt;mafft --add&lt;/code&gt; 加入；trimAl 可选；AND 模式只保留拥有全部所选 marker 的序列，OR 模式对缺失 marker 补 gap（会膨胀比对、降低拓扑可比性，页面会警告）；FastTree 使用蛋白 LG 模型，支持度显示在节点上。"><b>Alignment and tree:</b> each marker reference panel (genus-balanced, one sequence per species, default ≤60) is pre-aligned and cached; query sequences are added with <code>mafft --add</code>; trimAl is optional; AND mode keeps only sequences carrying every selected marker, OR mode pads missing markers with gaps (inflating the alignment and reducing topological comparability — the page warns when gap fraction is high); FastTree uses the protein LG model and support values are shown on nodes.</p>
+    <p data-i18n-html="&lt;b&gt;Interpretation boundary:&lt;/b&gt; a marker tree is a fast/medium-precision phylogenomic inference anchored on classified references; results depend on the chosen markers, reference panel and thresholds. Build segmented viruses per segment, and check recombination-prone genera (e.g. Begomovirus) with &lt;a href=&quot;/tools/sdt/&quot;&gt;Sequence Demarcation (SDT)&lt;/a&gt;.|&lt;b&gt;解读边界：&lt;/b&gt;marker 树是带参考锚点的快速/中等精度系统发育推断，结果依赖所选 marker、参考面板与阈值；分节段病毒请按片段分别建树，重组频繁的类群（如 Begomovirus）应结合 &lt;a href=&quot;/tools/sdt/&quot;&gt;Sequence Demarcation (SDT)&lt;/a&gt; 与重组分析。"><b>Interpretation boundary:</b> a marker tree is a fast/medium-precision phylogenomic inference anchored on classified references; results depend on the chosen markers, reference panel and thresholds. Build segmented viruses per segment, and check recombination-prone genera (e.g. Begomovirus) with <a href="/tools/sdt/">Sequence Demarcation (SDT)</a>.</p>
+  </section>
+</div>
+
+<script src="../phylo/vendor/archaeopteryx/d3.v7.min.js"></script>
+<script src="../phylo/vendor/archaeopteryx/sax.js"></script>
+<script src="../phylo/vendor/archaeopteryx/phyloxml.js"></script>
+<script src="../phylo/vendor/archaeopteryx/forester.js"></script>
+<script src="../phylo/vendor/archaeopteryx/jspdf.umd.min.js"></script>
+<script src="../phylo/vendor/archaeopteryx/svg2pdf.umd.min.js"></script>
+<script src="../phylo/vendor/archaeopteryx/archaeopteryx.js?v=20261218e"></script>
+<script type="module" src="app.js?v=20261218g"></script>
+</body>
+</html>

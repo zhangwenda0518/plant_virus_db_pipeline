@@ -1,0 +1,31 @@
+[Unit]
+Description=Plant Virus DB - SHIM web agent gateway (SSE)
+After=network.target pvdb-mcp.service
+Wants=network.target
+
+[Service]
+Type=simple
+User=pvdb
+Group=pvdb
+WorkingDirectory=/opt/plant_virus_db/shim_web
+EnvironmentFile=/etc/pvdb-shim.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/local/bin/gunicorn -w 1 --threads 8 \
+  -b 127.0.0.1:5030 --timeout 900 --graceful-timeout 30 \
+  --log-level info wsgi:app
+Restart=always
+RestartSec=10
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/srv/pvdb-agent
+
+[Install]
+WantedBy=multi-user.target

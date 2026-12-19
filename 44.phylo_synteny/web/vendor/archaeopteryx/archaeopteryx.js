@@ -1,0 +1,9865 @@
+/**
+ *  Copyright (C) 2026 Christian M. Zmasek
+ *  Copyright (C) 2026 Yun Zhang
+ *  Copyright (C) 2026 J. Craig Venter Institute
+ *  All rights reserved
+ *
+ *  This library is free software; you can redistribute it and/or
+ *  modify it under the terms of the GNU Lesser General Public
+ *  License as published by the Free Software Foundation; either
+ *  version 3 of the License, or (at your option) any later version.
+ *
+ *  This library is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ *  Lesser General Public License for more details.
+ *
+ *  You should have received a copy of the GNU Lesser General Public
+ *  License along with this library; if not, see
+ *  <https://www.gnu.org/licenses/>.
+ *
+ */
+
+// v 3.0.0
+// 2026-09-04
+//
+// Archaeopteryx.js is a software tool for the visualization and
+// analysis of highly annotated phylogenetic trees.
+//
+// Availability:
+//   https://github.com/cmzmasek/archaeopteryx-js
+//   https://www.npmjs.com/package/archaeopteryx
+//
+// Dependencies (loadable as plain <script> tags, via AMD, or via
+// require("archaeopteryx") -- see the UMD header below and the README's
+// "Loading the library"):
+// * forester.js: https://www.npmjs.com/package/archaeopteryx
+// * phyloxml.js: https://www.npmjs.com/package/phyloxml
+// * d3.js (version 7): https://www.npmjs.com/package/d3
+// * sax.js (1.6.1): https://www.npmjs.com/package/sax/v/1.6.1
+//
+//   For raster (PNG) export (optional -- the PNG entry appears in the Download
+//   menu only when window.Canvg is present; canvg 4.x publishes ES modules
+//   only, no classic-script global, so the embedder bridges it themselves --
+//   see the docs pages -- the same "optional, embedder-supplied global"
+//   contract already used below for vector PDF export via jsPDF/svg2pdf.js):
+// * canvg (4.x): https://www.npmjs.com/package/canvg
+//
+//   File (Newick/New Hampshire, Nexus, phyloXML, FASTA) and SVG download, as well as
+//   saving the PNG, use native browser APIs (Blob, canvas.toBlob, and an
+//   <a download> link), so Blob.js, canvas-toBlob.js and FileSaver.js are no
+//   longer required.
+//
+//   The user interface (control panel, sliders, dialogs) is built with native
+//   DOM elements, so jQuery UI (and its CSS) is no longer required.
+//
+//
+// Documentation and live demos:
+// https://cmzmasek.github.io/archaeopteryx-js/
+
+// UMD: one file that loads everywhere an embedder might put it --
+//  * plain <script> tags (browser globals; the classic path, unchanged),
+//  * AMD loaders such as Dojo (BV-BRC) -- the module reads its dependencies
+//    off the page's globals when first required, and ALSO keeps setting
+//    window.archaeopteryx so script-tag code on the same page still works,
+//  * CommonJS / bundlers / Node via require("archaeopteryx") -- pre-set
+//    globals win (so tests can stub), then the package's own dependencies;
+//    with no d3 at all the module still loads and every parser works, only
+//    launch() needs d3 and says so by name.
+// Dependencies are checked when they are USED, with a message naming what is
+// missing -- never at load time, where a bare identifier would explode as an
+// unhelpful ReferenceError before any message could be produced.
+/* global define */
+(function (root, factory) {
+    if (typeof define === 'function' && define.amd) {
+        define([], function () {
+            let a = factory(root, root.d3, root.forester, root.phyloXml);
+            root.archaeopteryx = a;
+            return a;
+        });
+    } else if (typeof module === 'object' && module !== null && module.exports) {
+        // property reads off root, never bare `typeof name`: a consumer's own
+        // top-level `const d3 = ...` in the same evaluation context (node -e,
+        // the REPL) puts that name in its temporal dead zone during this
+        // require, where even typeof throws
+        let reqOpt = function (name) {
+            try { return require(name); } catch { return undefined; }
+        };
+        let fo = (root.forester !== undefined) ? root.forester
+            : (function () { let m = reqOpt('./forester'); return m ? m.forester : undefined; })();
+        let px = (root.phyloXml !== undefined) ? root.phyloXml
+            : (function () { let m = reqOpt('phyloxml'); return m ? m.phyloXml : undefined; })();
+        module.exports.archaeopteryx = factory(root,
+            (root.d3 !== undefined) ? root.d3 : reqOpt('d3'), fo, px);
+    } else {
+        root.archaeopteryx = factory(root, root.d3, root.forester, root.phyloXml);
+    }
+})(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this),
+function (root, d3, forester, phyloXml) {
+
+    "use strict";
+
+    // The public namespace. (The old code hung everything off the enclosing
+    // IIFE's own function name -- a plain object says what it is.)
+    let archaeopteryx = {};
+
+    const VERSION = '3.0.0';
+    const WEBSITE = 'https://cmzmasek.github.io/archaeopteryx-js/';
+    const DESKTOP_WEBSITE = 'https://cmzmasek.github.io/archaeopteryx/';
+    const SOURCE_WEBSITE = 'https://github.com/cmzmasek/archaeopteryx-js';
+    const LICENSE_WEBSITE = 'https://github.com/cmzmasek/archaeopteryx-js/blob/master/LICENSE';
+    const LICENSE_NAME = 'LGPL-3.0-or-later';
+    const NAME = 'Archaeopteryx.js';
+
+    // Categorical visualization palette: Observable10 (2023; clearer colour-
+    // vision separation than the old category10) followed by a darkened
+    // counterpart of each for fields of 11-20 values. ONE palette for every
+    // cardinality -- the old category10/20/50 switch recoloured the whole
+    // tree whenever a field crossed a threshold.
+    const VIS_COLOR_PALETTE = [
+        '#4269d0', '#efb118', '#ff725c', '#6cc5b0', '#3ca951',
+        '#ff8ab7', '#a463f2', '#97bbf5', '#9c6b4e', '#9498a0',
+        '#304c97', '#ad8011', '#b95343', '#4e8f80', '#2c7b3b',
+        '#b96485', '#7748b0', '#6e88b2', '#714e39', '#6b6e74'];
+    // 3-stop viridis for numeric ranges (colour-vision-safe); domain is the
+    // field's min / mean / max over the whole tree.
+    const VIS_COLOR_RAMP = ['#440154', '#21908C', '#FDE725'];
+    // The 7 distinct fill symbols d3 v7 actually has -- the old auto list
+    // offered triangle-up AND triangle-down, which v7 renders identically.
+    const VIS_SHAPES = ['circle', 'square', 'diamond', 'triangle', 'cross', 'star', 'wye'];
+
+    // Past the palette's 20 entries, wide categorical fields continue the
+    // desktop's qualitativeColor scheme: each further cycle re-uses the
+    // palette blended increasingly toward white (odd cycles) then black
+    // (even), capped at 0.55 -- deterministic for any number of values.
+    function extendedPaletteColor(i) {
+        const len = VIS_COLOR_PALETTE.length;
+        let c = VIS_COLOR_PALETTE[i % len];
+        let cycle = Math.floor(i / len);
+        if (cycle === 0) {
+            return c;
+        }
+        let f = Math.min(0.55, 0.2 * cycle);
+        return d3.interpolateRgb(c, (cycle % 2) === 1 ? '#ffffff' : '#000000')(f);
+    }
+
+    // -----------------------------
+    // Named colors and orientations
+    // -----------------------------
+    const WHITE = '#ffffff';
+
+    // ------------------------------
+    // File suffixes
+    // ------------------------------
+    const NH_SUFFIX = '.tre';
+    const PDF_SUFFIX = '.pdf';
+    const PNG_SUFFIX = '.png';
+    const SVG_SUFFIX = '.svg';
+    const XML_SUFFIX = '.xml';
+    const FASTA_SUFFIX = '.fasta';
+    const NEXUS_SUFFIX = '.nexus';
+
+
+    // ---------------------------
+    // Default values for options
+    // ---------------------------
+    const BACKGROUND_COLOR_DEFAULT = '#f0f0f0';
+    const BACKGROUND_COLOR_FOR_PRINT_EXPORT_DEFAULT = '#ffffff';
+    const BRANCH_COLOR_DEFAULT = '#909090';
+    const BRANCH_WIDTH_DEFAULT = 1;
+        const FONT_SIZE_DEFAULT = 11; // the label font; support and branch-length values draw 2px smaller (floor 6)
+    // Whatever sans-serif the reader's own system renders best: system-ui first,
+    // then the named faces for platforms that do not honour it, then the generic.
+    const FONT_DEFAULTS = ['system-ui', '-apple-system', 'Segoe UI', 'Roboto',
+        'Helvetica Neue', 'Arial', 'sans-serif'];
+    // Okabe-Ito color-blind-safe palette for search / selection highlights.
+    const FOUND0_COLOR_DEFAULT = '#0072B2';      // Search A  — blue
+    const FOUND1_COLOR_DEFAULT = '#D55E00';      // Search B  — vermillion
+    const FOUND0AND1_COLOR_DEFAULT = '#F0E442';  // A and B   — yellow
+    const SELECTED_COLOR_DEFAULT = '#009E73';    // Selected  — bluish green
+    const LABEL_COLOR_DEFAULT = '#202020';
+    // The tree's own dark palette, so the light/dark switch takes the drawing
+    // with it and not just the panel.
+    const BACKGROUND_COLOR_DARK = '#182029';
+    const BRANCH_COLOR_DARK = '#8fa1b3';
+    const LABEL_COLOR_DARK = '#e7eef5';
+    const NAME_FOR_NH_DOWNLOAD_DEFAULT = 'archaeopteryx_js' + NH_SUFFIX;
+    const NAME_FOR_PHYLOXML_DOWNLOAD_DEFAULT = 'archaeopteryx_js' + XML_SUFFIX;
+    const NAME_FOR_PDF_DOWNLOAD_DEFAULT = 'archaeopteryx_js' + PDF_SUFFIX;
+    const NAME_FOR_PNG_DOWNLOAD_DEFAULT = 'archaeopteryx_js' + PNG_SUFFIX;
+    const NAME_FOR_SVG_DOWNLOAD_DEFAULT = 'archaeopteryx_js' + SVG_SUFFIX;
+    const NAME_FOR_FASTA_DOWNLOAD_DEFAULT = 'archaeopteryx_js' + FASTA_SUFFIX;
+    const NAME_FOR_NEXUS_DOWNLOAD_DEFAULT = 'archaeopteryx_js' + NEXUS_SUFFIX;
+    const NODE_LABEL_GAP_DEFAULT = 10;
+    const NODE_SIZE_DEFAULT_DEFAULT = 3;
+    const VISUALIZATIONS_LEGEND_YPOS_DEFAULT = 30;
+
+    // ---------------------------
+    // Default values for settings
+    // ---------------------------
+    const CONTROLS_0_LEFT_DEFAULT = 20;
+    const CONTROLS_0_TOP_DEFAULT = 10;
+    // The legend drawn over the tree. It used to take its type from three
+    // settings named for the control panel, which had stopped styling the
+    // panel long ago; its colour follows the tree's label colour, so it
+    // turns light with the rest of the drawing in dark mode.
+    const DISPLY_HEIGHT_DEFAULT = 600;
+    const DISPLAY_WIDTH_DEFAULT = 800;
+    // Gap between the control panel's right edge and the root, and the offset
+    // used when there is no left control panel to clear at all.
+    const ROOT_CLEARANCE = 20;
+
+    // ------------------------------
+    // Various constants and settings
+    // ------------------------------
+    const ACC_GENBANK = "GENBANK";
+    const ACC_NCBI = "NCBI";
+    const ACC_REFSEQ = "REFSEQ";
+    const ACC_UNIPROT = "UNIPROT";
+    const ACC_UNIPROTKB = "UNIPROTKB";
+    const ACC_SWISSPROT = "SWISSPROT";
+    const ACC_TREMBL = "TREMBL";
+    const BRANCH_EVENT_APPLIES_TO = 'parent_branch';
+    const BRANCH_EVENT_DATATYPE = 'xsd:string';
+    const BRANCH_EVENT_REF = 'aptx:branch_event';
+    const BRANCH_LENGTH_DIGITS_DEFAULT = 6;
+    const BRANCH_WIDTH_MAX = 9;
+    const BRANCH_WIDTH_MIN = 0.5;
+    const BUTTON_ZOOM_IN_FACTOR = 1.1;
+    const BUTTON_ZOOM_IN_FACTOR_SLOW = 1.05;
+    const BUTTON_ZOOM_OUT_FACTOR = 1 / BUTTON_ZOOM_IN_FACTOR;
+    const BUTTON_ZOOM_OUT_FACTOR_SLOW = 1 / BUTTON_ZOOM_IN_FACTOR_SLOW;
+    const CONFIDENCE_VALUE_DIGITS_DEFAULT = 2;
+    const DEFAULT = 'default';
+    // The desktop's own event colours (TreeColorSet): Okabe-Ito vermillion,
+    // bluish-green and amber, which stay apart for colour-vision-deficient
+    // viewers where the old pure red / green / yellow did not.
+    const DUPLICATION_AND_SPECIATION_COLOR_COLOR = '#E69F00';
+    const DUPLICATION_COLOR = '#D55E00';
+    const FASTA_EXPORT_FORMAT = 'Fasta';
+    const FONT_SIZE_MAX = 26;
+    const FONT_SIZE_MIN = 2;
+    // branch-data (support / branch-length) text sits 2px under the label
+    // font, but never below this readable floor
+    const BRANCH_DATA_FONT_MIN = 6;
+    const LABEL_SIZE_CALC_ADDITION = 80;
+    const LABEL_SIZE_CALC_FACTOR = 0.5;
+    const LEGEND_LABEL_COLOR = 'legendLabelColor';
+    const LEGEND_NODE_SHAPE = 'legendNodeShape';
+    const NH_EXPORT_FORMAT = 'Newick';
+    const NEXUS_EXPORT_FORMAT = 'Nexus';
+    const NODE_SIZE_MAX = 9;
+    const NODE_SIZE_MIN = 1;
+    // a Support Dot is always this much WIDER (diameter) than the branch it
+    // sits on, so it scales with the Branch Width slider instead of a fixed
+    // size that looks lost on a thick branch or oversized on a thin one
+    const SUPPORT_DOT_EXTRA_DIAMETER = 4;
+    const PDF_EXPORT_FORMAT = 'PDF';
+    const PHYLOXML_EXPORT_FORMAT = 'phyloXML';
+    const PNG_EXPORT_FORMAT = 'PNG';
+    const RESET_SEARCH_A_BTN_TOOLTIP = 'reset (remove) search result A';
+    const RESET_SEARCH_B_BTN_TOOLTIP = 'reset (remove) search result B';
+    // Auto-hide Labels is only offered once a tree is dense enough for labels
+    // to actually collide.
+    // A tree small enough to draw boldly. Thin hairlines suit a crowded tree;
+    // on a dozen branches they just look faint.
+    const SMALL_TREE_MAX_EXT_NODES = 50;
+    const BRANCH_WIDTH_SMALL_TREE = 2;
+    // Branch lengths are drawn to scale only when most branches have one.
+    const PHYLOGRAM_MIN_BRANCH_FRACTION = 0.5;
+    const SHORTEN_NAME_MAX_LENGTH = 18;
+    const PANEL_STYLE_ID = 'aptx-panel-styles';
+    // How wide a legend row is treated as, for grabbing it with the mouse.
+    const PANEL_WIDTH = 214; // fixed control-panel width; shared by the .aptx-panel CSS and leftPanelClearance() so the two can't drift
+    const SLIDER_CLASS = 'aptx-slider';
+    const SLIDER_STEP = 0.5;
+    const SPECIATION_COLOR = '#009E73';
+    const SVG_EXPORT_FORMAT = 'SVG';
+    const TOP_AND_BOTTOM_BORDER_HEIGHT = 10;
+    const TRANSITION_DURATION_DEFAULT = 750;
+    const WARNING = 'ArchaeopteryxJS: WARNING';
+    const MESSAGE = 'ArchaeopteryxJS: ';
+    const ERROR = 'ArchaeopteryxJS: ERROR: ';
+
+    // Call-time dependency guards (the UMD header explains why they are not
+    // load-time): each failure names exactly what is missing.
+    function requireD3() {
+        // the dependency may have loaded after this file did (async scripts,
+        // AMD factories running early) -- and a usable root.d3 also beats an
+        // unusable captured one (e.g. Node resolving d3's ESM build)
+        if (root && root.d3 && (!d3 || typeof d3.zoom !== 'function')) {
+            d3 = root.d3;
+        }
+        if (!d3) {
+            throw new Error(ERROR + 'd3 (version 7) must be loaded before launching'
+                + ' -- https://www.npmjs.com/package/d3');
+        }
+        if (typeof d3.zoom !== 'function' || typeof d3.cluster !== 'function') {
+            throw new Error(ERROR + 'the loaded d3 is not usable as d3 version 7'
+                + ' (d3.zoom / d3.cluster missing) -- Archaeopteryx.js needs d3 v7');
+        }
+    }
+    function requireForester() {
+        if (!forester && root) {
+            forester = root.forester;
+        }
+        if (!forester) {
+            throw new Error(ERROR + 'forester.js must be loaded before this call');
+        }
+    }
+    function requirePhyloXml() {
+        if (!phyloXml && root) {
+            phyloXml = root.phyloXml;
+        }
+        if (!phyloXml) {
+            throw new Error(ERROR + 'phyloxml.js must be loaded before this call');
+        }
+    }
+    const ZOOM_INTERVAL = 200;
+
+    // ---------------------------
+    // Names for GUI elements
+    // ---------------------------
+    const BASE_BACKGROUND = 'basebackground';
+    const VISUAL_STYLES_CB = 'vstyles_cb';
+    const BRANCH_EVENTS_CB = 'brevts_cb';
+    const BRANCH_LENGTH_VALUES_CB = 'bl_cb';
+    const BRANCH_WIDTH_SLIDER = 'bw_sl';
+    // The layout row: rectangular (root at left) vs circular. An exclusive pair,
+    // as in the desktop -- which offers three more layouts (root at top / bottom,
+    // unrooted) that this viewer does not draw.
+    const LAYOUT_RECT_BUTTON = 'layout_rect_b';
+    const LAYOUT_CIRC_BUTTON = 'layout_circ_b';
+    const LAYOUT_UNROOTED_BUTTON = 'layout_unrooted_b';
+    const CLADOGRAM_BUTTON = 'cla_b';
+    const CONFIDENCE_VALUES_CB = 'conf_cb';
+    const SUPPORT_DOTS_CB = 'suppdots_cb';
+    const DOWNLOAD_BUTTON = 'dl_b';
+    const DYNAHIDE_CB = 'dynahide_cb';
+    const MSA_CB = 'msa_cb';
+    const GENUS_BANDS_CB = 'genusbands_cb';
+    const GENOME_TRACKS_CB = 'genometracks_cb';
+    const HOMOLOGY_LINKS_CB = 'homologylinks_cb';
+    const HOMOLOGY_IDENT_CB = 'homologyident_cb';
+    const TIME_AXIS_CB = 'timeaxis_cb';
+    const TIME_GRID_CB = 'timegrid_cb';
+    const MSA_SCROLL_ID = 'aptxmsascroll';
+    const EXPORT_FORMAT_SELECT = 'exp_f_sel';
+    const FONT_SIZE_SLIDER = 'fs_sl';
+    const EXTERNAL_LABEL_CB = 'extl_cb';
+    const INTERNAL_LABEL_CB = 'intl_cb';
+    const LABEL_COLOR_SELECT_MENU = 'lcs_menu';
+    const MIDPOINT_ROOT_BUTTON = 'midpointr_b';
+    // The desktop Archaeopteryx logo (forester/archaeopteryx_icon_assets/
+    // archaeopteryx-anime.svg), inlined so the library stays a single file.
+    // Gradient ids are prefixed: they were generic enough to collide with an
+    // embedding page's own defs.
+    const ARCHAEOPTERYX_LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Archaeopteryx"> <defs> <linearGradient id="aptxlogo-wg" x1="0" y1="1" x2="1" y2="0"> <stop offset="0" stop-color="#4f46e5"/><stop offset="0.55" stop-color="#38bdf8"/><stop offset="1" stop-color="#a7f3d0"/> </linearGradient> <linearGradient id="aptxlogo-wg2" x1="0" y1="1" x2="1" y2="0"> <stop offset="0" stop-color="#3730a3"/><stop offset="1" stop-color="#4f79e0"/> </linearGradient> <linearGradient id="aptxlogo-tg" x1="0" y1="1" x2="1" y2="0"> <stop offset="0" stop-color="#f43f5e"/><stop offset="0.5" stop-color="#fb923c"/><stop offset="1" stop-color="#fde047"/> </linearGradient> <linearGradient id="aptxlogo-bg" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#fff7e0"/><stop offset="1" stop-color="#fcd34d"/> </linearGradient> </defs> <g transform="translate(28.9,18.0) scale(0.9091)"> <g stroke="#25304f" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"> <path d="M 78.0,152.0 C 49.3,150.6 12.5,173.3 -4.4,194.3 C 25.1,192.0 66.1,175.5 78.0,152.0 Z" fill="url(#aptxlogo-tg)"/> <path d="M 78.0,152.0 C 48.1,143.8 3.5,158.8 -19.7,176.6 C 12.1,181.2 59.5,173.7 78.0,152.0 Z" fill="url(#aptxlogo-tg)"/> <path d="M 78.0,152.0 C 51.8,138.2 6.9,142.5 -18.7,154.0 C 10.0,164.8 56.0,167.9 78.0,152.0 Z" fill="url(#aptxlogo-tg)"/> <path d="M 78.0,152.0 C 58.9,135.3 20.6,130.3 -2.8,135.1 C 18.9,149.7 56.6,161.2 78.0,152.0 Z" fill="url(#aptxlogo-tg)"/> <path d="M 118.0,126.0 C 110.4,106.2 84.4,93.0 65.5,92.1 C 75.9,110.5 99.0,129.6 118.0,126.0 Z" fill="url(#aptxlogo-wg2)"/> <path d="M 118.0,126.0 C 115.6,103.3 92.6,79.7 73.5,71.3 C 79.1,93.8 97.5,122.0 118.0,126.0 Z" fill="url(#aptxlogo-wg2)"/> <path d="M 118.0,126.0 C 123.0,106.1 110.4,79.8 96.5,67.4 C 94.4,87.9 101.6,117.0 118.0,126.0 Z" fill="url(#aptxlogo-wg2)"/> <path d="M 106,172 L 101,202 M 132,172 L 129,202" fill="none" stroke-width="9"/> <path d="M 101,202 L 88,209 M 101,202 L 112,210 M 101,202 L 99,213 M 129,202 L 116,209 M 129,202 L 140,210 M 129,202 L 128,213" fill="none" stroke-width="6"/> <path d="M 96,176 C 74,168 66,146 76,128 C 86,110 110,102 132,106 C 152,110 164,126 162,146 C 160,166 142,180 120,180 C 112,180 103,179 96,176 Z" fill="url(#aptxlogo-bg)"/> <path d="M 100,174 C 86,166 82,150 90,138 C 96,146 108,152 122,152 C 136,152 148,148 156,140 C 160,156 150,172 128,177 C 118,179 108,178 100,174 Z" fill="#fff6dd" stroke="none"/> <path d="M 96,176 C 74,168 66,146 76,128 C 86,110 110,102 132,106 C 152,110 164,126 162,146 C 160,166 142,180 120,180 C 112,180 103,179 96,176 Z" fill="none"/> <path d="M 150.0,60.0 C 159.5,51.2 158.7,35.2 152.9,25.9 C 145.3,35.7 141.5,51.8 150.0,60.0 Z" fill="url(#aptxlogo-wg)"/> <path d="M 164.0,56.0 C 174.4,51.0 177.8,37.3 175.2,28.0 C 166.2,34.2 158.9,46.9 164.0,56.0 Z" fill="url(#aptxlogo-wg)"/> <path d="M 136.0,66.0 C 141.8,56.5 137.0,44.2 129.6,38.5 C 125.7,48.3 126.7,61.9 136.0,66.0 Z" fill="url(#aptxlogo-wg)"/> <path d="M 158,58 C 186,54 208,72 208,96 C 208,120 188,136 164,134 C 140,132 126,114 128,92 C 130,72 142,60 158,58 Z" fill="url(#aptxlogo-bg)"/> <path d="M 203,82 C 216,84 230,92 238,100 C 230,108 216,113 202,112 C 206,104 206,90 203,82 Z" fill="#fb923c"/> <path d="M 204,101 C 214,102 224,103 234,101" fill="none" stroke-width="4"/> <path d="M 128.0,116.0 C 113.1,91.9 75.3,80.3 50.0,83.2 C 68.3,104.8 103.7,124.6 128.0,116.0 Z" fill="url(#aptxlogo-wg)"/> <path d="M 128.0,116.0 C 118.0,85.8 79.7,60.2 51.1,54.1 C 65.4,83.1 98.9,116.3 128.0,116.0 Z" fill="url(#aptxlogo-wg)"/> <path d="M 128.0,116.0 C 127.0,83.7 97.3,47.3 71.5,32.7 C 76.9,65.0 99.8,107.4 128.0,116.0 Z" fill="url(#aptxlogo-wg)"/> <path d="M 128.0,116.0 C 136.1,88.7 121.1,50.1 103.3,30.9 C 99.0,59.5 106.6,101.2 128.0,116.0 Z" fill="url(#aptxlogo-wg)"/> </g> <g> <ellipse cx="172" cy="94" rx="15" ry="17" fill="#25304f"/> <ellipse cx="172" cy="97" rx="10" ry="11" fill="#38bdf8"/> <circle cx="167" cy="88" r="6" fill="#ffffff"/> <circle cx="178" cy="103" r="3" fill="#ffffff" opacity="0.9"/> <ellipse cx="146" cy="112" rx="9" ry="5" fill="#fb7185" opacity="0.75"/> <path d="M 52,53 C 53.62,59.75 54.25,60.38 61,62 C 54.25,63.62 53.62,64.25 52,71 C 50.38,64.25 49.75,63.62 43,62 C 49.75,60.38 50.38,59.75 52,53 Z" fill="#fde68a"/> <path d="M 222,161 C 223.26,166.25 223.75,166.74 229,168 C 223.75,169.26 223.26,169.75 222,175 C 220.74,169.75 220.25,169.26 215,168 C 220.25,166.74 220.74,166.25 222,161 Z" fill="#fde68a"/> <path d="M 86,208 C 87.08,212.5 87.5,212.92 92,214 C 87.5,215.08 87.08,215.5 86,220 C 84.92,215.5 84.5,215.08 80,214 C 84.5,212.92 84.92,212.5 86,208 Z" fill="#fde68a"/> </g> </g> </svg>';
+    const NODE_DATA = 'node_data_dialog';
+    const NODE_EVENTS_CB = 'nevts_cb';
+    const NODE_NAME_CB = 'nn_cb';
+    const NODE_SHAPE_SELECT_MENU = 'nshapes_menu';
+    const NODE_SIZE_SLIDER = 'ns_sl';
+    const VIS_CB = 'vis_cb';
+    const LADDERIZE_BUTTON = 'ladderize_b';
+    const PHYLOGRAM_ALIGNED_BUTTON = 'phya_b';
+    const PHYLOGRAM_BUTTON = 'phy_b';
+    const PHYLOGRAM_CLADOGRAM_CONTROLGROUP = 'phy_cla_g';
+    const ABOUT_DIALOG = 'aptx_about';
+    const PROG_NAME = 'progname';
+    const PROGNAMELINK = 'prognamelink';
+    const TREE_DESC = 'tree_desc';
+    const RESET_SEARCH_A_BTN = 'reset_s_a';
+    const RESET_SEARCH_B_BTN = 'reset_s_b';
+    const RETURN_TO_SUPERTREE_BUTTON = 'ret_b';
+    const RETURN_TO_SUPERTREE_BUTTON_BY_ONE = 'ret1_b';
+    const SEARCH_FIELD_0 = 'sf0';
+    const SEARCH_FIELD_1 = 'sf1';
+    const SEARCH_B_WRAP = 'search_b_wrap';
+    const SEARCH_B_TOGGLE = 'search_b_tgl';
+    const SEARCH_NAV_ROW = 'searchnavrow';
+    const SEARCH_NAV_PREV = 'searchnavprev';
+    const SEARCH_NAV_NEXT = 'searchnavnext';
+    const SEARCH_NAV_LABEL = 'searchnavlabel';
+    const SEARCH_OPTIONS_CASE_SENSITIVE_CB = 'so_cs_cb';
+    const SEARCH_OPTIONS_GROUP = 'search_opts_g';
+    const SEARCH_OPTIONS_NEGATE_RES_CB = 'so_neg_cb';
+    const SEARCH_FIELD_SELECT_0 = 'sfs0';
+    const SEARCH_FIELD_SELECT_1 = 'sfs1';
+    const SEARCH_MODE_SELECT_0 = 'sms0';
+    const SEARCH_MODE_SELECT_1 = 'sms1';
+    const SEARCH_VALUE2_0 = 'sv2_0';
+    const SEARCH_VALUE2_1 = 'sv2_1';
+    const SEARCH_DATALIST_0 = 'sdl0';
+    const SEARCH_DATALIST_1 = 'sdl1';
+    const SEARCH_AUTOCOMPLETE_CAP = 2000;
+    const SEARCH_COMBINE_SELECT = 'scmb';
+    const SEARCH_COMBINE_ROW = 'scmb_row';
+    const SEQUENCE_CB = 'seq_cb';
+    const SHORTEN_NODE_NAME_CB = 'shortennodename_cb';
+    const TAXONOMY_CB = 'tax_cb';
+    const ZOOM_IN_X = 'zoomin_x';
+    const ZOOM_IN_Y = 'zoomout_y';
+    const ZOOM_OUT_X = 'zoomout_x';
+    const ZOOM_OUT_Y = 'zoomin_y';
+    const ZOOM_TO_FIT = 'zoomtofit';
+    const ZOOM_TO_EXPAND_Y = 'zoomtoexpandy';
+    const FIT_WIDTH_BUTTON = 'fitwidth';
+
+
+
+
+    // ---------------------------
+    // Key codes
+    // ---------------------------
+    const VK_ESC = 27;
+    const VK_O = 79;
+    const VK_HOME = 36;
+    const VK_PAGE_UP = 33;
+    const VK_PAGE_DOWN = 34;
+
+
+    // ---------------------------
+    // Regular Expressions
+    // ---------------------------
+
+    const RE_SWISSPROT_TREMBL = new RegExp('^(?=.*[A-Z].*_.*[A-Z].*)[A-Z0-9]{2,10}_[A-Z0-9]{3,5}$');
+    const RE_SWISSPROT_TREMBL_PFAM = new RegExp('^((?=.*[A-Z].*_.*[A-Z].*)[A-Z0-9]{2,10}_[A-Z0-9]{3,5})/[0-9]+-[0-9]+$');
+    const RE_GENBANK_PROT = new RegExp('^[A-Z]{3}[0-9\\\\.]+$');
+    const RE_GENBANK_NUC = new RegExp('^[A-Z]{1,2}[0-9\\\\.]+$');
+    const RE_REFSEQ = new RegExp('^[A-Z]{2}_[0-9\\\\.]+$');
+    const RE_UNIPROTKB = new RegExp('^[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2}$');
+
+    // ---------------------------
+    // Colors
+    // ---------------------------
+
+
+    // ---------------------------
+    // "Instance variables"
+    // ---------------------------
+    let _baseSvg = null;
+    let _basicTreeProperties = null;
+    let _displayHeight = 0;
+    let _displayWidth = 0;
+    let _dynahide_counter = 0;
+    let _dynahide_factor = 0;
+    let _foundNodes0 = new Set();
+    let _foundNodes1 = new Set();
+    // "Dim Non-Matches", as on the desktop: while a search has at least one
+    // VISIBLE hit, everything that is not a hit (and not selected) fades so
+    // the hits stand out. The opacity is the complement of the desktop's
+    // 72% blend toward the background. Recomputed once per update().
+    const DIM_NON_MATCH_OPACITY = 0.28;
+    let _dimNonMatches = false;
+    // The "k / N" step-through position among the search hits (-1 = not
+    // positioned yet); restarts whenever a search re-runs.
+    let _searchHitIndex = -1;
+    let _selectedNodes = new Set();
+    let _i = 0;
+    let _container = null;            // the resolved container ELEMENT (never a selector string)
+    let _intervalId = 0;
+    let _maxLabelLength = 0;
+    let _nodeLabels = null;
+    let _state = null;      // live display state: what the control panel writes to
+    let _root = null;
+    let _root_const = null;
+    let _in_subtree = false;
+    let _searchBox0Empty = true;
+    let _searchBox1Empty = true;
+    let _settings = null;   // fixed for the life of the launch; never written after init
+    let _svgGroup = null;
+    let _treeData = null;
+    let _treeFn = null;
+    let _vis = null;        // the automatic visualizations: candidates, scales, choices
+    let _w = null;
+    let _yScale = null;
+    let _radial = null;
+    let _unroot = null;   // unrooted-layout extent {maxRad}, set per render
+    // ------ sequence-alignment track (the desktop's MSA display) ------
+    const MSA_TRACK_GAP = 8;              // px between the labels' reservation and the track
+    const MSA_COL_WIDTH = 7;              // px per alignment column
+    const MSA_LETTER_MIN_HEIGHT = 8;      // rows shorter than this drop the letters
+    const MSA_MIN_BAND_PX = 120;          // the window never shrinks below this
+    const MSA_MAX_VIEWPORT_FRACTION = 0.6;// nor grows past this share of the display
+    const MSA_CONS_BAR_H = 22;            // conservation bar band height
+    const MSA_CONS_TOP_GAP = 4;
+    const MSA_BOTTOM_RESERVE = 56;        // vertical room under the rows (conservation + ruler)
+    const MSA_MIN_TREE_PX = 220;          // the tree itself never shrinks below this
+    let _msaColOffset = 0;                // first shown alignment column (0-based)
+    let _msaReserve = 0;                  // horizontal px reserved for the track, set with _w
+    let _msaScroller = null;              // the fixed HTML range input, created lazily
+    let _msaGeom = null;                  // window geometry of the last draw, for the hover readout
+    // ------ comparative genome overlay (genus bands, per-tip genome
+    // structure tracks, inter-tip homology links -- the synteny figure) ------
+    const GENOME_TRACK_GAP = 8;           // px between the labels' reservation and the tracks
+    const GENOME_MIN_BAND_PX = 200;       // the track area never shrinks below this
+    const GENOME_MAX_VIEWPORT_FRACTION = 0.5; // nor grows past this share of the display
+    const GENOME_BOTTOM_RESERVE = 44;     // vertical room under the rows (coordinate ruler)
+    const GENOME_MIN_TREE_PX = 220;       // the tree itself never shrinks below this
+    const GENE_BOX_MAX_H = 16;            // gene box height caps at this, whatever the row allows
+    const HOMOLOGY_LINK_OPACITY = 0.45;   // translucent ribbons, as in the reference figure
+    // Protein identity (%) -> fill, a light-blue -> teal -> green -> amber ramp
+    // matching the reference colorbar's 30..100 span; clamped at both ends.
+    const HOMOLOGY_IDENTITY_STOPS = [30, 55, 75, 90, 100];
+    const HOMOLOGY_IDENTITY_COLORS = ['#dfe8f5', '#a8cbe8', '#5fb0cf', '#4db56a', '#eda238'];
+    let _genomeOverlay = null;            // normalized overlay data, or null
+    let _genomeReserve = 0;               // horizontal px reserved for the tracks, set with _w
+    let _genomeGeom = null;               // last draw's geometry {originX, trackPx, maxLen, tipToTrack}
+    let _genomeLegendPos = null;          // dragged identity-colorbar position {x, y}, in tree coords
+    let _genusLabelOffsetX = 0;           // horizontal drag offset for the genus label column
+    // ------ time axis (the desktop's geologic / calendar overlays) ------
+    const TIME_GEO_RESERVE = 52;          // two ICS band rows + the Ma ruler
+    const TIME_CAL_RESERVE = 26;          // the calendar year ruler
+    const TIME_BAND_ROW_H = 13;
+    const HPD_BAR_COLOR = 'rgba(70,130,220,0.35)';    // translucent blue, FigTree-like
+    const FOSSIL_BAR_COLOR = 'rgba(150,100,55,0.86)'; // opaque-ish sepia
+    let _timeInfo = null;                 // forester.timeAxisInfo, recomputed per render
+    let _clusterH = 0;                    // the cluster layout's vertical extent, set per render
+    let _docListenersBound = false;       // page-level key/wheel handlers bind once, not per launch
+    let _docListeners = [];               // ...and destroy() can take every one of them down again
+    let _menuConsumedEsc = false;         // the popup's Esc(keydown) must not also fire escPressed(keyup)
+    let _radialRotation = 0;          // radians added to the radial layouts' angles (X+/X- rotate buttons)
+    const UNROOTED_START_ANGLE = -Math.PI / 2;   // first wedge opens upward, as on the desktop
+    // the radial layouts' uniform zoom scales BOTH display extents between
+    // these bounds on min(width, height) -- the desktop's diameter clamps
+    const RADIAL_MIN_EXTENT = 95;
+    const RADIAL_MAX_EXTENT = 24000;
+    let _radialLabelsHorizontal = false;   // circular layout: external labels upright at the ring instead of riding their spokes
+    let _panelTheme = null;   // null = follow OS; 'light' / 'dark' = header switch choice
+    let _searchFields = [];   // available search-field descriptors, rebuilt per tree
+    let _zoomListener = null;
+    let _zoomed_x_or_y = false;
+    let _node_mouseover_div;
+
+    function branchLengthScaling(nodes, width) {
+
+        if (_root.parent) {
+            _root.parent.distToRoot = 0;
+        }
+        forester.preOrderTraversalAll(_root, function (n) {
+            n.distToRoot = (n.parent ? n.parent.distToRoot : 0) + bl(n);
+        });
+        let distsToRoot = nodes.map(function (n) {
+            return n.distToRoot;
+        });
+
+        let yScale = d3.scaleLinear()
+            .domain([0, d3.max(distsToRoot)])
+            .range([0, width]);
+        forester.preOrderTraversalAll(_root, function (n) {
+            n.y = yScale(n.distToRoot);
+        });
+        return yScale;
+
+        function bl(node) {
+            if (!node.branch_length || node.branch_length < 0) {
+                return 0;
+            } else if (!node.parent || !node.parent.parent) {
+                return _basicTreeProperties.averageBranchLength * 0.5;
+            }
+            return node.branch_length;
+        }
+    }
+
+    // Current zoom scale (k) from the zoom behavior's stored transform.
+    function currentZoomScale() {
+        return _baseSvg ? d3.zoomTransform(_baseSvg.node()).k : 1;
+    }
+
+    // Sets the zoom scale while preserving the current translation (and applies
+    // it, firing the 'zoom' handler). Replaces the v3 _zoomListener.scale(k) setter.
+    function setZoomScale(scale) {
+        if (_baseSvg) {
+            _baseSvg.call(_zoomListener.transform, function () {
+                let t = d3.zoomTransform(this);
+                return d3.zoomIdentity.translate(t.x, t.y).scale(scale);
+            });
+        }
+    }
+
+    // Applies the current zoom/pan transform to the tree group. Shift gestures
+    // are filtered out where _zoomListener is created, so they stay free for
+    // moving the legend.
+    // ===================== Overview =====================
+    // A miniature of the whole tree, shown in a corner once part of the tree has
+    // been zoomed out of view, with a rectangle marking the part you are looking
+    // at. It appears and disappears on its own -- there is nothing to switch on.
+    // Clicking or dragging inside it moves the main view there.
+
+    const OVERVIEW_WIDTH = 118;
+    const OVERVIEW_HEIGHT = 92;
+    const OVERVIEW_MARGIN = 12;
+    const OVERVIEW_PAD = 5;
+
+    let _overviewGroup = null;   // the whole overview, appended above the tree
+    let _overviewContent = null; // the scaled miniature inside it
+    let _overviewViewport = null;// the "you are here" rectangle
+    let _overviewMap = null;     // {scale, tx, ty} mapping tree coords -> overview coords
+    let _overviewCorner = 0;     // 0 bottom-right, 1 bottom-left, 2 top-left, 3 top-right
+    let _overviewPos = null;     // {x,y} once dragged; null means "use the corner"
+    const OVERVIEW_GRIP_HEIGHT = 9;
+
+    function loadOverviewCorner() {
+        try {
+            let stored = parseInt(localStorage.getItem('aptx-overview-corner'), 10);
+            _overviewCorner = (stored >= 0 && stored <= 3) ? stored : 0;
+            let free = localStorage.getItem('aptx-overview-pos');
+            _overviewPos = free ? JSON.parse(free) : null;
+        } catch {
+            _overviewCorner = 0; // storage unavailable (private mode, blocked cookies)
+            _overviewPos = null;
+        }
+    }
+
+    function saveOverviewPos() {
+        try {
+            if (_overviewPos) {
+                localStorage.setItem('aptx-overview-pos', JSON.stringify(_overviewPos));
+            } else {
+                localStorage.removeItem('aptx-overview-pos');
+            }
+        } catch {
+            // storage unavailable; the position still applies for this session
+        }
+    }
+
+    // Keep a dragged overview inside the display, which also fixes it up after
+    // the window is made smaller.
+    function clampOverviewPos(pos, size) {
+        return {
+            x: Math.max(0, Math.min(size.w - OVERVIEW_WIDTH, pos.x)),
+            y: Math.max(0, Math.min(size.h - OVERVIEW_HEIGHT, pos.y))
+        };
+    }
+
+    function overviewCornerPos(corner, size) {
+        let right = size.w - OVERVIEW_WIDTH - OVERVIEW_MARGIN;
+        let bottom = size.h - OVERVIEW_HEIGHT - OVERVIEW_MARGIN;
+        if (corner === 1) {
+            return {x: OVERVIEW_MARGIN, y: bottom};
+        }
+        if (corner === 2) {
+            return {x: OVERVIEW_MARGIN, y: OVERVIEW_MARGIN};
+        }
+        if (corner === 3) {
+            return {x: right, y: OVERVIEW_MARGIN};
+        }
+        return {x: right, y: bottom};
+    }
+
+    // Move the overview to the next corner, the way the desktop's "O" does: a
+    // plain cycle, bottom-right -> bottom-left -> top-left -> top-right. (An
+    // earlier version skipped corners hidden behind a control panel, which
+    // sounds helpful but ping-pongs between the two free corners and can never
+    // reach the others; a predictable cycle is easier to use. The panels can be
+    // hidden if a corner under one is wanted.)
+    function moveOverviewToNextCorner() {
+        _overviewPos = null; // O goes back to corner snapping, wherever it was dragged
+        saveOverviewPos();
+        _overviewCorner = (_overviewCorner + 1) % 4;
+        try {
+            localStorage.setItem('aptx-overview-corner', String(_overviewCorner));
+        } catch {
+            // storage unavailable; the move still applies for this session
+        }
+        positionOverview();
+    }
+
+    function positionOverview() {
+        let size = svgSize();
+        if (!_overviewGroup || !size) {
+            return;
+        }
+        let pos;
+        if (_overviewPos) {
+            pos = clampOverviewPos(_overviewPos, size);
+            _overviewPos = pos;
+        } else {
+            pos = overviewCornerPos(_overviewCorner, size);
+        }
+        _overviewGroup.attr('transform', 'translate(' + pos.x + ',' + pos.y + ')');
+    }
+
+    // True while the user is typing, so an unmodified shortcut key does not fire
+    // from inside the search boxes.
+    function isTypingTarget(el) {
+        if (!el || !el.tagName) {
+            return false;
+        }
+        let tag = el.tagName.toLowerCase();
+        return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
+    }
+
+    function makeOverview() {
+        loadOverviewCorner();
+        _overviewGroup = _baseSvg.append('g')
+            .attr('class', 'aptx-overview')
+            .style('display', 'none')
+            .style('pointer-events', 'none');
+        // The background doubles as the click target: the group itself takes no
+        // pointer events, so the miniature and the viewport rectangle drawn over
+        // this rect never intercept anything, and clicks land here.
+        let bg = _overviewGroup.append('rect').attr('class', 'aptx-overview-bg')
+            .attr('width', OVERVIEW_WIDTH).attr('height', OVERVIEW_HEIGHT)
+            .attr('rx', 4).attr('ry', 4)
+            // opaque: a branch of the real tree showing through the panel would
+            // read as part of the miniature
+            .style('fill', _state.backgroundColorDefault)
+            .style('stroke-width', 1)
+            .style('pointer-events', 'all')
+            .style('cursor', 'pointer');
+        bg.append('title').text('Click or drag to move the view. Drag the grip at the top to move this overview; press O to send it to the next corner.');
+        bindOverviewNavigation(bg);
+        _overviewContent = _overviewGroup.append('g').attr('class', 'aptx-overview-tree');
+        // a light wash plus a firm outline: enough to read at a glance without
+        // obscuring the miniature underneath it
+        _overviewViewport = _overviewGroup.append('rect').attr('class', 'aptx-overview-viewport')
+            .style('stroke-width', 1.2);
+
+        // A grip along the top edge, drawn last so it sits over the miniature.
+        // Dragging inside the overview already means "move the view there", so
+        // moving the overview itself needs its own handle rather than a
+        // modifier key nobody would find.
+        let grip = _overviewGroup.append('g').attr('class', 'aptx-overview-grip')
+            .style('pointer-events', 'all')
+            .style('cursor', 'move');
+        grip.append('rect')
+            .attr('x', 1).attr('y', 1)
+            .attr('width', OVERVIEW_WIDTH - 2).attr('height', OVERVIEW_GRIP_HEIGHT)
+            .attr('rx', 3).attr('ry', 3)
+            .attr('class', 'aptx-overview-grip-bar').style('fill-opacity', 0.22);
+        for (let i = -2; i <= 2; ++i) {
+            grip.append('circle')
+                .attr('cx', (OVERVIEW_WIDTH / 2) + (i * 5))
+                .attr('cy', 1 + (OVERVIEW_GRIP_HEIGHT / 2))
+                .attr('r', 1).attr('class', 'aptx-overview-grip-dot').style('fill-opacity', 0.75);
+        }
+        grip.append('title').text('Drag to move the overview');
+        bindOverviewMove(grip);
+        applyOverviewTheme();
+    }
+
+    // The overview sits on the tree, so its outline, its "you are here"
+    // rectangle and its grip all have to be readable against whichever
+    // background the tree currently has. On dark they were near-invisible:
+    // a #333333 viewport outline over a #182029 miniature.
+    function applyOverviewTheme() {
+        if (!_overviewGroup) {
+            return;
+        }
+        let dark = panelDarkActive();
+        _overviewGroup.select('rect.aptx-overview-bg')
+            .style('fill', _state.backgroundColorDefault)
+            .style('stroke', dark ? '#5d6b7a' : '#9a9a9a');
+        _overviewGroup.select('rect.aptx-overview-viewport')
+            .style('fill', dark ? '#cfe0f2' : '#7f7f7f')
+            .style('fill-opacity', dark ? 0.16 : 0.10)
+            .style('stroke', dark ? '#dbe7f3' : '#333333');
+        _overviewGroup.select('rect.aptx-overview-grip-bar')
+            .style('fill', dark ? '#7f8d9c' : '#9a9a9a');
+        _overviewGroup.selectAll('circle.aptx-overview-grip-dot')
+            .style('fill', dark ? '#e7eef5' : '#5b5b5b');
+    }
+
+    // Drag the grip to place the overview anywhere in the display. Like the
+    // navigation handlers, every step stops propagation so the tree's own
+    // zoom/pan behaviour on the same svg does not also act on the drag.
+    function bindOverviewMove(handle) {
+        let moving = false;
+        let grabDx = 0;
+        let grabDy = 0;
+        handle.on('pointerdown', function (event) {
+            let size = svgSize();
+            if (!size) {
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            moving = true;
+            let p = d3.pointer(event, _baseSvg.node());
+            let at = _overviewPos ? _overviewPos : overviewCornerPos(_overviewCorner, size);
+            grabDx = p[0] - at.x; // keep the grab point under the pointer
+            grabDy = p[1] - at.y;
+            try {
+                this.setPointerCapture(event.pointerId);
+            } catch {
+                // no pointer capture available; the move handler still works
+            }
+        });
+        handle.on('pointermove', function (event) {
+            if (!moving) {
+                return;
+            }
+            event.stopPropagation();
+            let size = svgSize();
+            if (!size) {
+                return;
+            }
+            let p = d3.pointer(event, _baseSvg.node());
+            _overviewPos = clampOverviewPos({x: p[0] - grabDx, y: p[1] - grabDy}, size);
+            positionOverview();
+        });
+        handle.on('pointerup pointercancel pointerleave', function (event) {
+            if (!moving) {
+                return;
+            }
+            event.stopPropagation();
+            moving = false;
+            try {
+                this.releasePointerCapture(event.pointerId);
+            } catch {
+                // capture was never taken
+            }
+            saveOverviewPos();
+        });
+    }
+
+    // Centre the main view on the tree position under an overview point, keeping
+    // the current zoom level.
+    function centerOverviewPoint(ox, oy) {
+        let size = svgSize();
+        if (!size || !_overviewMap) {
+            return;
+        }
+        let lx = (ox - _overviewMap.tx) / _overviewMap.scale;
+        let ly = (oy - _overviewMap.ty) / _overviewMap.scale;
+        let k = d3.zoomTransform(_baseSvg.node()).k;
+        _baseSvg.call(_zoomListener.transform,
+            d3.zoomIdentity.translate((size.w / 2) - (lx * k), (size.h / 2) - (ly * k)).scale(k));
+    }
+
+    // Click or drag inside the overview to move the main view. Every handler
+    // stops propagation: the tree's own zoom/pan behaviour is bound to the same
+    // svg, and without this a drag here would pan the tree as well.
+    function bindOverviewNavigation(surface) {
+        let dragging = false;
+        let goTo = function (event) {
+            let p = d3.pointer(event, _overviewGroup.node());
+            centerOverviewPoint(p[0], p[1]);
+        };
+        surface.on('pointerdown', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            dragging = true;
+            try {
+                this.setPointerCapture(event.pointerId);
+            } catch {
+                // no pointer capture available; the move handler still works
+            }
+            goTo(event);
+        });
+        surface.on('pointermove', function (event) {
+            if (!dragging) {
+                return;
+            }
+            event.stopPropagation();
+            goTo(event);
+        });
+        surface.on('pointerup pointercancel pointerleave', function (event) {
+            if (!dragging) {
+                return;
+            }
+            dragging = false;
+            try {
+                this.releasePointerCapture(event.pointerId);
+            } catch {
+                // nothing captured
+            }
+            event.stopPropagation();
+        });
+        // A real press fires mousedown/touchstart as well as pointerdown, and
+        // d3.zoom pans on THOSE -- so without swallowing them here, a drag in the
+        // overview would also drag the tree. dblclick and wheel are d3.zoom's
+        // other bindings.
+        surface.on('mousedown touchstart dblclick wheel', function (event) {
+            event.stopPropagation();
+            event.preventDefault();
+        });
+    }
+
+    function svgSize() {
+        let n = _baseSvg ? _baseSvg.node() : null;
+        if (!n) {
+            return null;
+        }
+        let w = n.clientWidth || parseFloat(_baseSvg.attr('width'));
+        let h = n.clientHeight || parseFloat(_baseSvg.attr('height'));
+        return (w > 0 && h > 0) ? {w: w, h: h} : null;
+    }
+
+    // Rebuild the miniature. Called when the tree itself changes: the branch
+    // paths are copied straight from what was just rendered, so the overview
+    // matches the real display in either layout without redoing any geometry.
+    function rebuildOverview() {
+        if (!_overviewGroup) {
+            return;
+        }
+        let size = svgSize();
+        let box = null;
+        try {
+            box = _svgGroup.node().getBBox(); // in un-zoomed tree coordinates
+        } catch {
+            box = null;
+        }
+        if (!size || !box || box.width <= 0 || box.height <= 0) {
+            _overviewGroup.style('display', 'none');
+            _overviewMap = null;
+            return;
+        }
+        let innerW = OVERVIEW_WIDTH - (2 * OVERVIEW_PAD);
+        let innerH = OVERVIEW_HEIGHT - (2 * OVERVIEW_PAD);
+        let scale = Math.min(innerW / box.width, innerH / box.height);
+        _overviewMap = {
+            scale: scale,
+            tx: OVERVIEW_PAD + ((innerW - (box.width * scale)) / 2) - (box.x * scale),
+            ty: OVERVIEW_PAD + ((innerH - (box.height * scale)) / 2) - (box.y * scale),
+            box: box
+        };
+        positionOverview();
+        _overviewContent.attr('transform', 'translate(' + _overviewMap.tx + ',' + _overviewMap.ty + ') scale(' + scale + ')');
+
+        let paths = [];
+        _svgGroup.selectAll('path.link').each(function () {
+            let d = this.getAttribute('d');
+            if (d) {
+                paths.push(d);
+            }
+        });
+        let sel = _overviewContent.selectAll('path').data(paths);
+        sel.exit().remove();
+        sel.enter().append('path')
+            .merge(sel)
+            .attr('d', function (d) {
+                return d;
+            })
+            .style('fill', 'none')
+            .style('stroke', _state.branchColorDefault)
+            .style('stroke-width', 1)
+            .style('vector-effect', 'non-scaling-stroke'); // stays a hairline however far it is scaled down
+
+        // Search hits (and selected nodes) are marked in the miniature too, as
+        // on the desktop: dots in the search colours, so hits outside the
+        // current viewport can be spotted and steered to. Search results
+        // re-run update(), which ends here, so the dots track every search.
+        // Visible nodes only (children, not _children): a hit inside a
+        // collapsed clade has no drawn position.
+        let hits = [];
+        if (_root) {
+            forester.preOrderTraversal(_root, function (n) {
+                let c = getFoundColor(n);
+                if (c) {
+                    hits.push({node: n, color: c});
+                }
+            });
+        }
+        let dots = _overviewContent.selectAll('circle').data(hits);
+        dots.exit().remove();
+        dots.enter().append('circle')
+            .merge(dots)
+            .attr('cx', function (h) {
+                return layoutPointXY(h.node)[0];
+            })
+            .attr('cy', function (h) {
+                return layoutPointXY(h.node)[1];
+            })
+            .attr('r', 2.2 / scale) // constant on screen, whatever the miniature's scale
+            .style('fill', function (h) {
+                return h.color;
+            })
+            .style('stroke', 'none');
+        updateOverviewViewport();
+    }
+
+    // Move the "you are here" rectangle, and show or hide the whole overview
+    // depending on whether any of the tree is currently off-screen.
+    function updateOverviewViewport() {
+        if (!_overviewGroup || !_overviewMap) {
+            return;
+        }
+        let size = svgSize();
+        if (!size) {
+            return;
+        }
+        let t = d3.zoomTransform(_baseSvg.node());
+        // the part of the tree currently visible, in un-zoomed tree coordinates
+        let visX = -t.x / t.k;
+        let visY = -t.y / t.k;
+        let visW = size.w / t.k;
+        let visH = size.h / t.k;
+        let box = _overviewMap.box;
+        let fits = (visX <= box.x) && (visY <= box.y)
+            && ((visX + visW) >= (box.x + box.width))
+            && ((visY + visH) >= (box.y + box.height));
+        if (fits) {
+            _overviewGroup.style('display', 'none');
+            return;
+        }
+        _overviewGroup.style('display', null);
+        // clamp to the overview's frame so the rectangle cannot spill outside it
+        let x0 = Math.max(OVERVIEW_PAD, _overviewMap.tx + (visX * _overviewMap.scale));
+        let y0 = Math.max(OVERVIEW_PAD, _overviewMap.ty + (visY * _overviewMap.scale));
+        let x1 = Math.min(OVERVIEW_WIDTH - OVERVIEW_PAD, _overviewMap.tx + ((visX + visW) * _overviewMap.scale));
+        let y1 = Math.min(OVERVIEW_HEIGHT - OVERVIEW_PAD, _overviewMap.ty + ((visY + visH) * _overviewMap.scale));
+        _overviewViewport
+            .attr('x', x0).attr('y', y0)
+            .attr('width', Math.max(0, x1 - x0))
+            .attr('height', Math.max(0, y1 - y0));
+    }
+
+    function zoom(event) {
+        _svgGroup.attr('transform', event.transform);
+        // the genus bands live at the svg level (under the whole tree group,
+        // so the d3 link joins can never reshuffle them among the branches)
+        // and follow the very same transform
+        let bands = _baseSvg ? _baseSvg.select('g.aptx-genus-bands') : null;
+        if (bands && !bands.empty()) {
+            bands.attr('transform', event.transform);
+        }
+        updateOverviewViewport();
+    }
+
+    function centerNode(source, x, y) {
+        let scale = currentZoomScale();
+        if (!x) {
+            x = -source.y0;
+            if (_settings.enableDynamicSizing) {
+                x = x * scale + (_baseSvg.attr('width')) / 2;
+            } else {
+                x = x * scale + _displayWidth / 2;
+            }
+        }
+        if (!y) {
+            y = 0;
+        }
+        _baseSvg.call(_zoomListener.transform, d3.zoomIdentity.translate(x, y).scale(scale));
+    }
+
+    function calcMaxTreeLengthForDisplay() {
+        return _settings.rootOffset + _state.nodeLabelGap + LABEL_SIZE_CALC_ADDITION + (_maxLabelLength * _state.externalNodeFontSize * LABEL_SIZE_CALC_FACTOR);
+    }
+
+    // ----------------------------
+    // Functions for node tooltips
+    // ----------------------------
+
+    // ===================== Hover focus glow =====================
+    // The desktop's focus glow, ported disc for disc: three concentric
+    // translucent circles in the UI accent, largest and FAINTEST first, so
+    // the overlap builds toward the node -- it marks the node under the
+    // pointer without hiding it. Screen-only chrome (stripped from exports),
+    // and deliberately NOT a data colour: red belongs to search hits.
+    const HOVER_GLOW_RADII = [1.65, 1.15, 0.75];
+    const HOVER_GLOW_ALPHAS = [34 / 255, 44 / 255, 58 / 255];
+    const HOVER_GLOW_MIN_DIA = 18;
+    const HOVER_GLOW_ACCENT = 'rgb(38,117,191)';
+
+    function showHoverGlow(d) {
+        if (!_svgGroup || !d || d.x === undefined) {
+            return;
+        }
+        let g = _svgGroup.select('g.aptx-hoverglow');
+        if (g.empty()) {
+            g = _svgGroup.append('g').attr('class', 'aptx-hoverglow')
+                .style('pointer-events', 'none');
+            HOVER_GLOW_RADII.forEach(function (unused, i) {
+                g.append('circle')
+                    .attr('fill', HOVER_GLOW_ACCENT)
+                    .attr('fill-opacity', HOVER_GLOW_ALPHAS[i])
+                    .attr('stroke', 'none');
+            });
+        }
+        let dia = Math.max(HOVER_GLOW_MIN_DIA, (_state.nodeSizeDefault || 0) * 3);
+        let p = layoutPointXY(d);
+        g.attr('transform', 'translate(' + p[0] + ',' + p[1] + ')')
+            .style('display', null)
+            .raise();
+        g.selectAll('circle').attr('r', function (unused, i) {
+            return (dia * HOVER_GLOW_RADII[i]) / 2;
+        });
+    }
+
+    function hideHoverGlow() {
+        if (_svgGroup) {
+            _svgGroup.select('g.aptx-hoverglow').style('display', 'none');
+        }
+    }
+
+    function mouseover(event, d) {
+        showHoverGlow(d);
+        // Start empty so the previous node's text cannot flash while this one
+        // fades in; mousemove fills it in immediately after. Clearing here
+        // rather than on the way out is what keeps the tooltip from collapsing
+        // to a pill as it fades (see mouseout).
+        _node_mouseover_div.html('');
+        _node_mouseover_div.transition()
+            .duration(300)
+            .style('opacity', 0.95); // only the fade -- the rest is set at creation
+    }
+
+    function mousemove(event, d) {
+
+        let mo_text = '';
+        if (d.name) {
+            mo_text += 'Name: ' + d.name + '<br>';
+        }
+        if (d.branch_length) {
+            mo_text += 'Distance to Parent: ' + d.branch_length + '<br>';
+        }
+        if (d.date && (typeof d.date.value === 'number'
+            || (typeof d.date.minimum === 'number' && typeof d.date.maximum === 'number'))) {
+            let dv = typeof d.date.value === 'number' ? String(d.date.value) : '';
+            if (typeof d.date.minimum === 'number' && typeof d.date.maximum === 'number') {
+                dv += ' [' + d.date.minimum + ' - ' + d.date.maximum + ']';
+            }
+            if (d.date.unit) {
+                dv += ' ' + d.date.unit;
+            }
+            mo_text += 'Date: ' + dv.trim() + '<br>';
+        }
+        mo_text += 'Depth: ' + forester.calcDepth(d) + '<br>';
+        let i = 0;
+        if (d.confidences) {
+            for (i = 0; i < d.confidences.length; ++i) {
+                let c = d.confidences[i];
+                if (c.type) {
+                    mo_text += 'Confidence [' + c.type + ']: ' + c.value + '<br>';
+                } else {
+                    mo_text += 'Confidence: ' + c.value + '<br>';
+                }
+                if (c.stddev) {
+                    mo_text += '- stdev: ' + c.stddev + '<br>';
+                }
+            }
+        }
+        if (d.taxonomies) {
+            for (i = 0; i < d.taxonomies.length; ++i) {
+                mo_text += 'Taxonomy<br>';
+                let t = d.taxonomies[i];
+                if (t.id) {
+                    if (t.id.provider) {
+                        mo_text += '- Id [' + t.id.provider + ']: ' + t.id.value + '<br>';
+                    } else {
+                        mo_text += '- Id: ' + t.id.value + '<br>';
+                    }
+                }
+                if (t.code) {
+                    mo_text += '- Code: ' + t.code + '<br>';
+                }
+                if (t.scientific_name) {
+                    mo_text += '- Scientific name: ' + t.scientific_name + '<br>';
+                }
+                if (t.common_name) {
+                    mo_text += '- Common name: ' + t.common_name + '<br>';
+                }
+                if (t.rank) {
+                    mo_text += '- Rank: ' + t.rank + '<br>';
+                }
+            }
+        }
+        if (d.sequences) {
+            for (i = 0; i < d.sequences.length; ++i) {
+                mo_text += 'Sequence<br>';
+                let s = d.sequences[i];
+                if (s.accession) {
+                    if (s.accession.source) {
+                        mo_text += '- Accession [' + s.accession.source + ']: ' + s.accession.value + '<br>';
+                    } else {
+                        mo_text += '- Accession: ' + s.accession.value + '<br>';
+                    }
+                    if (s.accession.comment) {
+                        mo_text += '-- comment: ' + s.accession.comment + '<br>';
+                    }
+                }
+                if (s.symbol) {
+                    mo_text += '- Symbol: ' + s.symbol + '<br>';
+                }
+                if (s.name) {
+                    mo_text += '- Name: ' + s.name + '<br>';
+                }
+                if (s.gene_name) {
+                    mo_text += '- Gene name: ' + s.gene_name + '<br>';
+                }
+                if (s.location) {
+                    mo_text += '- Location: ' + s.location + '<br>';
+                }
+                if (s.type) {
+                    mo_text += '- Type: ' + s.type + '<br>';
+                }
+            }
+        }
+        if (d.distributions) {
+            let distributions = d.distributions;
+            for (i = 0; i < distributions.length; ++i) {
+                mo_text += 'Distribution: ';
+                if (distributions[i].desc) {
+                    mo_text += distributions[i].desc + '<br>';
+                }
+            }
+        }
+        if (d.date) {
+            mo_text += 'Date: ';
+            let date = d.date;
+            if (date.desc) {
+                mo_text += date.desc + '<br>';
+            }
+        }
+        if (d.events) {
+            mo_text += 'Events<br>';
+            let ev = d.events;
+            if (ev.type && ev.type.length > 0) {
+                mo_text += '- Type: ' + ev.type + '<br>';
+            }
+            if (ev.duplications && ev.duplications > 0) {
+                mo_text += '- Duplications: ' + ev.duplications + '<br>';
+            }
+            if (ev.speciations && ev.speciations > 0) {
+                mo_text += '- Speciations: ' + ev.speciations + '<br>';
+            }
+            if (ev.losses && ev.losses > 0) {
+                mo_text += '- Losses: ' + ev.losses + '<br>';
+            }
+        }
+        if (d.properties && d.properties.length > 0) {
+            let propertiesLength = d.properties.length;
+            for (i = 0; i < propertiesLength; ++i) {
+                let property = d.properties[i];
+                if (property.ref && property.value) {
+                    let prop_ref = property.ref
+                    if (prop_ref.indexOf(':') > 0) {
+                        prop_ref = prop_ref.substring(prop_ref.indexOf(':') + 1)
+                    }
+                    if (property.unit) {
+                        mo_text += prop_ref + ': ' + property.value + property.unit + '<br>';
+                    } else {
+                        mo_text += prop_ref + ': ' + property.value + '<br>';
+                    }
+                }
+            }
+        }
+        if (d.children) {
+            mo_text += 'Sum of Subtree Tips: ' + forester.calcSumOfAllExternalDescendants(d) + '<br>';
+        }
+
+        // Same label/value layout as the node-data dialog, so the two read alike.
+        let tip = _node_mouseover_div.node();
+        tip.classList.remove('aptx-light', 'aptx-dark');
+        if (_panelTheme) {
+            tip.classList.add('aptx-' + _panelTheme);
+        }
+        _node_mouseover_div
+            .html(markUpDataLabels(escapeHtmlKeepBreaks(mo_text)))
+            .style('left', (event.pageX + 14) + 'px')
+            .style('top', (event.pageY + 14) + 'px');
+    }
+
+    // ----------------------------
+    // The node action menu
+    // ----------------------------
+    // An HTML overlay rather than shapes drawn into the tree: it keeps one fixed
+    // size at any zoom level (the old svg menu lived inside the zoomed group and
+    // grew and shrank with it), and it can use the control panel's palette,
+    // hover states and shadow.
+
+    let _nodeMenu = null;
+    let _nodeMenuDismiss = null; // the listeners that close it, so they can be detached
+
+    function removeNodeMenu() {
+        if (_nodeMenuDismiss) {
+            document.removeEventListener('click', _nodeMenuDismiss.onClick, true);
+            document.removeEventListener('keydown', _nodeMenuDismiss.onKey);
+            _nodeMenuDismiss = null;
+        }
+        if (_nodeMenu) {
+            _nodeMenu.remove();
+            _nodeMenu = null;
+        }
+    }
+
+    // items: [{label, action, danger}]; anchored at the click position.
+    function showNodeMenu(items, event, titleText) {
+        removeNodeMenu();
+        if (!items || items.length < 1) {
+            return;
+        }
+        let menu = document.createElement('div');
+        menu.className = 'aptx-node-menu';
+        if (_panelTheme) {
+            menu.classList.add('aptx-' + _panelTheme); // follow the panel's light/dark choice
+        }
+        if (titleText) {
+            let title = document.createElement('div');
+            title.className = 'aptx-node-menu-title';
+            title.textContent = titleText;
+            menu.appendChild(title);
+        }
+        items.forEach(function (item) {
+            if (item.separator) {
+                menu.appendChild(document.createElement('hr'));
+                return;
+            }
+            let b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = item.label;
+            if (item.danger) {
+                b.className = 'aptx-menu-danger';
+            }
+            b.addEventListener('click', function (e) {
+                e.stopPropagation();
+                removeNodeMenu();
+                item.action();
+            });
+            menu.appendChild(b);
+        });
+        document.body.appendChild(menu);
+
+        // Place it at the pointer, nudged back inside the window if it would
+        // otherwise hang off the right or bottom edge.
+        let x = (event && event.pageX !== undefined) ? event.pageX : 0;
+        let y = (event && event.pageY !== undefined) ? event.pageY : 0;
+        let r = menu.getBoundingClientRect();
+        let maxX = window.scrollX + document.documentElement.clientWidth - r.width - 8;
+        let maxY = window.scrollY + document.documentElement.clientHeight - r.height - 8;
+        menu.style.left = Math.max(window.scrollX + 8, Math.min(x, maxX)) + 'px';
+        menu.style.top = Math.max(window.scrollY + 8, Math.min(y, maxY)) + 'px';
+        _nodeMenu = menu;
+
+        // Dismiss on a click anywhere else, or on Escape.
+        //
+        // On CLICK, not mousedown: d3's zoom behaviour is bound to the same svg
+        // and calls stopImmediatePropagation on mousedown, so a mousedown on the
+        // tree never reaches the document and the menu could only be closed by
+        // choosing an action.
+        //
+        // In the CAPTURE phase, and registered immediately: capture at the
+        // document has already passed for the click that opened this menu, so
+        // that click cannot close it again, and no deferral is needed. A click
+        // inside the menu is ignored here and handled by the buttons.
+        let onClick = function (e) {
+            if (_nodeMenu && _nodeMenu.contains(e.target)) {
+                return;
+            }
+            removeNodeMenu();
+        };
+        let onKey = function (e) {
+            if (e.key === 'Escape') {
+                _menuConsumedEsc = true; // the same press's keyup must not also reset the view
+                removeNodeMenu();
+            }
+        };
+        _nodeMenuDismiss = {onClick: onClick, onKey: onKey};
+        document.addEventListener('click', onClick, true);
+        document.addEventListener('keydown', onKey);
+    }
+
+    function mouseout() {
+        hideHoverGlow();
+        // Fade only. Emptying the tooltip here collapsed it to nothing but its
+        // padding and border -- a small rounded pill -- and THAT is what sat
+        // there fading out afterwards. The content is cleared on the next
+        // mouseover instead, where the tooltip is invisible anyway.
+        _node_mouseover_div.transition()
+            .duration(300)
+            .style('opacity', 1e-6);
+    }
+
+    // ----------------------------
+
+    // Everything the automatic visualizations are, in one structure with one
+    // reset point (this replaces a sprawl of seven module-level structures,
+    // whose scattered resets once let one tree's visualizations leak into
+    // the next launch).
+    //
+    // The candidates come from forester.visualizationCandidates: the tree is
+    // the only input. Each candidate carries its scales, built once per
+    // launch from the COMPLETE tree -- so a value keeps its colour inside a
+    // subtree view even when the subtree does not contain it.
+    // The tree as displayed right now: the subtree the user switched into,
+    // otherwise the (possibly edited) full tree.
+    function displayedRoot() {
+        return _in_subtree ? _root : _treeData;
+    }
+
+    function initializeVisualizations() {
+        _vis = {candidates: [], byId: {}, colorId: null, shapeId: null, autoColorId: null,
+            labelRef: null, labelPrefix: null,
+            legendSortById: {}, colorModeById: {}, legendExpandedById: {},
+            colorMemory: {}, colorNext: {}, shapeMemory: {}, shapeNext: {},
+            hasStyles: false};
+        // The readable-name inference stands on its own: it applies even when
+        // the Color / Shape menus are disabled.
+        _vis.labelRef = forester.nodeLabelProperty(_treeData);
+        _vis.labelPrefix = forester.commonNamePrefix(_treeData, _vis.labelRef);
+        // The desktop's style: namespace, honoured as the rendering
+        // instructions it is. Cached on the nodes once per launch; the
+        // Visual Styles checkbox gates their USE, not their existence.
+        forester.preOrderTraversalAll(_treeData, function (n) {
+            n._style = forester.nodeVisualStyle(n);
+            if (n._style) {
+                _vis.hasStyles = true;
+            }
+        });
+        // The Short Names pre-set judged the ORIGINAL names, which is wrong
+        // once a name property replaces them on display: flu tips are
+        // 13-character ids but 50-character genome names. Re-judge from what
+        // is actually shown. (The wrapper is skipped -- its "name" is the
+        // tree's own name, which is not a node label.)
+        if (_vis.labelRef) {
+            let longest = 0;
+            forester.preOrderTraversalAll(_treeData, function (n) {
+                if (!n.parent) {
+                    return;
+                }
+                let name = displayNodeName(n);
+                if (name && name.length > longest) {
+                    longest = name.length;
+                }
+            });
+            _state.shortenNodeNames = longest > SHORTEN_NAME_MAX_LENGTH;
+        }
+        if (!_settings.enableVisualizations) {
+            return;
+        }
+        computeVisualizationCandidates(_treeData);
+        // The embedder may name the visualization to open with (the
+        // initialVisualization setting, matched case-insensitively against
+        // the Color-menu label or the internal id). A name this tree cannot
+        // honour warns and falls through to the automatic choice, so a
+        // site-wide setting is safe on trees without that field.
+        let requested = null;
+        if (_settings.initialVisualization) {
+            let want = _settings.initialVisualization.trim().toLowerCase();
+            requested = _vis.candidates.find(function (c) {
+                return c.id.toLowerCase() === want
+                    || (c.label && String(c.label).toLowerCase() === want);
+            }) || null;
+            if (!requested) {
+                console.warn(WARNING + ': initialVisualization "'
+                    + _settings.initialVisualization
+                    + '" names no visualization of this tree; using the automatic choice');
+            }
+        }
+        if (requested) {
+            // an explicit request is honoured even for a wide field (21+
+            // values) the automatic path would only offer, never impose;
+            // autoColorId too, so it survives subtree views like the
+            // automatic pick does
+            _vis.autoColorId = requested.id;
+            _vis.colorId = requested.id;
+            _state.showVisualizations = true;
+        } else if (_vis.candidates.length > 0 && !_vis.candidates[0].wide) {
+            // Auto-apply the best candidate: the classifier returns them best
+            // first, so a tree opens already coloured by its most informative
+            // field instead of grey with a menu to discover. A wide field
+            // (21+ values, legend capped) is offered but never imposed.
+            _vis.autoColorId = _vis.candidates[0].id;
+            _vis.colorId = _vis.autoColorId;
+            _state.showVisualizations = true;
+        }
+    }
+
+    // Candidates, bands, counts and legends describe the DISPLAYED tree; a
+    // value's colour and shape are launch-lifetime identities. The memory maps
+    // remember every (field, value) -> colour/shape ever assigned, so a value
+    // keeps its look across subtree views and survives deletions unshifted;
+    // values first met in a smaller view extend the memory with the next free
+    // palette slots. (On the launch view this assigns the sorted domain
+    // 0,1,2,... -- exactly the old fixed-palette behaviour.)
+    function computeVisualizationCandidates(viewRoot) {
+        _vis.candidates = [];
+        _vis.byId = {};
+        forester.visualizationCandidates(viewRoot).forEach(function (c) {
+            if (c.numeric) {
+                // ramps are POSITION in the view's range, not identity: a
+                // subtree spanning six years gets a full-width gradient
+                let nums = c.values.map(Number);
+                let mean = nums.reduce(function (a, b) {
+                    return a + b;
+                }, 0) / nums.length;
+                c.rangeScale = d3.scaleLinear()
+                    .range(VIS_COLOR_RAMP)
+                    .domain([nums[0], mean, nums[nums.length - 1]]);
+            }
+            function memoryKey(v) {
+                return c.kind === 'property' ? v.toLowerCase() : v;
+            }
+            // a switchable candidate needs both scales standing by
+            if (c.colorMode === 'category' || c.switchable) {
+                let mem = _vis.colorMemory[c.id] || (_vis.colorMemory[c.id] = {});
+                let next = _vis.colorNext[c.id] || 0;
+                c.values.forEach(function (v) {
+                    let k = memoryKey(v);
+                    if (!(k in mem)) {
+                        mem[k] = extendedPaletteColor(next++);
+                    }
+                });
+                _vis.colorNext[c.id] = next;
+                c.categoryScale = d3.scaleOrdinal()
+                    .domain(c.values)
+                    .range(c.values.map(function (v) {
+                        return mem[memoryKey(v)];
+                    }));
+            }
+            if (c.shape) {
+                let mem = _vis.shapeMemory[c.id] || (_vis.shapeMemory[c.id] = {});
+                let next = _vis.shapeNext[c.id] || 0;
+                c.values.forEach(function (v) {
+                    let k = memoryKey(v);
+                    if (!(k in mem)) {
+                        mem[k] = VIS_SHAPES[next++ % VIS_SHAPES.length];
+                    }
+                });
+                _vis.shapeNext[c.id] = next;
+                c.shapeScale = d3.scaleOrdinal()
+                    .domain(c.values)
+                    .range(c.values.map(function (v) {
+                        return mem[memoryKey(v)];
+                    }));
+            }
+            _vis.candidates.push(c);
+            _vis.byId[c.id] = c;
+        });
+    }
+
+    function currentColorVis() {
+        return ((_vis && _vis.colorId) ? _vis.byId[_vis.colorId] : null) || null;
+    }
+
+    function currentShapeVis() {
+        return ((_vis && _vis.shapeId) ? _vis.byId[_vis.shapeId] : null) || null;
+    }
+
+    // A candidate's colour mode, honouring the legend's [colors] / [gradient]
+    // switch, and the scale that mode wants.
+    function colorModeOf(vis) {
+        return _vis.colorModeById[vis.id] || vis.colorMode;
+    }
+
+    // Legend row order: numbers list in numeric order by default, words by
+    // count -- unless this legend's sort chip has been clicked.
+    function legendSortOf(vis) {
+        return _vis.legendSortById[vis.id] || (vis.numeric ? 'alpha' : 'count');
+    }
+
+    // A node's style: instructions, when the Visual Styles switch is on.
+    function nodeStyle(node) {
+        return (_state.useVisualStyles && node._style) ? node._style : null;
+    }
+
+    function stylesActive() {
+        return !!(_state.useVisualStyles && _vis && _vis.hasStyles);
+    }
+
+        function hasColorVisualizations() {
+        return !!(_vis && _vis.candidates.length > 0);
+    }
+
+    function hasShapeVisualizations() {
+        return !!(_vis && _vis.candidates.some(function (c) {
+            return c.shape;
+        }));
+    }
+
+
+        function resetVis() {
+        forester.preOrderTraversal(_root, function (n) {
+            n.hasVis = undefined;
+        });
+    }
+
+
+    function removeColorLegend(id) {
+        _baseSvg.selectAll('g.' + id).remove();
+    }
+
+    function removeShapeLegend(id) {
+        _baseSvg.selectAll('g.' + id).remove();
+    }
+
+    // ---- legends ----------------------------------------------------------
+    //
+    // Drawn as cards over the tree, modelled on the desktop's legend box:
+    // a titled, bordered panel; value rows with counts; a [by count] / [A-Z]
+    // sort toggle in the title row (count-first is the desktop's default);
+    // and for numeric ranges a horizontal gradient bar with the min and max
+    // beneath it. Unlike the desktop there is no "+N more" cap machinery:
+    // the classifier already refuses fields above 20 values, so a legend
+    // can never overflow.
+    //
+    // The cards live in the tree's own svg, so they ride along into the PNG
+    // and SVG exports, and their colours are the four theme colours the
+    // export rewrite already knows how to turn light.
+
+    let _legendMeasureCtx = null;
+
+    function legendTextWidth(text, font) {
+        if (!_legendMeasureCtx) {
+            _legendMeasureCtx = document.createElement('canvas').getContext('2d');
+        }
+        _legendMeasureCtx.font = font;
+        return _legendMeasureCtx.measureText(text).width;
+    }
+
+    // The card's row order and cap, the desktop's way: rank by count first
+    // so a cap keeps the most significant values, cut, then re-sort the
+    // SHOWN subset when the chip says by-value / A-Z. Returns the rows and
+    // how many were cut.
+    function orderedLegendValues(vis, cap) {
+        let byCount = vis.values.slice().sort(function (a, b) {
+            let d = (vis.counts[b] || 0) - (vis.counts[a] || 0);
+            if (d !== 0) {
+                return d;
+            }
+            let la = a.toLowerCase();
+            let lb = b.toLowerCase();
+            return la < lb ? -1 : (la > lb ? 1 : 0);
+        });
+        let shown = (cap && byCount.length > cap) ? byCount.slice(0, cap) : byCount;
+        if (legendSortOf(vis) !== 'count') {
+            if (vis.numeric) {
+                shown.sort(function (a, b) {
+                    return Number(a) - Number(b);
+                });
+            } else {
+                shown.sort(function (a, b) {
+                    let la = a.toLowerCase();
+                    let lb = b.toLowerCase();
+                    return la < lb ? -1 : (la > lb ? 1 : 0);
+                });
+            }
+        }
+        return {values: shown, hidden: byCount.length - shown.length};
+    }
+
+    function legendNumberLabel(v) {
+        let n = Number(v);
+        return Number.isInteger(n) ? String(n) : preciseRound(n, 2);
+    }
+
+    // Draws one legend card and returns its height.
+    function drawLegendCard(id, x, y, vis, kind) {
+        // The legend reads at the same size as the tree's labels, but never
+        // below 11 -- it is a key, and a key one cannot read is furniture.
+        const FS = Math.max(11, _state.externalNodeFontSize || 11);
+        const PAD = 9;
+        const ROW = FS + 6;
+        const SWATCH = 9;
+        const GAP = 6;
+        const ELLIPSIS_AT = 28;
+        const rowFont = FS + 'px ' + FONT_DEFAULTS;
+        const titleFont = '600 ' + (FS + 1) + 'px ' + FONT_DEFAULTS;
+        const ink = _state.labelColorDefault;
+        const frame = _state.branchColorDefault;
+        const isRange = kind === 'color' && colorModeOf(vis) === 'range';
+
+        const LEGEND_MAX_ROWS = 20;
+        let rows = [];
+        let hidden = 0;
+        if (!isRange) {
+            let expanded = !!_vis.legendExpandedById[vis.id];
+            let ordered = orderedLegendValues(vis, expanded ? null : LEGEND_MAX_ROWS);
+            hidden = ordered.hidden;
+            ordered.values.forEach(function (v) {
+                let text = v.length > ELLIPSIS_AT ? v.substring(0, ELLIPSIS_AT - 1) + '\u2026' : v;
+                rows.push({value: v, text: text, count: vis.counts[v] || 0, noValue: false});
+            });
+        }
+        let missing = vis.total - vis.coverage;
+        if (missing > 0) {
+            rows.push({value: null, text: 'no value', count: missing, noValue: true});
+        }
+
+        // Title-row chips, drawn right-to-left like the desktop's. The sort
+        // chip names the CURRENT order; the mode chip (only on switchable
+        // numeric fields) names the current rendering; clicking either
+        // switches to the other one.
+        let chips = [];
+        if (!isRange && vis.values.length > 1) {
+            chips.push({
+                text: legendSortOf(vis) === 'count' ? '[by count]' : (vis.numeric ? '[by value]' : '[A-Z]'),
+                tip: 'switch between sorting by count and by ' + (vis.numeric ? 'value' : 'name'),
+                act: function () {
+                    _vis.legendSortById[vis.id] = legendSortOf(vis) === 'count' ? 'alpha' : 'count';
+                    addLegends();
+                }
+            });
+        }
+        if (kind === 'color' && vis.switchable) {
+            chips.push({
+                text: isRange ? '[gradient]' : '[colors]',
+                tip: 'switch between individual colors and a gradient',
+                act: function () {
+                    _vis.colorModeById[vis.id] = isRange ? 'category' : 'range';
+                    update(null, 0);
+                }
+            });
+        }
+        if (!isRange && (hidden > 0 || (_vis.legendExpandedById[vis.id] && vis.values.length > LEGEND_MAX_ROWS))) {
+            chips.push({
+                text: hidden > 0 ? '[+' + hidden + ' more]' : '[fewer]',
+                tip: hidden > 0 ? 'show all ' + vis.values.length + ' values' : 'show only the 20 most frequent',
+                act: function () {
+                    _vis.legendExpandedById[vis.id] = hidden > 0;
+                    addLegends();
+                }
+            });
+        }
+
+        // width: title row (title + chips), then the widest content row
+        const BAR_W = 150;
+        let width = legendTextWidth(vis.label, titleFont);
+        chips.forEach(function (chip) {
+            width += GAP + 4 + legendTextWidth(chip.text, rowFont);
+        });
+        rows.forEach(function (r) {
+            let w = SWATCH + GAP + legendTextWidth(r.text, rowFont)
+                + GAP + 4 + legendTextWidth(String(r.count), rowFont);
+            if (w > width) {
+                width = w;
+            }
+        });
+        if (isRange) {
+            width = Math.max(width, BAR_W);
+        }
+        width += 2 * PAD;
+
+        let height = PAD + ROW + (rows.length * ROW) + PAD - 2;
+        if (isRange) {
+            height += 10 + 4 + ROW;
+        }
+
+        let g = _baseSvg.append('g').attr('class', id);
+        makeLegendDraggable(g);
+
+        g.append('rect')
+            .attr('x', x).attr('y', y)
+            .attr('width', width).attr('height', height)
+            .attr('rx', 5)
+            .style('fill', _state.backgroundColorDefault)
+            .style('fill-opacity', 0.92)
+            .style('stroke', frame)
+            .style('stroke-opacity', 0.5);
+
+        let baseline = y + PAD + FS;
+        g.append('text')
+            .attr('x', x + PAD).attr('y', baseline)
+            .style('font', titleFont)
+            .style('fill', ink)
+            .text(vis.label);
+
+        let chipRight = x + width - PAD;
+        chips.forEach(function (chip) {
+            let t = g.append('text')
+                .attr('x', chipRight).attr('y', baseline)
+                .attr('text-anchor', 'end')
+                .style('font', rowFont)
+                .style('fill', ink)
+                .style('fill-opacity', 0.75)
+                .style('cursor', 'pointer')
+                .text(chip.text)
+                .on('mousedown', function (event) {
+                    event.stopPropagation();   // a chip click is not a drag
+                })
+                .on('click', function (event) {
+                    event.stopPropagation();
+                    chip.act();
+                });
+            t.append('title').text(chip.tip);
+            chipRight -= legendTextWidth(chip.text, rowFont) + GAP + 4;
+        });
+
+        if (isRange) {
+            // the desktop's gradient legend: a bordered colour bar, min at
+            // the left end, max at the right. The middle stop sits at the
+            // mean's true position in the range, exactly as the scale does.
+            let nums = vis.values.map(Number);
+            let min = nums[0];
+            let max = nums[nums.length - 1];
+            let mean = nums.reduce(function (a, b) { return a + b; }, 0) / nums.length;
+            let frac = max > min ? (mean - min) / (max - min) : 0.5;
+            let gradId = 'aptx_legend_ramp_' + id;
+            let grad = g.append('defs').append('linearGradient').attr('id', gradId);
+            grad.append('stop').attr('offset', '0%').attr('stop-color', VIS_COLOR_RAMP[0]);
+            grad.append('stop').attr('offset', (100 * Math.max(0.01, Math.min(0.99, frac))) + '%')
+                .attr('stop-color', VIS_COLOR_RAMP[1]);
+            grad.append('stop').attr('offset', '100%').attr('stop-color', VIS_COLOR_RAMP[2]);
+            let barY = baseline + 6;
+            let barW = width - 2 * PAD;
+            g.append('rect')
+                .attr('x', x + PAD).attr('y', barY)
+                .attr('width', barW).attr('height', 10)
+                .style('fill', 'url(#' + gradId + ')')
+                .style('stroke', frame)
+                .style('stroke-opacity', 0.6);
+            let lblY = barY + 10 + FS + 2;
+            g.append('text')
+                .attr('x', x + PAD).attr('y', lblY)
+                .style('font', rowFont).style('fill', ink)
+                .text(legendNumberLabel(min));
+            g.append('text')
+                .attr('x', x + PAD + barW).attr('y', lblY)
+                .attr('text-anchor', 'end')
+                .style('font', rowFont).style('fill', ink)
+                .text(legendNumberLabel(max));
+            baseline = lblY;
+        }
+
+        rows.forEach(function (r) {
+            baseline += ROW;
+            let swY = baseline - SWATCH + 1;
+            if (r.noValue) {
+                g.append('rect')
+                    .attr('x', x + PAD).attr('y', swY)
+                    .attr('width', SWATCH).attr('height', SWATCH)
+                    .attr('rx', 2)
+                    .style('fill', 'none')
+                    .style('stroke', frame)
+                    .style('stroke-dasharray', '2,2');
+            } else if (kind === 'shape') {
+                g.append('path')
+                    .attr('transform', 'translate(' + (x + PAD + SWATCH / 2) + ',' + (swY + SWATCH / 2) + ')')
+                    .attr('d', d3.symbol().type(d3SymbolType(vis.shapeScale(r.value))).size(30)())
+                    .style('fill', 'none')
+                    .style('stroke', frame);
+            } else {
+                g.append('rect')
+                    .attr('x', x + PAD).attr('y', swY)
+                    .attr('width', SWATCH).attr('height', SWATCH)
+                    .attr('rx', 2)
+                    .style('fill', vis.categoryScale(r.value));
+            }
+            g.append('text')
+                .attr('x', x + PAD + SWATCH + GAP).attr('y', baseline)
+                .style('font', rowFont)
+                .style('fill', ink)
+                .style('fill-opacity', r.noValue ? 0.6 : 1)
+                .text(r.text);
+            g.append('text')
+                .attr('x', x + width - PAD).attr('y', baseline)
+                .attr('text-anchor', 'end')
+                .style('font', rowFont)
+                .style('fill', ink)
+                .style('fill-opacity', 0.55)
+                .text(r.count);
+        });
+
+        return height;
+    }
+
+        function preciseRound(num, decimals) {
+        let t = Math.pow(10, decimals);
+        return (Math.round((num * t) + (decimals > 0 ? 1 : 0) * (Math.sign(num) * (10 / Math.pow(100, decimals)))) / t).toFixed(decimals);
+    }
+
+    // Legends are placed by dragging them. Every legend group is laid out from
+    // the visualizationsLegendXpos / visualizationsLegendYpos pair, so a drag
+    // moves that one origin and all of them follow. Only addLegends() is redrawn
+    // on each move -- update() would redraw the whole tree on every mousemove.
+    function makeLegendDraggable(selection) {
+        selection
+            .style('cursor', 'move')
+            .call(d3.drag()
+                .on('start', function (event) {
+                    if (event.sourceEvent) {
+                        // otherwise the same mousedown starts a pan of the tree
+                        event.sourceEvent.stopPropagation();
+                    }
+                })
+                .on('drag', function (event) {
+                    _state.visualizationsLegendXpos =
+                        Math.max(0, Math.min(_displayWidth - 20, _state.visualizationsLegendXpos + event.dx));
+                    _state.visualizationsLegendYpos =
+                        Math.max(0, Math.min(_displayHeight, _state.visualizationsLegendYpos + event.dy));
+                    addLegends();
+                }));
+    }
+
+    function addLegends() {
+        removeColorLegend(LEGEND_LABEL_COLOR);
+        removeShapeLegend(LEGEND_NODE_SHAPE);
+        // Both legends follow the Visualizations switch: with it off nothing
+        // is painted, so nothing should claim to be.
+        if (!_vis || !_state.showVisualizations) {
+            return;
+        }
+        let x = _state.visualizationsLegendXpos;
+        let y = _state.visualizationsLegendYpos;
+        let colorVis = currentColorVis();
+        let shapeVis = currentShapeVis();
+        if (colorVis) {
+            y += drawLegendCard(LEGEND_LABEL_COLOR, x, y, colorVis, 'color') + 10;
+        }
+        if (shapeVis) {
+            drawLegendCard(LEGEND_NODE_SHAPE, x, y, shapeVis, 'shape');
+        }
+    }
+
+
+        // --------------------------------------------------------------
+    // Functions for color picker
+    // --------------------------------------------------------------
+
+
+
+
+
+    // --------------------------------------------------------------
+
+    function update(source, transitionDuration, doNotRecalculateWidth) {
+
+        if (!source) {
+            source = _root;
+        }
+        if (transitionDuration === undefined) {
+            transitionDuration = TRANSITION_DURATION_DEFAULT;
+        }
+
+        // recalibrated per render: a subtree view may lose (or change) its
+        // dates, and the reserve must follow what will actually be drawn
+        _timeInfo = _root ? forester.timeAxisInfo(_root) : null;
+
+        if ((!doNotRecalculateWidth || doNotRecalculateWidth === false) || !_w) {
+            // the alignment track reserves its window on the right, so the
+            // tree and labels compress to make room rather than overlapping
+            _msaReserve = 0;
+            if (msaShown()) {
+                let fullPx = _basicTreeProperties.maxMolSeqLength * MSA_COL_WIDTH;
+                // budgeted from the VIEWPORT: sizing it from the zoomed layout
+                // width let every X+ press silently widen the window (and
+                // multiply the cell count)
+                let vp = svgSize();
+                let vw = Math.min(_displayWidth, (vp && vp.w) ? vp.w : _displayWidth);
+                let band = Math.max(MSA_MIN_BAND_PX, Math.round(vw * MSA_MAX_VIEWPORT_FRACTION));
+                // a wide alignment must not squeeze the tree itself away: the
+                // band yields until the tree keeps its minimum share
+                let maxBand = _displayWidth - calcMaxTreeLengthForDisplay() - MSA_TRACK_GAP - MSA_MIN_TREE_PX;
+                band = Math.max(MSA_MIN_BAND_PX, Math.min(band, maxBand));
+                _msaReserve = MSA_TRACK_GAP + Math.min(fullPx, band);
+            }
+            // the genome tracks budget the same way, out of what the tree and
+            // the alignment have left
+            _genomeReserve = 0;
+            if (genomeShown()) {
+                let vp2 = svgSize();
+                let vw2 = Math.min(_displayWidth, (vp2 && vp2.w) ? vp2.w : _displayWidth);
+                let band2 = Math.max(GENOME_MIN_BAND_PX, Math.round(vw2 * GENOME_MAX_VIEWPORT_FRACTION));
+                let maxBand2 = _displayWidth - calcMaxTreeLengthForDisplay() - MSA_TRACK_GAP
+                    - _msaReserve - GENOME_TRACK_GAP - GENOME_MIN_TREE_PX;
+                band2 = Math.max(GENOME_MIN_BAND_PX, Math.min(band2, maxBand2));
+                _genomeReserve = GENOME_TRACK_GAP + band2;
+            }
+            _w = _displayWidth - calcMaxTreeLengthForDisplay() - _msaReserve - _genomeReserve;
+            if (_w < 1) {
+                _w = 1;
+            }
+        }
+
+        if (_settings.enableVisualizations) {
+            addLegends();
+        }
+
+        _clusterH = Math.max(40, _displayHeight - (2 * TOP_AND_BOTTOM_BORDER_HEIGHT)
+            - bottomOverlayReserve());
+        _treeFn = _treeFn.size([_clusterH, _w]);
+
+        _treeFn = _treeFn.separation(function separation(a, b) {
+            return a.parent === b.parent ? 1 : 1;
+        });
+
+        let uncollsed_nodes = forester.calcSumOfExternalDescendants(_root);
+        // d3 v7: d3.cluster() lays out a d3.hierarchy rather than mutating our
+        // own nodes in place (as d3 v3's d3.layout.cluster().nodes() did). Run
+        // the layout on a hierarchy, then copy the computed x/y/depth back onto
+        // the forester nodes so the rest of the renderer is unchanged.
+        let hierarchy = d3.hierarchy(_root, function (d) {
+            return d.children;
+        });
+        _treeFn(hierarchy);
+        hierarchy.each(function (hn) {
+            hn.data.x = hn.x;
+            hn.data.y = hn.y;
+            hn.data.depth = hn.depth;
+        });
+        let nodes = hierarchy.descendants().map(function (hn) {
+            return hn.data;
+        }).reverse();
+
+        // The dim gate: only while a hit is actually DRAWN, so the tree never
+        // washes out with nothing emphasised (a 0-hit search, or every hit
+        // hidden inside a collapsed clade / outside the displayed subtree).
+        _dimNonMatches = false;
+        if ((_foundNodes0 && _foundNodes0.size > 0) || (_foundNodes1 && _foundNodes1.size > 0)) {
+            for (let i = 0, len = nodes.length; i !== len; ++i) {
+                if (isNodeFound(nodes[i])) {
+                    _dimNonMatches = true;
+                    break;
+                }
+            }
+        }
+        let links = hierarchy.links().map(function (link) {
+            return {source: link.source.data, target: link.target.data};
+        });
+        let gap = _state.nodeLabelGap;
+
+        if (_state.phylogram === true) {
+            _yScale = branchLengthScaling(forester.getAllExternalNodes(_root), _w);
+        }
+
+        if (_state.circularDisplay) {
+            let maxY = 0;
+            for (let i = 0; i < nodes.length; ++i) {
+                if (nodes[i].y > maxY) {
+                    maxY = nodes[i].y;
+                }
+            }
+            _radial = {
+                clusterH: _displayHeight - (2 * TOP_AND_BOTTOM_BORDER_HEIGHT),
+                angleSpan: 2 * Math.PI * (1 - 1 / Math.max(2, uncollsed_nodes)),
+                maxY: maxY,
+                maxRad: Math.min(_displayWidth, _displayHeight) * 0.42
+            };
+            _unroot = null;
+        } else if (_state.unrootedDisplay) {
+            _radial = null;
+            // The desktop's unrooted display: equal-angle, computed by
+            // forester.equalAngleLayout. Spoke lengths come from the branch
+            // lengths in phylogram mode (via the distToRoot differences
+            // branchLengthScaling just wrote) and are one constant step per
+            // level in cladogram mode; the radial budget matches circular's.
+            let budget = Math.min(_displayWidth, _displayHeight) * 0.42;
+            let lengthOf;
+            if (_state.phylogram) {
+                let maxDist = 0;
+                forester.preOrderTraversal(_root, function (n) {
+                    if (!n.children && n.distToRoot > maxDist) {
+                        maxDist = n.distToRoot;
+                    }
+                });
+                let factor = maxDist > 0 ? budget / maxDist : 1;
+                lengthOf = function (n) {
+                    return Math.max(0, n.distToRoot - (n.parent ? n.parent.distToRoot : 0)) * factor;
+                };
+            } else {
+                let maxDepth = 0;
+                for (let i = 0; i < nodes.length; ++i) {
+                    if (nodes[i].depth > maxDepth) {
+                        maxDepth = nodes[i].depth;
+                    }
+                }
+                let step = budget / Math.max(1, maxDepth);
+                lengthOf = function () {
+                    return step;
+                };
+            }
+            _unroot = forester.equalAngleLayout(_root, UNROOTED_START_ANGLE + _radialRotation, lengthOf);
+        } else {
+            _radial = null;
+            _unroot = null;
+        }
+
+        if (_state.dynahide) {
+            if (_state.unrootedDisplay) {
+                // as on the desktop: no label auto-hiding in unrooted (there
+                // is no even row spacing to decimate against)
+                forester.preOrderTraversal(_root, function (n) {
+                    n.hide = false;
+                });
+            } else {
+                _dynahide_counter = 0;
+                _dynahide_factor = Math.round(_state.externalNodeFontSize / ((0.8 * _displayHeight) / uncollsed_nodes));
+                forester.preOrderTraversal(_root, function (n) {
+                    n.hide = !n.children && _dynahide_factor >= 2 && (++_dynahide_counter % _dynahide_factor !== 0);
+                });
+            }
+        }
+
+        updateButtonEnabledState();
+
+        let node = _svgGroup.selectAll('g.node')
+            .data(nodes, function (d) {
+                return d.id || (d.id = ++_i);
+            });
+
+        let nodeEnter = node.enter().append('g')
+            .attr('class', 'node')
+            .attr('transform', function () {
+                return 'translate(' + source.y0 + ',' + source.x0 + ')';
+            })
+            .style('cursor', 'default')
+            .on('click', _treeFn.clickEvent)
+            // Right-click opens the same menu. The left-click target is an
+            // invisible 5px circle on the node itself, which is hard to hit; this
+            // handler sits on the whole node group, so the node's LABEL works as
+            // the target too -- a much easier thing to aim at.
+            .on('contextmenu', function (event, d) {
+                event.preventDefault(); // ours instead of the browser's menu
+                _treeFn.clickEvent.call(this, event, d);
+            });
+
+
+        // "Pulse Found Nodes", as on the desktop: a translucent breathing
+        // disc in the hit's colour behind each hit (first in the group, so
+        // everything else draws over it; never a pointer target).
+        nodeEnter.append('circle')
+            .attr('class', 'foundHalo aptx-found-halo')
+            .attr('r', 0)
+            .style('pointer-events', 'none');
+
+        nodeEnter.append('path')
+            .attr('d', 'M0,0');
+
+        nodeEnter.append('circle')
+            .attr('class', 'nodeCircle')
+            .attr('r', 0);
+
+        nodeEnter.append('circle')
+            .on("mouseover", mouseover)
+            .on("mousemove", function (event, d) {
+                mousemove(event, d);
+            })
+            .on("mouseout", mouseout)
+            .style('cursor', 'pointer')
+            .style('opacity', '0')
+            .attr('class', 'nodeCircleOptions')
+            .attr('r', function (d) {
+                if (d.parent) {
+                    return 5;
+                }
+                return 0;
+            });
+
+        nodeEnter.append('text')
+            .attr('class', 'extlabel')
+            .attr('text-anchor', function (d) {
+                return d.children ? "end" : "start";
+            })
+            .style('font-family', _state.defaultFont)
+            .style('fill-opacity', 0.5);
+
+        nodeEnter.append('text')
+            .attr('class', 'bllabel')
+            .style('font-family', _state.defaultFont)
+            .style('fill-opacity', 0.5);
+
+        nodeEnter.append('text')
+            .attr('class', 'conflabel')
+            .attr('text-anchor', 'middle')
+            .style('font-family', _state.defaultFont);
+
+        nodeEnter.append('circle')
+            .attr('class', 'suppdot')
+            .style('pointer-events', 'none');
+
+        nodeEnter.append('text')
+            .attr('class', 'brancheventlabel')
+            .attr('text-anchor', 'middle')
+            .style('font-family', _state.defaultFont);
+
+        // Grab the exit selection BEFORE merging. In d3 v3 the exit selection
+        // survived on the merged result, but in v4+ merge() returns a NEW
+        // selection with no exit, so calling .exit() after this line silently
+        // matches nothing and departed nodes are never removed. That only shows
+        // when the node set SHRINKS -- entering a subtree, or deleting one --
+        // where the old tree stayed on screen underneath the new one.
+        let nodeExitSelection = node.exit();
+
+        // d3 v4+ no longer folds entered nodes into the update selection, so
+        // merge them before the shared styling/positioning below.
+        node = nodeEnter.merge(node);
+
+        node.select("text.extlabel")
+            .style('font-size', function (d) {
+                let style = nodeStyle(d);
+                if (style && style.fontSize) {
+                    return style.fontSize + 'px';
+                }
+                return d.children ? _state.internalNodeFontSize + 'px' : _state.externalNodeFontSize + 'px';
+            })
+            .style('font-style', function (d) {
+                let style = nodeStyle(d);
+                return (style && (style.fontStyle === 'italic' || style.fontStyle === 'bold_italic')) ? 'italic' : null;
+            })
+            .style('font-weight', function (d) {
+                if (getFoundColor(d)) {
+                    return 'bold'; // hits (and selected nodes) stand out in bold, as on the desktop
+                }
+                let style = nodeStyle(d);
+                return (style && (style.fontStyle === 'bold' || style.fontStyle === 'bold_italic')) ? 'bold' : null;
+            })
+            .style('fill', makeLabelColor)
+            .style('stroke', function (d) {
+                return makeFoundOutlineColor(d) || 'none';
+            })
+            .style('stroke-width', function (d) {
+                return makeFoundOutlineColor(d) ? '0.9px' : null;
+            })
+            .style('paint-order', 'stroke')
+            .attr('text-anchor', function (d) {
+                if (radialDisplay()) {
+                    return labelFlip(d) ? 'end' : 'start';
+                }
+                return d.children ? 'end' : 'start';
+            })
+            .attr('transform', function (d) {
+                if (_state.unrootedDisplay) {
+                    if (_radialLabelsHorizontal) {
+                        return null; // upright at the node
+                    }
+                    return 'rotate(' + labelAngleDeg(d) + ')' + (labelFlip(d) ? ' rotate(180)' : '');
+                }
+                if (!_state.circularDisplay) {
+                    return null;
+                }
+                if (_radialLabelsHorizontal) {
+                    if (d.children) {
+                        return null;
+                    }
+                    // upright labels: move straight (in screen space) from the
+                    // node to its point on the outer ring, no rotation at all.
+                    let p = radialXY(d.x, d.y);
+                    let q = polarXY(radialAngle(d.x), _radial.maxRad);
+                    return 'translate(' + (q[0] - p[0]) + ',' + (q[1] - p[1]) + ')';
+                }
+                // external labels are pulled out to the common outer ring;
+                // internal labels sit at their node.
+                let off = d.children ? 0 : (_radial.maxRad - radialRadius(d.y));
+                return 'rotate(' + labelAngleDeg(d) + ') translate(' + off + ',0)' + (labelFlip(d) ? ' rotate(180)' : '');
+            })
+            .attr('dy', function (d) {
+                if (radialDisplay()) {
+                    return '0.32em';
+                }
+                if (d.children) {
+                    // the desktop's above-branch internal label: the baseline
+                    // is lifted so the glyph bottoms sit just clear of the
+                    // horizontal branch line, instead of straddling it
+                    return -(Math.round(0.2 * _state.internalNodeFontSize) + 1) + 'px';
+                }
+                return 0.3 * _state.externalNodeFontSize + 'px';
+            })
+            .attr('x', function (d) {
+                if (radialDisplay()) {
+                    return labelFlip(d) ? -gap : gap;
+                }
+                if (!(d.children)) {
+                    if (_state.phylogram && _state.alignPhylogram) {
+                        return (-_yScale(d.distToRoot) + _w + gap);
+                    } else {
+                        return gap;
+                    }
+                } else {
+                    // right-aligned so the label ends just left of the node
+                    // (the desktop's publication-style placement); a long
+                    // label on a node near the root shifts right so its
+                    // leading characters stay on the canvas rather than
+                    // clipping off the left edge
+                    let label = makeNodeLabel(d) || '';
+                    let est = label.length * _state.internalNodeFontSize * 0.55;
+                    let leftmost = d.y - gap - est;
+                    let minX = 2 - _settings.rootOffset;
+                    if (leftmost < minX) {
+                        return -gap + (minX - leftmost);
+                    }
+                    return -gap;
+                }
+            });
+
+        node.select('text.bllabel')
+            .style('font-size', _state.branchDataFontSize + 'px')
+            .style('fill', _state.branchColorDefault)
+            .attr('text-anchor', function () {
+                return radialDisplay() ? 'middle' : null;
+            })
+            .attr('transform', function (d) {
+                return radialDisplay() ? branchLabelTransform(d) : null;
+            })
+            .attr('dy', '-.25em')
+            .attr('x', function (d) {
+                if (radialDisplay()) {
+                    return 0;
+                }
+                if (d.parent) {
+                    return (d.parent.y - d.y + 1);
+                } else {
+                    return 0;
+                }
+            });
+
+        // confidence and branch-length values wear the BRANCH colour, not the
+        // label colour: they annotate the branch they sit on, and the quieter
+        // tone keeps them from competing with the node labels.
+        node.select('text.conflabel')
+            .style('font-size', _state.branchDataFontSize + 'px')
+            .style('fill', _state.branchColorDefault)
+            .attr('transform', function (d) {
+                return radialDisplay() ? branchLabelTransform(d) : null;
+            })
+            .attr('dy', _state.branchDataFontSize)
+            .attr('x', function (d) {
+                if (radialDisplay()) {
+                    return 0;
+                }
+                if (d.parent) {
+                    return (0.5 * (d.parent.y - d.y));
+                } else {
+                    return 0;
+                }
+            });
+
+        // the Support Dots alternative to numeric support: a filled dot at
+        // the branch midpoint marks support at or above the threshold; it
+        // wears the branch colour like the values above, and r=0 hides it
+        node.select('circle.suppdot')
+            .attr('r', function (d) {
+                return showSupportDot(d) ? supportDotRadius(d) : 0;
+            })
+            .style('fill', _state.branchColorDefault)
+            .attr('transform', function (d) {
+                return radialDisplay() ? branchLabelTransform(d) : null;
+            })
+            .attr('cx', function (d) {
+                if (radialDisplay()) {
+                    return 0;
+                }
+                return d.parent ? (0.5 * (d.parent.y - d.y)) : 0;
+            });
+
+        node.select('text.brancheventlabel')
+            .style('font-size', _state.branchDataFontSize + 'px')
+            .style('fill', _state.labelColorDefault)
+            .attr('transform', function (d) {
+                return radialDisplay() ? branchLabelTransform(d) : null;
+            })
+            .attr('dy', '-.25em')
+            .attr('x', function (d) {
+                if (radialDisplay()) {
+                    return 0;
+                }
+                if (d.parent) {
+                    return (0.5 * (d.parent.y - d.y));
+                }
+            });
+
+        node.select('circle.foundHalo')
+            .attr('class', function (d) {
+                // the animated class ONLY on hits: hundreds of idle infinite
+                // animations otherwise composite on every frame for the life
+                // of the page
+                return isNodeFound(d) ? 'foundHalo aptx-found-halo' : 'foundHalo';
+            })
+            .attr('r', function (d) {
+                // the trough must clear the node dot, or a medium-sized node
+                // buries its own pulse (the halo is UNDER the node); the CSS
+                // 2.5x peak then keeps the desktop's 4->10px pulse ratio
+                return isNodeFound(d) ? Math.max(4, makeNodeSize(d) + 2) : 0;
+            })
+            .style('fill', function (d) {
+                return isNodeFound(d) ? getFoundColor(d) : 'none';
+            });
+
+        node.select('circle.nodeCircle')
+            .attr('r', function (d) {
+                if (((_state.showVisualizations && !_state.showNodeEvents) && (makeNodeFillColor(d) === _state.backgroundColorDefault))) {
+                    return 0;
+                }
+                return makeNodeSize(d);
+            })
+            .style('stroke', function (d) {
+                return makeNodeStrokeColor(d);
+            })
+            .style('stroke-width', _state.branchWidthDefault)
+            .style('fill', function (d) {
+                return (_state.showVisualizations || _state.showNodeEvents || isNodeFound(d) || isNodeSelected(d)) ? makeNodeFillColor(d) : _state.backgroundColorDefault;
+            });
+
+
+        // Dim Non-Matches: one opacity on the node GROUP dims its labels, dot,
+        // shape and branch-data numbers together; the branch lines are separate
+        // path.link elements and keep their full colour, as on the desktop.
+        // Hits and selected nodes (getFoundColor) are never dimmed.
+        node.style('opacity', function (d) {
+            return (_dimNonMatches && !getFoundColor(d)) ? DIM_NON_MATCH_OPACITY : null;
+        });
+
+        let nodeUpdate = node.transition()
+            .duration(transitionDuration)
+            .attr('transform', function (d) {
+                return nodeTransform(d);
+            });
+
+        nodeUpdate.select('text')
+            .style('fill-opacity', 1);
+
+        nodeUpdate.select('text.extlabel')
+            .text(function (d) {
+                if (!_state.dynahide || !d.hide) {
+                    return makeNodeLabel(d);
+                }
+            });
+
+        nodeUpdate.select('text.bllabel')
+            .text(_state.showBranchLengthValues ? makeBranchLengthLabel : null);
+
+        nodeUpdate.select('text.conflabel')
+            .text(_state.showConfidenceValues ? makeConfidenceValuesLabel : null);
+
+        nodeUpdate.select('text.brancheventlabel')
+            .text(_state.showBranchEvents ? makeBranchEventsLabel : null);
+
+        let drawShapes = _state.showVisualizations || stylesActive();
+        nodeUpdate.select('path')
+            .style('stroke', drawShapes ? makeNodeStrokeColor : null)
+            .style('stroke-width', _state.branchWidthDefault)
+            .style('fill', drawShapes ? makeNodeFillColor : null)
+            .attr('d', drawShapes ? makeNodeVisShape : null);
+
+        node.each(function (d) {
+            if (d.children) {
+                if (!drawShapes && makeNodeVisShape(d) === null) {
+                    d3.select(this).select('path').transition().duration(transitionDuration)
+                        .attr('d', function () {
+                            return 'M0,0';
+                        });
+                }
+            }
+        });
+
+        // Departing nodes are removed OUTRIGHT rather than on the end of a
+        // transition. Going to a subtree (or deleting one) fires several updates
+        // in a row -- two searches plus the zoom-to-fit -- and a transition
+        // cancelled before it starts fires neither 'end' nor 'interrupt', so a
+        // transition's .remove() never ran and the departed nodes stayed in the
+        // DOM: invisible, but still counted by getBBox (skewing zoom-to-fit and
+        // the overview) and still clickable. Links have always been removed this
+        // way; nodes now match.
+        nodeExitSelection.remove();
+
+        let link = _svgGroup.selectAll('path.link')
+            .attr('d', elbow)
+            .attr('stroke-width', makeBranchWidth)
+            .data(links, function (d) {
+                return d.target.id;
+            });
+
+        let linkEnter = link.enter().insert('path', 'g')
+            .attr('class', 'link')
+            .attr('fill', 'none')
+            .attr('stroke-width', makeBranchWidth)
+            .attr('stroke', makeBranchColor)
+            .attr('d', function () {
+                let o = {
+                    x: source.x0, y: source.y0,
+                    ux: source.ux, uy: source.uy
+                };
+                return elbow({
+                    source: o, target: o
+                });
+            });
+
+        let linkExitSelection = link.exit(); // before the merge -- see nodeExitSelection
+
+        link = linkEnter.merge(link);
+
+        link.transition()
+            .duration(transitionDuration)
+            .attr('stroke', makeBranchColor)
+            .attr('d', elbow);
+
+        linkExitSelection
+            .attr('d', function () {
+                let o = {
+                    x: source.x, y: source.y
+                };
+                return elbow({
+                    source: o, target: o
+                });
+            })
+            .remove();
+
+
+        // Aligned phylogram: a faint extension from each tip out to the column
+        // the labels line up in.
+        //
+        // Cleared first and rebuilt into ONE group. It used to append a fresh
+        // <g> on every update and never remove any of them, so the extensions
+        // piled up and outlived the setting that drew them.
+        //
+        // Not in circular mode: there the radial connectors below do this job,
+        // while these are built from rectangular geometry and would be drawn as
+        // straight lines right across the circular tree.
+        //
+        // The class is deliberately NOT "link": these paths live under
+        // _svgGroup, so that name put them in the way of selectAll('path.link')
+        // -- the main link data-join, and the overview's miniature.
+        _svgGroup.selectAll('g.aptx-align-ext').remove();
+        if (!radialDisplay() && _state.phylogram && _state.alignPhylogram && _state.showExternalLabels
+            && (_state.showNodeName || _state.showTaxonomy || _state.showSequence)) {
+            let ext = _svgGroup.insert('g', 'g').attr('class', 'aptx-align-ext');
+            ext.selectAll('path')
+                .data(links.filter(function (d) {
+                    return (!d.target.children && !(_state.dynahide && d.target.hide));
+                }))
+                .enter().append('path')
+                .attr('fill', 'none')
+                .attr('stroke-width', 1)
+                .attr('stroke', _state.branchColorDefault)
+                .style('stroke-opacity', 0.25)
+                .attr('d', function (d) {
+                    return connection(d.target);
+                });
+        }
+
+        // circular: a thin dashed connector from each external node out to the
+        // common label ring (so labels line up like iTOL's aligned display).
+        _svgGroup.selectAll('g.aptx-radial-conn').remove();
+        if (_state.circularDisplay && _state.showExternalLabels) {
+            let conn = _svgGroup.insert('g', 'g').attr('class', 'aptx-radial-conn');
+            conn.selectAll('line')
+                .data(nodes.filter(function (d) {
+                    return !d.children && !(_state.dynahide && d.hide);
+                }))
+                .enter().append('line')
+                .attr('stroke', _state.branchColorDefault)
+                // width/opacity match the rectangular aligned extensions; the
+                // dash alone marks these as connectors (0.5px at 0.3 vanished)
+                .attr('stroke-width', 1)
+                .style('stroke-opacity', 0.4)
+                .style('stroke-dasharray', '2,3')
+                .attr('x1', function (d) { return radialXY(d.x, d.y)[0]; })
+                .attr('y1', function (d) { return radialXY(d.x, d.y)[1]; })
+                .attr('x2', function (d) { return polarXY(radialAngle(d.x), _radial.maxRad)[0]; })
+                .attr('y2', function (d) { return polarXY(radialAngle(d.x), _radial.maxRad)[1]; });
+        }
+
+        for (let i = 0, len = nodes.length; i !== len; ++i) {
+            let d = nodes[i];
+            d.x0 = d.x;
+            d.y0 = d.y;
+        }
+
+        hideHoverGlow(); // the hovered node may have moved; the next mouseover re-shows it
+        drawMsaTrack();
+        drawGenomeOverlay();
+        drawTimeOverlays();
+        rebuildOverview(); // measured AFTER the overlays, so the bbox is this frame's
+        updateSearchHitNavigation();
+    }
+
+    // A node is drawn as a shape only when there is a reason to show one: it
+    // carries a duplication/speciation event, it is a search hit or selected, or
+    // a node visualization is colouring it. (A node whose shape comes from a
+    // shape visualization is drawn by that path instead -- hence the hasVis
+    // guard.) There is deliberately no "show all nodes" switch: circles on every
+    // node carry no information and only add clutter.
+    // d3.symbol() takes an AREA, while nodeSizeDefault is a radius; this is the
+    // conversion the size visualization used to apply on its way out.
+    function nodeSymbolArea() {
+        return 2 * _state.nodeSizeDefault * _state.nodeSizeDefault;
+    }
+
+    let makeNodeSize = function (node) {
+
+        if ((_state.showNodeEvents && node.events && node.children && (node.events.duplications || node.events.speciations)) || isNodeFound(node) || isNodeSelected(node)) {
+            return _state.nodeSizeDefault;
+        }
+
+        // A colour visualization must actually be SELECTED, not just the Node Vis
+        // switch turned on: otherwise every node would sprout a circle whenever
+        // that switch is on with no visualization chosen.
+        let visualized = _state.nodeSizeDefault > 0 && node.parent
+            && _state.showVisualizations && !node.hasVis
+            && currentColorVis() !== null;
+
+        // a style:node_color also earns the node its dot (font_color alone
+        // does not -- that paints the label, exactly as on the desktop)
+        let styleOf = nodeStyle(node);
+        let styled = _state.nodeSizeDefault > 0 && node.parent && !node.hasVis
+            && styleOf !== null && !!styleOf.nodeColor;
+
+        // a zero-length branch off the root would otherwise be invisible
+        let zeroLengthRootChild = _state.phylogram && node.parent && !node.parent.parent
+            && (!node.branch_length || node.branch_length <= 0);
+
+        return (visualized || styled || zeroLengthRootChild) ? _state.nodeSizeDefault : 0;
+    };
+
+    let makeBranchWidth = function (link) {
+        if (link.target.width) {
+            return link.target.width;
+        }
+        return _state.branchWidthDefault;
+    };
+
+    let makeBranchColor = function (link) {
+
+        if (_state.useVisualStyles && link.target.color) {
+            let c = link.target.color;
+            return 'rgb(' + c.red + ',' + c.green + ',' + c.blue + ')';
+        }
+        return _state.branchColorDefault;
+    };
+
+    function makeNodeEventsDependentColor(ev) {
+        if (ev.duplications > 0 && (!ev.speciations || ev.speciations <= 0)) {
+            return DUPLICATION_COLOR;
+        } else if (ev.speciations > 0 && (!ev.duplications || ev.duplications <= 0)) {
+            return SPECIATION_COLOR;
+        } else if (ev.speciations > 0 && ev.duplications > 0) {
+            return DUPLICATION_AND_SPECIATION_COLOR_COLOR;
+        }
+        return null;
+    }
+
+    let makeNodeFillColor = function (phynode) {
+        let foundColor = getFoundColor(phynode);
+        if (foundColor) {
+            return foundColor;
+        }
+        if (_state.showNodeEvents && phynode.events && phynode.children && (phynode.events.speciations || phynode.events.duplications)) {
+            let evColor = makeNodeEventsDependentColor(phynode.events);
+            if (evColor !== null) {
+                return evColor;
+            } else {
+                return _state.backgroundColorDefault;
+            }
+        }
+        let visColor = makeVisNodeFillColor(phynode);
+        if (visColor !== _state.backgroundColorDefault) {
+            return visColor;
+        }
+        let style = nodeStyle(phynode);
+        if (style && (style.nodeColor || style.fontColor)) {
+            return style.nodeColor || style.fontColor;
+        }
+        return visColor;
+    };
+
+    // A darker shade of a node's found/selected highlight color, used as a thin
+    // rim on found node dots and labels so the fill (especially the pale yellow
+    // both-A-and-B color) stands out on any background. Returns null when the
+    // node is neither a search hit nor selected.
+    function makeFoundOutlineColor(phynode) {
+        let foundColor = getFoundColor(phynode);
+        if (!foundColor) {
+            return null;
+        }
+        let c = d3.color(foundColor);
+        return c ? c.darker(1.6).formatHex() : foundColor;
+    }
+
+    let makeNodeStrokeColor = function (phynode) {
+        let outline = makeFoundOutlineColor(phynode);
+        if (outline) {
+            return outline;
+        }
+        if (_state.showNodeEvents && phynode.events && phynode.children) {
+            let evColor = makeNodeEventsDependentColor(phynode.events);
+            if (evColor !== null) {
+                return evColor;
+            }
+        }
+        if (_state.showVisualizations) {
+            let v = makeVisNodeFillColor(phynode);
+            if (v !== _state.backgroundColorDefault) {
+                return v;
+            }
+        }
+        let style = nodeStyle(phynode);
+        if (style && (style.nodeColor || style.fontColor)) {
+            return style.nodeColor || style.fontColor;
+        }
+        if (_state.useVisualStyles && phynode.color) {
+            let c = phynode.color;
+            return "rgb(" + c.red + "," + c.green + "," + c.blue + ")";
+        }
+        return _state.branchColorDefault;
+    };
+
+    let makeLabelColor = function (phynode) {
+        let foundColor = getFoundColor(phynode);
+        if (foundColor) {
+            return foundColor;
+        }
+        if (_state.showVisualizations && currentColorVis()) {
+            let color = makeVisLabelColor(phynode);
+            if (color) {
+                return color;
+            }
+        }
+        // an active Color visualization outranks style:font_color, as on the
+        // desktop; clear the Color menu to see the tree as its file styled it
+        let style = nodeStyle(phynode);
+        if (style && style.fontColor) {
+            return style.fontColor;
+        }
+        if (_state.useVisualStyles && phynode.color) {
+            let c = phynode.color;
+            return "rgb(" + c.red + "," + c.green + "," + c.blue + ")";
+        }
+        return _state.labelColorDefault;
+    };
+
+    let makeNodeVisShape = function (node) {
+        if (isNodeFound(node) || isNodeSelected(node)
+            || (_state.showNodeEvents && node.events && (node.events.duplications || node.events.speciations))) {
+            return null;
+        }
+        let vis = _state.showVisualizations ? currentShapeVis() : null;
+        if (vis) {
+            let value = forester.visualizationNodeValue(node, vis);
+            if (value !== null) {
+                node.hasVis = true;
+                return d3.symbol().type(d3SymbolType(vis.shapeScale(value))).size(nodeSymbolArea())();
+            }
+        }
+        let style = nodeStyle(node);
+        if (style && style.shape) {
+            node.hasVis = true;
+            return d3.symbol().type(d3SymbolType(style.shape)).size(nodeSymbolArea())();
+        }
+        return null;
+    };
+
+        // ONE colour visualization drives both the label and the node fill -- these
+    // were two identical code paths over two identical maps. Returns null when
+    // nothing applies, so each caller supplies its own fallback.
+    function visualizationColorFor(node) {
+        let vis = currentColorVis();
+        if (!vis) {
+            return null;
+        }
+        let value = forester.visualizationNodeValue(node, vis);
+        if (value === null) {
+            return null;
+        }
+        return colorModeOf(vis) === 'range' ? vis.rangeScale(Number(value)) : vis.categoryScale(value);
+    }
+
+    let makeVisNodeFillColor = function (node) {
+        if (!_state.showVisualizations) {
+            return _state.backgroundColorDefault;
+        }
+        return visualizationColorFor(node) || _state.backgroundColorDefault;
+    };
+
+    let makeVisLabelColor = function (node) {
+        return visualizationColorFor(node) || _state.labelColorDefault;
+    };
+
+    function getFoundColor(phynode) {
+        if (_selectedNodes.has(phynode)) {
+            return _state.selectedColorDefault;
+        }
+        // _foundNodes0/1 already reflect the Inverse toggle (complement is applied
+        // inside searchWithSpec), so colouring is a plain membership test.
+        if (_foundNodes0 && _foundNodes1 && _foundNodes0.has(phynode) && _foundNodes1.has(phynode)) {
+            return _state.found0and1ColorDefault;
+        } else if (_foundNodes0 && _foundNodes0.has(phynode)) {
+            return _state.found0ColorDefault;
+        } else if (_foundNodes1 && _foundNodes1.has(phynode)) {
+            return _state.found1ColorDefault;
+        }
+        return null;
+    }
+
+    function isNodeFound(phynode) {
+        return (_foundNodes0 && _foundNodes0.has(phynode)) || (_foundNodes1 && _foundNodes1.has(phynode));
+    }
+
+    // The search hits in a stable tree order, for the step-through navigator.
+    function orderedFoundNodes() {
+        let hits = [];
+        if (_root && ((_foundNodes0 && _foundNodes0.size > 0) || (_foundNodes1 && _foundNodes1.size > 0))) {
+            // natural (top-to-bottom) drawing order -- forester's preorder
+            // walks children in reverse, which made the NEXT arrow step upward
+            let walk = function (n) {
+                if (isNodeFound(n)) {
+                    hits.push(n);
+                }
+                if (n.children) {
+                    for (let i = 0; i < n.children.length; ++i) {
+                        walk(n.children[i]);
+                    }
+                }
+            };
+            walk(_root);
+        }
+        return hits;
+    }
+
+    // Center the next (dir=+1) or previous (dir=-1) search hit in the
+    // viewport, wrapping around in both directions -- the desktop's
+    // step-through navigator. The first step lands on the first (or, going
+    // backwards, the last) hit.
+    function stepToFoundNode(dir) {
+        let hits = orderedFoundNodes();
+        if (hits.length < 1) {
+            _searchHitIndex = -1;
+            updateSearchHitNavigation();
+            return;
+        }
+        if (_searchHitIndex < 0) {
+            _searchHitIndex = (dir >= 0) ? 0 : (hits.length - 1);
+        } else {
+            _searchHitIndex = (((_searchHitIndex + dir) % hits.length) + hits.length) % hits.length;
+        }
+        let hit = hits[_searchHitIndex];
+        let size = svgSize();
+        if (size && _baseSvg) {
+            let t = d3.zoomTransform(_baseSvg.node());
+            let p = layoutPointXY(hit);
+            let lx = p[0];
+            let ly = p[1];
+            _baseSvg.call(_zoomListener.transform, d3.zoomIdentity
+                .translate((size.w / 2) - (lx * t.k), (size.h / 2) - (ly * t.k))
+                .scale(t.k));
+        }
+        updateSearchHitNavigation();
+    }
+
+    // Show, hide and relabel the "< k / N >" row under the search boxes; it
+    // only exists while a search has hits.
+    function updateSearchHitNavigation() {
+        let row = byId(SEARCH_NAV_ROW);
+        if (!row) {
+            return;
+        }
+        let count = orderedFoundNodes().length;
+        if (count < 1) {
+            _searchHitIndex = -1;
+            row.style.display = 'none';
+            return;
+        }
+        if (_searchHitIndex >= count) {
+            _searchHitIndex = -1; // the hit list shrank under the position
+        }
+        row.style.display = 'flex';
+        let label = byId(SEARCH_NAV_LABEL);
+        if (label) {
+            label.textContent = (_searchHitIndex >= 0 ? (_searchHitIndex + 1) : '\u2013') + ' / ' + count;
+        }
+    }
+
+    function isNodeSelected(phynode) {
+        return _selectedNodes.has(phynode);
+    }
+
+    // The name displayed for a node. Usually the node's own name -- but when
+    // a tree names its tips with database identifiers (PATRIC.10334...,
+    // 11320.305060) while carrying the readable name in a property,
+    // forester.nodeLabelProperty spots that at launch and the property is
+    // shown instead. Exports and the node-data dialog keep the real name.
+    function displayNodeName(phynode) {
+        if (_vis && _vis.labelRef && !phynode.children && phynode.properties) {
+            for (let i = 0; i < phynode.properties.length; ++i) {
+                let p = phynode.properties[i];
+                if (p.ref === _vis.labelRef && p.applies_to === 'node' && p.value) {
+                    return String(p.value);
+                }
+            }
+        }
+        return phynode.name;
+    }
+
+    // The taxonomy text a node's label would show under the ACTIVE taxonomy
+    // checkboxes. Used only for the equality below, so its joins need only be
+    // consistent with themselves -- two nodes sharing a scientific name but
+    // rendering a different code or rank are NOT judged equal, exactly as on
+    // the desktop.
+    function visibleTaxonomyText(phynode) {
+        if (!phynode.taxonomies || phynode.taxonomies.length < 1) {
+            return '';
+        }
+        let t = phynode.taxonomies[0];
+        let parts = [];
+        if (_state.showTaxonomyCode && t.code) {
+            parts.push(t.code);
+        }
+        if (_state.showTaxonomyScientificName && t.scientific_name) {
+            parts.push(t.scientific_name);
+        }
+        if (_state.showTaxonomyCommonName && t.common_name) {
+            parts.push(t.common_name);
+        }
+        if (_state.showTaxonomyRank && t.rank) {
+            parts.push(t.rank);
+        }
+        return parts.join(' | ');
+    }
+
+    // True when a non-root INTERNAL node's visible taxonomy label equals that
+    // of the NEAREST ancestor with a visible one -- the desktop's rule for
+    // decluttering nested same-taxon clades (a clade is marked once, at its
+    // topmost node; common after ancestral-taxonomy inference). Ancestors
+    // carrying a taxonomy that renders no visible label are skipped; the walk
+    // never leaves the DISPLAYED tree, so a subtree view marks its own
+    // topmost occurrence.
+    function isDuplicateOfAncestorTaxon(phynode) {
+        if (!phynode || !phynode.children || !phynode.parent
+            || !phynode.taxonomies || phynode.taxonomies.length < 1) {
+            return false;
+        }
+        let own = visibleTaxonomyText(phynode);
+        if (!own) {
+            return false;
+        }
+        for (let a = phynode === _root ? null : phynode.parent; a; a = (a === _root ? null : a.parent)) {
+            if (!a.taxonomies || a.taxonomies.length < 1) {
+                continue;
+            }
+            let anc = visibleTaxonomyText(a);
+            if (anc) {
+                return own.toLowerCase() === anc.toLowerCase();
+            }
+        }
+        return false;
+    }
+
+    let makeNodeLabel = function (phynode) {
+        if (!_state.showExternalLabels && !(phynode.children)) {
+            return null;
+        }
+        if (!_state.showInternalLabels && (phynode.children)) {
+            return null;
+        }
+        if (!phynode.parent) {
+            // Do not show root data
+            return null;
+        }
+
+        let l = "";
+        let displayName = displayNodeName(phynode);
+        if (_state.showNodeName && displayName) {
+            if (_state.shortenNodeNames) {
+                let name = displayName;
+                // Shortening drops the prefix every tip shares FIRST -- keeping
+                // the first characters of "Influenza A virus (A/mallard/...)"
+                // keeps exactly the characters that carry no information. The
+                // prefix comparison is case-insensitive, like its computation.
+                if (_vis && _vis.labelPrefix && !phynode.children
+                    && name.length > _vis.labelPrefix.length
+                    && name.substring(0, _vis.labelPrefix.length).toLowerCase() === _vis.labelPrefix.toLowerCase()) {
+                    name = name.substring(_vis.labelPrefix.length);
+                    while (name.length > 0 && ' /|_.-:'.indexOf(name.charAt(0)) >= 0) {
+                        name = name.substring(1);
+                    }
+                }
+                l = append(l, name.length > SHORTEN_NAME_MAX_LENGTH ? shortenName(name, 8) : name);
+            } else {
+                l = append(l, displayName);
+            }
+        }
+
+        if (_state.showTaxonomy && phynode.taxonomies && phynode.taxonomies.length > 0
+            && !isDuplicateOfAncestorTaxon(phynode)) {
+            let t = phynode.taxonomies[0];
+            if (_state.showTaxonomyCode) {
+                l = append(l, t.code);
+            }
+            if (_state.showTaxonomyScientificName) {
+                l = append(l, t.scientific_name);
+            }
+            if (_state.showTaxonomyCommonName) {
+                l = appendP(l, t.common_name);
+            }
+            if (_state.showTaxonomyRank) {
+                l = appendP(l, t.rank);
+            }
+            if (_state.showTaxonomySynonyms) {
+                if (t.synonyms && t.synonyms.length > 0) {
+                    let syn = t.synonyms;
+                    for (let i = 0; i < syn.length; ++i) {
+                        l = appendB(l, syn[i]);
+                    }
+                }
+            }
+        }
+        if (_state.showSequence && phynode.sequences && phynode.sequences.length > 0) {
+            let s = phynode.sequences[0];
+            if (_state.showSequenceSymbol) {
+                l = append(l, s.symbol);
+            }
+            if (_state.showSequenceName) {
+                l = append(l, s.name);
+            }
+            if (_state.showSequenceGeneSymbol) {
+                l = appendP(l, s.gene_name);
+            }
+            if (_state.showSequenceAccession && s.accession && s.accession.value) {
+                l = appendP(l, s.accession.value);
+            }
+        }
+
+
+        if (_nodeLabels && phynode.properties) {
+            const props_length = phynode.properties.length;
+            if (props_length > 0) {
+                for (const value of Object.values(_nodeLabels)) {
+                    if (value.selected === true && value.propertyRef) {
+                        let prop_text = '';
+                        for (let pm = 0; pm < props_length; ++pm) {
+                            if (phynode.properties[pm].ref === value.propertyRef && phynode.properties[pm].datatype === 'xsd:string' && phynode.properties[pm].applies_to === 'node') {
+                                if (prop_text.length > 0) {
+                                    prop_text += ', '
+                                }
+                                prop_text += phynode.properties[pm].value;
+                            }
+                        }
+                        l = append(l, prop_text);
+                    }
+                }
+            }
+        }
+
+
+        if (_state.showDistributions && phynode.distributions && phynode.distributions.length > 0) {
+            let d = phynode.distributions;
+            for (let ii = 0; ii < d.length; ++ii) {
+                l = appendB(l, d[ii].desc);
+            }
+        }
+        return l;
+
+        function append(str1, str2) {
+            if (str2 && str2.length > 0) {
+                if (str1.length > 0) {
+                    str1 += (" | " + str2);
+                } else {
+                    str1 = str2;
+                }
+            }
+            return str1;
+        }
+
+        function appendP(str1, str2) {
+            if (str2 && str2.length > 0) {
+                if (str1.length > 0) {
+                    str1 += (" (" + str2 + ")");
+                } else {
+                    str1 = "(" + str2 + ")";
+                }
+            }
+            return str1;
+        }
+
+        function appendB(str1, str2) {
+            if (str2 && str2.length > 0) {
+                if (str1.length > 0) {
+                    str1 += (" [" + str2 + "]");
+                } else {
+                    str1 = "[" + str2 + "]";
+                }
+            }
+            return str1;
+        }
+
+        function shortenName(name, n) {
+            let nlength = name.length;
+            return name.substring(0, n) + '..' + name.substring(nlength - n, nlength);
+        }
+    };
+
+
+    let makeBranchLengthLabel = function (phynode) {
+        if (phynode.branch_length) {
+            if (_state.phylogram && _state.minBranchLengthValueToShow && phynode.branch_length < _state.minBranchLengthValueToShow) {
+                return;
+            }
+            return +phynode.branch_length.toFixed(BRANCH_LENGTH_DIGITS_DEFAULT);
+        }
+    };
+
+    let makeConfidenceValuesLabel = function (phynode) {
+        if (phynode.confidences && phynode.confidences.length > 0) {
+            let c = phynode.confidences;
+            let cl = c.length;
+            if (_state.minConfidenceValueToShow) {
+                let show = false;
+                for (let i = 0; i < cl; ++i) {
+                    if (c[i].value >= _state.minConfidenceValueToShow) {
+                        show = true;
+                        break;
+                    }
+                }
+                if (!show) {
+                    return;
+                }
+            }
+            if (cl === 1) {
+                if (c[0].value) {
+                    return +c[0].value.toFixed(CONFIDENCE_VALUE_DIGITS_DEFAULT);
+                }
+            } else {
+                let s = "";
+                for (let ii = 0; ii < cl; ++ii) {
+                    if (c[ii].value) {
+                        if (ii > 0) {
+                            s += "/";
+                        }
+                        s += +c[ii].value.toFixed(CONFIDENCE_VALUE_DIGITS_DEFAULT);
+                    }
+                }
+                return s;
+            }
+        }
+    };
+
+    let makeBranchEventsLabel = function (phynode) {
+        if (phynode.properties && phynode.properties.length > 0) {
+            let l = phynode.properties.length;
+            let str = null;
+            for (let p = 0; p < l; ++p) {
+                if (phynode.properties[p].ref === BRANCH_EVENT_REF && phynode.properties[p].datatype === BRANCH_EVENT_DATATYPE && phynode.properties[p].applies_to === BRANCH_EVENT_APPLIES_TO) {
+                    if (str === null) {
+                        str = phynode.properties[p].value;
+                    } else {
+                        str += (', ' + phynode.properties[p].value);
+                    }
+                }
+            }
+            if (str !== null) {
+                return str;
+            }
+        }
+    };
+
+    // How long node d's branch is DRAWN, in layout units -- not its
+    // branch_length: the gate for decorations that need room on the branch.
+    function drawnBranchSpan(d) {
+        if (!d.parent) {
+            return 0;
+        }
+        if (_state.unrootedDisplay) {
+            if (d.ux === undefined || d.parent.ux === undefined) {
+                return 0;
+            }
+            let dx = d.ux - d.parent.ux;
+            let dy = d.uy - d.parent.uy;
+            return Math.sqrt((dx * dx) + (dy * dy));
+        }
+        if (_state.circularDisplay) {
+            return Math.abs(radialRadius(d.parent.y) - radialRadius(d.y));
+        }
+        return Math.abs(d.parent.y - d.y);
+    }
+
+    // The Support Dots threshold on the tree's own scale: the setting is a
+    // percentage, and a tree whose confidences top out at 1 (posterior
+    // probabilities) is measured on the 0-1 scale.
+    function supportDotThreshold() {
+        let m = _settings.supportDotMinimum;
+        return (_basicTreeProperties && _basicTreeProperties.maxConfidence <= 1) ? (m / 100) : m;
+    }
+
+    // A Support Dot scales with the branch it marks -- always
+    // SUPPORT_DOT_EXTRA_DIAMETER wider than the branch's own stroke width
+    // (the per-node override a phyloXML style may carry, same as
+    // makeBranchWidth reads, falling back to the Branch Width slider) --
+    // rather than a fixed size that reads as lost on a thick branch or
+    // oversized on a thin one.
+    function supportDotRadius(d) {
+        let branchWidth = d.width || _state.branchWidthDefault;
+        return (branchWidth + SUPPORT_DOT_EXTRA_DIAMETER) / 2;
+    }
+
+    function showSupportDot(d) {
+        if (!_state.showSupportDots || !d.parent
+            || !d.confidences || d.confidences.length === 0) {
+            return false;
+        }
+        let v = d.confidences[0].value;
+        if (typeof v !== 'number' || !isFinite(v) || v < supportDotThreshold()) {
+            return false;
+        }
+        // a dot wider than its branch is noise, not information
+        return drawnBranchSpan(d) >= (2 * supportDotRadius(d));
+    }
+
+    // ---- radial (circular) layout helpers ----
+    // Either of the desktop's two "radial" layouts. Circular and unrooted
+    // share rotation, the label-direction flip, single-axis zoom and all the
+    // radial label mathematics below.
+    function radialDisplay() {
+        return _state.circularDisplay || _state.unrootedDisplay;
+    }
+
+    // When _state.circularDisplay is on, the cluster's cross-axis position (node.x) is
+    // reinterpreted as an angle and its depth position (node.y) as a radius, so the
+    // same layout renders as a circular tree. _radial is set per render in update().
+    function radialAngle(x) {
+        // the rotation offset is left UN-normalized: arcs are drawn from
+        // angle differences, which wrapping individual angles would break
+        return _radial ? ((x / _radial.clusterH) * _radial.angleSpan + _radialRotation) : 0;
+    }
+    function radialRadius(y) {
+        return (_radial && _radial.maxY > 0) ? (y / _radial.maxY) * _radial.maxRad : 0;
+    }
+    function polarXY(angle, r) {
+        let a = angle - Math.PI / 2;
+        return [r * Math.cos(a), r * Math.sin(a)];
+    }
+    function radialXY(x, y) {
+        return polarXY(radialAngle(x), radialRadius(y));
+    }
+    // The node's position in the tree group's coordinate frame, whatever the
+    // current layout (rectangular / circular / unrooted).
+    function layoutPointXY(d) {
+        if (_state.unrootedDisplay) {
+            return [d.ux, d.uy];
+        }
+        if (_state.circularDisplay) {
+            return radialXY(d.x, d.y);
+        }
+        return [d.y, d.x];
+    }
+
+    function nodeTransform(d) {
+        let p = layoutPointXY(d);
+        return 'translate(' + p[0] + ',' + p[1] + ')';
+    }
+
+    // The screen angle (radians, y down) of the node's spoke: the direction
+    // its incoming branch points away from the centre. Circular derives it
+    // from the cluster position; unrooted carries it from the equal-angle
+    // layout (forester.equalAngleLayout).
+    function spokeAngle(d) {
+        return _state.unrootedDisplay ? d.uangle : (radialAngle(d.x) - (Math.PI / 2));
+    }
+
+    // Degrees to rotate a label so it reads along the radius at node d's angle.
+    function labelAngleDeg(d) {
+        return spokeAngle(d) * 180 / Math.PI;
+    }
+    // Nodes on the left half of the circle need their text flipped 180° so it
+    // isn't upside-down.
+    function labelFlip(d) {
+        let m = spokeAngle(d) % (2 * Math.PI);
+        if (m < 0) {
+            m += 2 * Math.PI;
+        }
+        return m > (Math.PI / 2) && m < (1.5 * Math.PI);
+    }
+    // Transform for a branch-data label (confidence / branch length / events):
+    // rotate to the node's angle and sit at the midpoint of the branch (radially).
+    function branchLabelTransform(d) {
+        if (!d.parent || (_state.unrootedDisplay && d.parent.ux === undefined)) {
+            // no laid-out parent (the displayed subtree's root): angle only
+            return 'rotate(' + labelAngleDeg(d) + ')';
+        }
+        let mid;
+        if (_state.unrootedDisplay) {
+            let dx = d.ux - d.parent.ux;
+            let dy = d.uy - d.parent.uy;
+            mid = -Math.sqrt((dx * dx) + (dy * dy)) / 2;
+        } else {
+            mid = (radialRadius(d.parent.y) - radialRadius(d.y)) / 2;
+        }
+        return 'rotate(' + labelAngleDeg(d) + ') translate(' + mid + ',0)' + (labelFlip(d) ? ' rotate(180)' : '');
+    }
+
+    let elbow = function (d) {
+        if (_state.unrootedDisplay) {
+            return 'M' + d.source.ux + ',' + d.source.uy + 'L' + d.target.ux + ',' + d.target.uy;
+        }
+        if (_state.circularDisplay) {
+            let sa = radialAngle(d.source.x), ta = radialAngle(d.target.x);
+            let sr = radialRadius(d.source.y), tr = radialRadius(d.target.y);
+            let sp = polarXY(sa, sr), mp = polarXY(ta, sr), tp = polarXY(ta, tr);
+            let large = Math.abs(ta - sa) > Math.PI ? 1 : 0, sweep = ta > sa ? 1 : 0;
+            return 'M' + sp[0] + ',' + sp[1] + 'A' + sr + ',' + sr + ' 0 ' + large + ' ' + sweep + ' ' + mp[0] + ',' + mp[1] + 'L' + tp[0] + ',' + tp[1];
+        }
+        return 'M' + d.source.y + ',' + d.source.x + 'V' + d.target.x + 'H' + d.target.y;
+    };
+
+    let connection = function (n) {
+        if (_state.phylogram) {
+            let x1 = n.y + 5;
+            let y = n.x;
+            let x = (n.y - _yScale(n.distToRoot) + _w);
+            if ((x - x1) > 5) {
+                return 'M' + x1 + ',' + y + 'L' + x + ',' + y;
+            }
+        }
+    };
+
+
+    // Config keys this version no longer has, with what to do instead. Passing
+    // one is an ERROR rather than a silent no-op: a caller who sets it is
+    // expecting behaviour that will not happen, and quietly ignoring it hides
+    // that until somebody notices the display is wrong.
+    //
+    // One list, because there is one config object. Checking each of the two old
+    // bags only against its own list meant the right name in the wrong bag was
+    // silently ignored -- the very failure this list exists to prevent.
+    const REMOVED_CONFIG = {
+        circular: 'renamed to "layout": use layout: "circular"',
+        circularDisplay: 'replaced by "layout": use layout: "circular" (or "rectangular" / "unrooted")',
+        unrootedDisplay: 'replaced by "layout": use layout: "unrooted"',
+        showExternalNodes: 'node shapes now appear wherever a node visualization applies',
+        showInternalNodes: 'node shapes now appear wherever a node visualization applies',
+        searchIsPartial: 'each search box picks its own match mode (contains / starts with / ends with / whole word / regex)',
+        searchUsesRegex: 'choose the "regex" match mode in the search box instead',
+        searchProperties: 'choose the property in the search box\'s field menu instead',
+        // NOT a redirect to "fontSize": that key is ALSO removed (see its own
+        // entry below) -- there is no launch-time font-size key at all any
+        // more, only the in-panel Font slider.
+        externalNodeFontSize: 'font size is fixed at launch (11px) and changed only via the in-panel Font slider -- not a launch config key',
+        internalNodeFontSize: 'font size is fixed at launch (11px) and changed only via the in-panel Font slider -- not a launch config key',
+        branchDataFontSize: 'derived from the fixed label size (2px smaller, floor 6px) and changed only via the in-panel Font slider -- not a launch config key',
+        // download filenames follow the tree's name
+        nameForNhDownload: 'download names follow "treeName"',
+        nameForPhyloXmlDownload: 'download names follow "treeName"',
+        nameForPngDownload: 'download names follow "treeName"',
+        nameForSvgDownload: 'download names follow "treeName"',
+        nameForFastaDownload: 'download names follow "treeName"',
+        // which taxonomy / sequence field to label with is read off the tree
+        showTaxonomyCode: 'taxonomy labelling follows what the tree contains',
+        showTaxonomyScientificName: 'taxonomy labelling follows what the tree contains',
+        showTaxonomyCommonName: 'taxonomy labelling follows what the tree contains',
+        showTaxonomyRank: 'taxonomy labelling follows what the tree contains',
+        showTaxonomySynonyms: 'taxonomy labelling follows what the tree contains',
+        showSequenceName: 'sequence labelling follows what the tree contains',
+        showSequenceGeneSymbol: 'sequence labelling follows what the tree contains',
+        showSequenceSymbol: 'sequence labelling follows what the tree contains',
+        showSequenceAccession: 'sequence labelling follows what the tree contains',
+        // fixed colour-vision-safe highlighting colours
+        found0ColorDefault: 'the search / selection colours are fixed so they stay distinguishable',
+        found1ColorDefault: 'the search / selection colours are fixed so they stay distinguishable',
+        found0and1ColorDefault: 'the search / selection colours are fixed so they stay distinguishable',
+        selectedColorDefault: 'the search / selection colours are fixed so they stay distinguishable',
+        // the collapse-by-depth / rank / feature feature is gone
+        collapsedLabelLength: 'the collapse feature was removed',
+        initialCollapseDepth: 'the collapse feature was removed',
+        initialCollapseFeature: 'the collapse feature was removed',
+        // never were inputs: runtime state that happens to live in the same bag
+        searchNegateResult: 'this is the state of the Inverse checkbox, not an input',
+        visualizationsLegendXposOrig: 'internal bookkeeping; set visualizationsLegendXpos',
+        visualizationsLegendYposOrig: 'internal bookkeeping; set visualizationsLegendYpos',
+        // Decided from the tree, or simply fixed, as of the 2026 modernization.
+        phylogram: 'the tree is drawn to scale when most of its branches have a length',
+        alignPhylogram: 'aligning the tips is a control, not a launch option',
+        treeName: 'the name comes from the tree file',
+        fontSize: 'one default size for every label; the font-size slider changes it',
+        defaultFont: 'labels use the sans-serif the reader\'s own system renders best',
+        labelColorDefault: 'the default label colour is fixed',
+        branchColorDefault: 'the default branch colour is fixed',
+        branchWidthDefault: 'branch width follows the size of the tree',
+        backgroundColorDefault: 'the background is fixed',
+        backgroundColorForPrintExportDefault: 'the export background is fixed',
+        nodeSizeDefault: 'node size is fixed; the Node size slider changes it',
+        nodeLabelGap: 'the label gap is fixed',
+        showNodeName: 'shown when the tree has node names',
+        showTaxonomy: 'shown when the tree has taxonomies',
+        showSequence: 'shown when the tree has sequences',
+        showConfidenceValues: 'shown when the tree has confidences',
+        showNodeEvents: 'shown when the tree has node events',
+        showBranchEvents: 'shown when the tree has branch events',
+        showBranchLengthValues: 'off by default; use the Branch Length checkbox',
+        showInternalLabels: 'off by default; use the Int. Labels checkbox',
+        showExternalLabels: 'on by default; use the Ext. Labels checkbox',
+        showDistributions: 'off by default',
+        showBranchColors: 'merged into the Visual Styles checkbox, like the desktop\'s "Visual Styles/Branch Colors"',
+        shortenNodeNames: 'on by default when the tree has long node names; use the Short Names checkbox',
+        dynahide: 'on by default; use the Auto-hide Labels checkbox',
+        minConfidenceValueToShow: 'no longer configurable',
+        minBranchLengthValueToShow: 'no longer configurable',
+        showVisualizations: 'off by default; use the Visualizations checkbox',
+        showNodeVisualizations: 'node and branch visualizations are one switch now; use the Visualizations checkbox',
+        showBranchVisualizations: 'node and branch visualizations are one switch now; use the Visualizations checkbox',
+        nodeVisualizationsOpacity: 'no longer configurable',
+        initialNodeFillColorVisualization: 'choose the visualization in the Visualizations panel',
+        initialLabelColorVisualization: 'choose the visualization in the Visualizations panel',
+        visualizationsLegendOrientation: 'the legend orientation is fixed; the legend has its own control',
+        decimalsForLinearRangeMeanValue: 'no longer configurable',
+        searchIsCaseSensitive: 'off by default; use the Match case checkbox',
+
+        // ---- keys that used to be passed in the separate settings bag ----
+        showExternalNodesButton: 'the Ext. Nodes switch no longer exists',
+        showInternalNodesButton: 'the Int. Nodes switch no longer exists',
+        showSearchPropertiesButton: 'properties are searched by choosing them in a search box\'s field menu',
+        searchFieldWidth: 'the search boxes size themselves to the control panel',
+        // each control now appears when the tree actually has the data for it
+        showNodeNameButton: 'shown automatically when the tree has node names',
+        showTaxonomyButton: 'shown automatically when the tree has taxonomies',
+        showSequenceButton: 'shown automatically when the tree has sequences',
+        showBranchColorsButton: 'the Visual Styles checkbox appears when the tree has branch colours or style properties',
+        showDynahideButton: 'shown automatically once the tree has enough tips to need it',
+        showShortenNodeNamesButton: 'shown automatically when the tree has long node names',
+        showExternalLabelsButton: 'always shown',
+        showInternalLabelsButton: 'shown automatically when the tree has internal node data',
+        // the collapse-by-depth / rank / feature feature is gone
+        collapseLabelWidth: 'the collapse feature was removed',
+        enableCollapseByBranchLenghts: 'the collapse feature was removed',
+        enableCollapseByFeature: 'the collapse feature was removed',
+        enableCollapseByTaxonomyRank: 'the collapse feature was removed',
+        // set but never read -- controls1Width lost its job to PANEL_WIDTH when
+        // the panels were rebuilt; groupSpecies and groupYears never had one
+        controls1Width: 'the control panel sizes itself',
+        // there is only one panel now
+        controls1: 'the visualization menus moved into the main control panel',
+        controls1Left: 'the visualization menus moved into the main control panel',
+        controls1Top: 'the visualization menus moved into the main control panel',
+        groupSpecies: 'this setting was never read; it did nothing',
+        groupYears: 'this setting was never read; it did nothing',
+        // the special visualizations went with the "specialVisualizations" argument
+        enableSpecialVisualizations2: 'the special visualizations were removed',
+        enableSpecialVisualizations3: 'the special visualizations were removed',
+        enableSpecialVisualizations4: 'the special visualizations were removed',
+        // these three had stopped styling the controls; they styled the legend
+        controlsFont: 'the legend uses the same sans-serif as the rest of the interface',
+        controlsFontSize: 'the legend has one size',
+        controlsFontColor: 'this never had any effect; the legend follows the tree\'s label colour',
+        textFieldHeight: 'the text fields size themselves to their content',
+        enableMsaResidueVisualizations: 'colouring by aligned residue was removed',
+        border: 'style the tree\'s svg with CSS instead',
+        allowManualNodeSelection: 'renamed to "enableManualNodeSelection"',
+        enableNodeVisualizations: 'merged into "enableVisualizations"',
+        enableBranchVisualizations: 'merged into "enableVisualizations"',
+        controls0: 'the control panel is created inside the tree\'s own container now',
+        controls0Left: 'the control panel is placed against the tree; drag it to move it',
+        controls0Top: 'the control panel is placed against the tree; drag it to move it',
+        nhExportReplaceIllegalChars: 'always on; Newick cannot carry those characters',
+        propertiesToIgnoreForNodeVisualization: 'every property the tree carries is offered; choose what to show in the panel',
+        valuesToIgnoreForNodeVisualization: 'every value is shown; choose what to show in the panel',
+        orderTree: 'renamed to "ladderizeTree", to match the wording used everywhere else',
+        controlsBackgroundColor: 'the control panel follows the light / dark palette',
+        filterValues: 'reshape the tree\'s properties yourself before calling launch',
+        dynamicallyAddNodeVisualizations: 'visualizations are always derived automatically from the tree now',
+        // the whole caller-supplied visualization-dictionary mechanism (with
+        // its per-visualization regex matching) is gone -- deliberately, and
+        // it stays gone: the tree itself is the only source of visualizations
+        nodeVisualizations: 'the visualization-dictionary mechanism was removed; visualizations are derived automatically from the tree itself',
+        specialVisualizations: 'removed along with the enableSpecialVisualizations2/3/4 settings',
+        useVisualStyles: 'on by default; use the Visual Styles checkbox'
+    };
+
+    // ---- the public config surface ----------------------------------------
+    //
+    // launch() takes ONE config object. Internally its keys still land in two
+    // places -- STATE_KEYS seed _state, the live display state the control panel
+    // then writes to; SETTING_KEYS go to _settings, which nothing writes after
+    // initialization. That is a real distinction, but it is ours: a caller had
+    // no way to derive which half a name belonged to short of consulting a
+    // table, and putting it in the wrong one used to fail silently. These lists
+    // do the routing, and they double as the allow-list, so a misspelled key
+    // throws instead of doing nothing.
+    const STATE_KEYS = [
+        'layout',
+        'showMsa',
+        'showGenusBands',
+        'showGenomeTracks',
+        'showHomologyLinks',
+        'showHomologyIdents',
+        'showTimeAxis',
+        'timeAxisGrid',
+        'showSupportDots',
+        'searchAinitialValue',
+        'searchBinitialValue',
+        'visualizationsLegendXpos',
+        'visualizationsLegendYpos'
+    ];
+
+    const SETTING_KEYS = [
+        'collapseControlPanel',
+        'displayHeight',
+        'displayWidth',
+        'enableAccessToDatabases',
+        'enableDownloads',
+        'enableDynamicSizing',
+        'enableManualNodeSelection',
+        'enableSubtreeDeletion',
+        'enableVisualizations',
+        'genomeOverlay',
+        'initialVisualization',
+        'ladderizeTree',
+        'nhConfidenceValuesAsInternalNames',
+        'nhConfidenceValuesInBrackets',
+        'nhExportWriteConfidences',
+        'nodeLabels',
+        'pngExportScale',
+        'rootOffset',
+        'supportDotMinimum',
+        'zoomToFitUponWindowResize'
+    ];
+
+    // Merges the caller's config (and the deprecated second bag, if given) and
+    // splits it into the two internal stores. Both a removed key and an unknown
+    // one throw: a config entry that quietly does nothing is the bug that costs
+    // an afternoon to find. The returned objects are ours, not the caller's --
+    // the display state is written to constantly, and writing through to an
+    // object the caller still holds is not our business.
+    function readConfig(config) {
+        let given = {};
+        if (config) {
+            Object.keys(config).forEach(function (k) {
+                given[k] = config[k];
+            });
+        }
+
+        let removed = Object.keys(given).filter(function (k) {
+            return REMOVED_CONFIG[k] !== undefined;
+        });
+        if (removed.length > 0) {
+            throw new Error(ERROR + 'removed config key(s) passed to launch: '
+                + removed.map(function (k) {
+                    return '"' + k + '" -- ' + REMOVED_CONFIG[k];
+                }).join('; '));
+        }
+
+        let unknown = Object.keys(given).filter(function (k) {
+            return STATE_KEYS.indexOf(k) < 0 && SETTING_KEYS.indexOf(k) < 0;
+        });
+        if (unknown.length > 0) {
+            throw new Error(ERROR + 'unknown config key(s) passed to launch: "'
+                + unknown.join('", "') + '"');
+        }
+
+        let split = {state: {}, settings: {}};
+        STATE_KEYS.forEach(function (k) {
+            if (given[k] !== undefined) {
+                split.state[k] = given[k];
+            }
+        });
+        SETTING_KEYS.forEach(function (k) {
+            if (given[k] !== undefined) {
+                split.settings[k] = given[k];
+            }
+        });
+        return split;
+    }
+
+    // Where content has to start to clear the control panel. Both the root and
+    // the visualizations legend need this, and neither may hard-code it: the
+    // panel's own geometry is the only honest source, or the two drift apart --
+    // which is exactly how the root ended up drawn behind the panel once.
+    function leftPanelClearance() {
+        return CONTROLS_0_LEFT_DEFAULT + PANEL_WIDTH + ROOT_CLEARANCE;
+    }
+
+    function initializeState(state) {
+        _state = state;
+
+        // Intelligent pre-sets: any display option the caller does NOT set
+        // explicitly is derived from what the loaded tree actually contains
+        // (an explicit caller option always wins). Field presence comes from
+        // the same per-tree discovery that drives the search Field menu.
+        let presentFields = new Set();
+        if (_treeData) {
+            forester.availableSearchFields(_treeData).forEach(function (f) {
+                presentFields.add(f.key);
+            });
+        }
+
+        // Branch lengths are worth drawing to scale only when MOST branches
+        // carry one. A tree where a handful of branches have a length and the
+        // rest do not is not a phylogram with gaps -- it is a cladogram.
+        let branchCount = _basicTreeProperties.nodeCount - 1;
+        _state.phylogram = branchCount > 0
+            && (_basicTreeProperties.branchesWithPositiveLength / branchCount) > PHYLOGRAM_MIN_BRANCH_FRACTION;
+        _state.alignPhylogram = false;
+        // "layout" is launch-time only: a caller picks the starting layout by
+        // name, and from here on _state.circularDisplay/_state.unrootedDisplay
+        // (set from it below, once) are the only live representation -- the
+        // layout buttons write straight to those two, never back to a "layout"
+        // field, so keeping one around afterward would just go stale.
+        let layout = _state.layout;
+        if (layout === undefined) {
+            layout = 'rectangular';
+        } else if (layout !== 'rectangular' && layout !== 'circular' && layout !== 'unrooted') {
+            throw new Error(ERROR + '"layout" must be "rectangular", "circular", or "unrooted"');
+        }
+        _state.circularDisplay = layout === 'circular';
+        _state.unrootedDisplay = layout === 'unrooted';
+        delete _state.layout;
+        _state.dynahide = true;
+
+        if (_state.searchAinitialValue && (typeof _state.searchAinitialValue === 'string' || _state.searchAinitialValue instanceof String) && _state.searchAinitialValue.trim().length > 0) {
+            _state.searchAinitialValue = _state.searchAinitialValue.trim();
+            console.log(MESSAGE + 'Setting initial search value for A to: ' + _state.searchAinitialValue);
+        } else {
+            _state.searchAinitialValue = null;
+        }
+        if (_state.searchBinitialValue && (typeof _state.searchBinitialValue === 'string' || _state.searchBinitialValue instanceof String) && _state.searchBinitialValue.trim().length > 0) {
+            _state.searchBinitialValue = _state.searchBinitialValue.trim();
+            console.log(MESSAGE + 'Setting initial search value for B to: ' + _state.searchBinitialValue);
+        } else {
+            _state.searchBinitialValue = null;
+        }
+        _state.searchIsCaseSensitive = false;
+        _state.searchNegateResult = false;
+
+        // What to label with is read off the tree: show what it actually
+        // has -- refined below by forester.suggestLabelFields once the
+        // taxonomy / sequence subfield choices are made.
+        _state.showNodeName = _basicTreeProperties.nodeNames === true;
+        _state.showTaxonomy = _basicTreeProperties.taxonomies === true;
+        _state.showSequence = _basicTreeProperties.sequences === true;
+        // The Confidence checkbox APPEARS whenever the tree has support values
+        // (that is driven by _basicTreeProperties.confidences where the panel
+        // is built) but starts unchecked: confidence values clutter the tree.
+        _state.showConfidenceValues = false;
+        // A tree carrying an aligned mol_seq per tip shows its alignment
+        // track from the start, as the desktop auto-enables it on load --
+        // unless the caller already said so explicitly (an explicit value
+        // must survive, or "showMsa" in STATE_KEYS would be a dead promise).
+        if (_state.showMsa === undefined) {
+            _state.showMsa = _basicTreeProperties.alignedMolSeqs === true
+                && _basicTreeProperties.maxMolSeqLength > 0;
+        }
+        // Likewise a dated tree draws its time axis from the start --
+        // geologic ICS bands or calendar years, decided from the <date>
+        // elements by forester.timeAxisInfo -- again unless the caller set
+        // showTimeAxis explicitly.
+        _timeInfo = _treeData ? forester.timeAxisInfo(forester.getTreeRoot(_treeData)) : null;
+        if (_state.showTimeAxis === undefined) {
+            _state.showTimeAxis = !!(_timeInfo && _timeInfo.type);
+        }
+        _state.timeAxisGrid = _state.timeAxisGrid === true; // desktop default: off
+        _state.showSupportDots = _state.showSupportDots === true;
+        _state.showNodeEvents = _basicTreeProperties.nodeEvents === true;
+        _state.showBranchEvents = _basicTreeProperties.branchEvents === true;
+        _state.showBranchLengthValues = false;
+        _state.showDistributions = false;
+        _state.showInternalLabels = false;
+        _state.showExternalLabels = true;
+        _state.useVisualStyles = true;
+        // Long names are shortened from the start; the checkbox is always there
+        // to turn that off.
+        _state.shortenNodeNames = _basicTreeProperties.longestNodeName > SHORTEN_NAME_MAX_LENGTH;
+
+        // Which taxonomy fields to label with is decided from the tree, not
+        // configured: show the scientific name and code when present, and fall
+        // back to the common name only when there is no scientific name.
+        _state.showTaxonomyCode = presentFields.has('TC');
+        _state.showTaxonomyScientificName = presentFields.has('TS');
+        _state.showTaxonomyCommonName = presentFields.has('TN') && !presentFields.has('TS');
+        _state.showTaxonomyRank = false;
+        _state.showTaxonomySynonyms = false;
+        // Likewise ONE good sequence identifier rather than all of them, in
+        // order of preference: sequence name, gene name, symbol, accession.
+        _state.showSequenceName = presentFields.has('SN');
+        _state.showSequenceGeneSymbol = presentFields.has('GN') && !presentFields.has('SN');
+        _state.showSequenceSymbol = presentFields.has('SS') && !presentFields.has('SN') && !presentFields.has('GN');
+        _state.showSequenceAccession = presentFields.has('SA') && !presentFields.has('SN')
+            && !presentFields.has('GN') && !presentFields.has('SS');
+
+        // Which of the three groups start CHECKED is then decided from the
+        // label text itself (forester.suggestLabelFields): a field whose text
+        // is already contained in another field's adds nothing, and when the
+        // combined label is still too long only the most identifying field
+        // stays. The extractors hand forester exactly the fragments the
+        // renderer would print with the subfield choices made above (the raw
+        // node name: shortening and label-property substitution are display
+        // niceties applied later). The checkboxes always allow overriding.
+        if (_treeData) {
+            let joinFrag = function (a, b) {
+                return (b && String(b).length > 0) ? (a ? a + ' | ' + b : String(b)) : a;
+            };
+            // the name judged is the one that will be PRINTED: on trees whose
+            // tips carry id-like names with the readable name in a property,
+            // the substitution decides what the label rules see
+            let labelRef = forester.nodeLabelProperty(_treeData);
+            let suggested = forester.suggestLabelFields(forester.getTreeRoot(_treeData), {
+                name: function (n) {
+                    if (labelRef && n.properties) {
+                        for (let pi = 0; pi < n.properties.length; ++pi) {
+                            let p = n.properties[pi];
+                            if (p.ref === labelRef && p.applies_to === 'node' && p.value) {
+                                return String(p.value);
+                            }
+                        }
+                    }
+                    return n.name || null;
+                },
+                taxonomy: function (n) {
+                    if (!n.taxonomies || n.taxonomies.length < 1) {
+                        return null;
+                    }
+                    let t = n.taxonomies[0];
+                    let l = '';
+                    if (_state.showTaxonomyCode) {
+                        l = joinFrag(l, t.code);
+                    }
+                    if (_state.showTaxonomyScientificName) {
+                        l = joinFrag(l, t.scientific_name);
+                    }
+                    if (_state.showTaxonomyCommonName) {
+                        l = joinFrag(l, t.common_name);
+                    }
+                    return l || null;
+                },
+                sequence: function (n) {
+                    if (!n.sequences || n.sequences.length < 1) {
+                        return null;
+                    }
+                    let s = n.sequences[0];
+                    let l = '';
+                    if (_state.showSequenceSymbol) {
+                        l = joinFrag(l, s.symbol);
+                    }
+                    if (_state.showSequenceName) {
+                        l = joinFrag(l, s.name);
+                    }
+                    if (_state.showSequenceGeneSymbol) {
+                        l = joinFrag(l, s.gene_name);
+                    }
+                    if (_state.showSequenceAccession && s.accession) {
+                        l = joinFrag(l, s.accession.value);
+                    }
+                    return l || null;
+                }
+            });
+            _state.showNodeName = suggested.showNodeName;
+            _state.showTaxonomy = suggested.showTaxonomy;
+            _state.showSequence = suggested.showSequence;
+            let chosen = [];
+            if (suggested.showNodeName) {
+                chosen.push('node name');
+            }
+            if (suggested.showTaxonomy) {
+                chosen.push('taxonomy');
+            }
+            if (suggested.showSequence) {
+                chosen.push('sequence');
+            }
+            console.log(MESSAGE + 'initial label fields: ' + (chosen.join(' + ') || 'none')
+                + ' (median combined label would be ' + Math.round(suggested.stats.medianCombinedLength)
+                + ' characters)');
+        }
+
+        // A small tree is drawn with a heavier stroke; hairlines are for trees
+        // dense enough to need them.
+        _state.branchWidthDefault = _basicTreeProperties.externalNodesCount <= SMALL_TREE_MAX_EXT_NODES
+            ? BRANCH_WIDTH_SMALL_TREE : BRANCH_WIDTH_DEFAULT;
+        // Set from the saved (or OS) light/dark choice before the first render,
+        // so a dark session draws dark from the start rather than flashing light.
+        loadPanelTheme();
+        applyTreeTheme();
+        // Fixed, not configurable: these are the colour-vision-safe Okabe-Ito
+        // colours the search and selection highlighting depends on, and they have
+        // to stay distinguishable from each other and from the tree.
+        _state.found0ColorDefault = FOUND0_COLOR_DEFAULT;
+        _state.found1ColorDefault = FOUND1_COLOR_DEFAULT;
+        _state.selectedColorDefault = SELECTED_COLOR_DEFAULT;
+        _state.found0and1ColorDefault = FOUND0AND1_COLOR_DEFAULT;
+        _state.defaultFont = FONT_DEFAULTS;
+        _state.nodeSizeDefault = NODE_SIZE_DEFAULT_DEFAULT;
+        // Every label shares one font size (as the desktop does). The three
+        // _state fields the renderer reads are always kept equal.
+        _state.fontSize = FONT_SIZE_DEFAULT;
+        _state.nodeLabelGap = NODE_LABEL_GAP_DEFAULT;
+        _state.minBranchLengthValueToShow = null;
+        _state.minConfidenceValueToShow = null;
+
+        _state.showVisualizations = false;
+
+        // The tree names itself; a caller-supplied name only ever disagreed with
+        // the file. It is the stem of every download filename.
+        _state.treeName = _treeData.name ? _treeData.name.trim().replace(/\W+/g, '_') : null;
+        _state.nameForNhDownload = _state.treeName
+            ? (_state.treeName + NH_SUFFIX) : NAME_FOR_NH_DOWNLOAD_DEFAULT;
+        _state.nameForPhyloXmlDownload = _state.treeName
+            ? (_state.treeName + XML_SUFFIX) : NAME_FOR_PHYLOXML_DOWNLOAD_DEFAULT;
+        _state.nameForPngDownload = _state.treeName
+            ? (_state.treeName + PNG_SUFFIX) : NAME_FOR_PNG_DOWNLOAD_DEFAULT;
+        _state.nameForPdfDownload = _state.treeName
+            ? (_state.treeName + PDF_SUFFIX) : NAME_FOR_PDF_DOWNLOAD_DEFAULT;
+        _state.nameForSvgDownload = _state.treeName
+            ? (_state.treeName + SVG_SUFFIX) : NAME_FOR_SVG_DOWNLOAD_DEFAULT;
+        _state.nameForFastaDownload = _state.treeName
+            ? (_state.treeName + FASTA_SUFFIX) : NAME_FOR_FASTA_DOWNLOAD_DEFAULT;
+        _state.nameForNexusDownload = _state.treeName
+            ? (_state.treeName + NEXUS_SUFFIX) : NAME_FOR_NEXUS_DOWNLOAD_DEFAULT;
+
+        // === undefined, not a truthy check: 0 is a legitimate explicit
+        // position (the legend's top-left corner) and must survive, not be
+        // silently replaced by the computed default.
+        if (_state.visualizationsLegendXpos === undefined) {
+            // The legend was hard-coded to 220 and so came up underneath the
+            // control panel, exactly as the root did. It starts where the tree
+            // starts instead.
+            _state.visualizationsLegendXpos = leftPanelClearance();
+        }
+        if (_state.visualizationsLegendYpos === undefined) {
+            _state.visualizationsLegendYpos = VISUALIZATIONS_LEGEND_YPOS_DEFAULT;
+        }
+        _state.visualizationsLegendXposOrig = _state.visualizationsLegendXpos;
+        _state.visualizationsLegendYposOrig = _state.visualizationsLegendYpos;
+
+        setFontSizes(parseInt(_state.fontSize));
+    }
+
+    function initializeSettings(settings) {
+        _settings = settings;
+
+        if (_settings.collapseControlPanel === undefined) {
+            _settings.collapseControlPanel = false;
+        }
+        if (_settings.enableDynamicSizing === undefined) {
+            _settings.enableDynamicSizing = true;
+        }
+        if (_settings.displayWidth && _settings.enableDynamicSizing === true) {
+            console.log(WARNING + ': dynamic sizing is turned on, will ignore displayWidth setting');
+            _settings.displayWidth = 0;
+        }
+        if (_settings.displayHeight && _settings.enableDynamicSizing === true) {
+            console.log(WARNING + ': dynamic sizing is turned on, will ignore displayHeight setting');
+            _settings.displayHeight = 0;
+        }
+        if ((!_settings.displayWidth) && (!_settings.enableDynamicSizing)) {
+            _settings.displayWidth = DISPLAY_WIDTH_DEFAULT;
+        }
+        if ((!_settings.displayHeight) && (!_settings.enableDynamicSizing)) {
+            _settings.displayHeight = DISPLY_HEIGHT_DEFAULT;
+        }
+        // === undefined: 0 is a legitimate explicit rootOffset (the caller's
+        // call, however the tree ends up looking) and must not be silently
+        // replaced by the computed default -- same reasoning as the legend
+        // position above. This function reruns on every window resize
+        // (zoomToFit), so the guard also has to be idempotent there.
+        if (_settings.rootOffset === undefined) {
+            _settings.rootOffset = leftPanelClearance();
+        }
+        if (_settings.enableDownloads === undefined) {
+            _settings.enableDownloads = true;
+        }
+        if (_settings.enableVisualizations === undefined) {
+            _settings.enableVisualizations = true;
+        }
+        if (_settings.nhExportWriteConfidences === undefined) {
+            _settings.nhExportWriteConfidences = true;
+        }
+        // the two New Hampshire parse options (used by launchArchaeopteryx /
+        // parseTree; they were positional arguments before the one-config API)
+        if (_settings.nhConfidenceValuesInBrackets === undefined) {
+            _settings.nhConfidenceValuesInBrackets = true;
+        }
+        if (_settings.nhConfidenceValuesAsInternalNames === undefined) {
+            _settings.nhConfidenceValuesAsInternalNames = false;
+        }
+        // custom label-field checkboxes (was launch()'s sixth positional arg)
+        if (_settings.nodeLabels === undefined) {
+            _settings.nodeLabels = null;
+        } else if (_settings.nodeLabels !== null && typeof _settings.nodeLabels !== 'object') {
+            throw new Error('nodeLabels must be an object (see the README) or null');
+        }
+        if (_settings.nodeLabels) {
+            // a DEEP copy: the viewer writes runtime state into these specs
+            // (the checkbox element id, the live checked state), and the
+            // caller's config object must stay declarative -- an embedder
+            // reusing one nodeLabels constant across launches must not
+            // inherit the previous session's checkbox state
+            _settings.nodeLabels = JSON.parse(JSON.stringify(_settings.nodeLabels));
+        }
+        if (_settings.pngExportScale === undefined) {
+            _settings.pngExportScale = 4;
+        } else if (typeof _settings.pngExportScale !== 'number'
+            || !isFinite(_settings.pngExportScale) || _settings.pngExportScale <= 0) {
+            throw new Error('pngExportScale must be a positive number');
+        }
+        if (_settings.supportDotMinimum === undefined) {
+            _settings.supportDotMinimum = 95;
+        } else if (typeof _settings.supportDotMinimum !== 'number'
+            || !isFinite(_settings.supportDotMinimum)
+            || _settings.supportDotMinimum <= 0 || _settings.supportDotMinimum > 100) {
+            throw new Error('supportDotMinimum must be a percentage in (0, 100]');
+        }
+        if (_settings.enableSubtreeDeletion === undefined) {
+            _settings.enableSubtreeDeletion = true;
+        }
+        if (_settings.enableAccessToDatabases === undefined) {
+            _settings.enableAccessToDatabases = true;
+        }
+        if (_settings.zoomToFitUponWindowResize === undefined) {
+            _settings.zoomToFitUponWindowResize = true;
+        }
+        if (_settings.enableManualNodeSelection === undefined) {
+            _settings.enableManualNodeSelection = false;
+        }
+        // The comparative genome overlay (genus bands / genome tracks /
+        // homology links) is a launch-time data setting; the viewer handle's
+        // setGenomeOverlay() replaces it later. initializeState has already
+        // run, so the show* defaults read off the data's presence land here.
+        if (_settings.genomeOverlay === undefined) {
+            _settings.genomeOverlay = null;
+        } else if (_settings.genomeOverlay !== null) {
+            if (typeof _settings.genomeOverlay !== 'object'
+                || Array.isArray(_settings.genomeOverlay)) {
+                throw new Error(ERROR + '"genomeOverlay" must be an object '
+                    + '{tracks, links} or null');
+            }
+            _genomeOverlay = normalizeGenomeOverlay(_settings.genomeOverlay);
+        }
+        if (_state.showGenomeTracks === undefined) {
+            _state.showGenomeTracks = _genomeOverlay !== null;
+        }
+        if (_state.showGenusBands === undefined) {
+            _state.showGenusBands = true;
+        }
+        if (_state.showHomologyLinks === undefined) {
+            _state.showHomologyLinks = true;
+        }
+        // clinker-style identity labels on the ribbons: off by default --
+        // with hundreds of links the numbers are noise until asked for
+        _state.showHomologyIdents = _state.showHomologyIdents === true;
+        if (_settings.ladderizeTree === undefined) {
+            _settings.ladderizeTree = true;
+        }
+        // The visualization to open with, by its Color-menu name (e.g.
+        // 'Host'); a name this tree cannot honour falls back to the automatic
+        // choice in initializeVisualizations. Deliberately NOT the old
+        // initialNodeFillColorVisualization: the matching rules are new.
+        if (_settings.initialVisualization === undefined) {
+            _settings.initialVisualization = null;
+        } else if (_settings.initialVisualization !== null
+            && typeof _settings.initialVisualization !== 'string') {
+            throw new Error('initialVisualization must be a string: the visualization\'s'
+                + ' name as the Color menu shows it');
+        }
+
+
+        intitializeDisplaySize();
+    }
+
+
+    // Dynamic sizing means "fill the container the tree was given". It used to
+    // mean that for the width and something else for the height: the height came
+    // from window.innerHeight minus the container's top minus 40, i.e. the
+    // distance from the container down to the bottom of the WINDOW. On a page
+    // where the container is not "everything from here down" -- an ordinary host
+    // page with a header, say -- the tree overflowed or underfilled it. The reset
+    // path already measured the container, so the two disagreed with each other.
+    function displaySizeFromContainer() {
+        let element = _container;
+        if (!element) {
+            return null;
+        }
+        return {w: element.clientWidth, h: element.clientHeight};
+    }
+
+    function intitializeDisplaySize() {
+        if (_settings.enableDynamicSizing) {
+            let size = displaySizeFromContainer();
+            if (size) {
+                _displayWidth = size.w;
+                _displayHeight = size.h;
+            }
+        } else {
+            _displayHeight = _settings.displayHeight;
+            _displayWidth = _settings.displayWidth;
+        }
+    }
+
+
+    function initialize() {
+        initializeGui();
+        populateSearchMenus();
+
+        _svgGroup = _baseSvg.append('g');
+        makeOverview(); // appended after the tree group, so it paints on top of it
+
+        if (_settings.ladderizeTree) {
+            ladderizeSubtree(_root, true);   // one pass: a definite arrangement
+        }
+        if (_state.searchAinitialValue) {
+            search0();
+        }
+        if (_state.searchBinitialValue) {
+            search1();
+        }
+
+        update(null, 0);
+
+        zoomToFit();
+
+        search0();
+        search1();
+    }
+
+    function bindDoc(type, fn, opts) {
+        document.addEventListener(type, fn, opts);
+        _docListeners.push({type: type, fn: fn, opts: opts});
+    }
+
+    // What launch() returns: the small per-viewer surface an embedder needs
+    // after launching.
+    function makeViewerHandle() {
+        return {
+            getSelectedNodes: function () {
+                return archaeopteryx.getSelectedNodes();
+            },
+            // data: {tracks: [{name, acc?, genus?, length?, genes: [{id?,
+            // start, end, strand?, product?, cid?}]}], links: [{q, t, ident?}]}
+            // or null to clear. Redraws immediately; the show* checkboxes
+            // appear in the panel's Display Data section.
+            setGenomeOverlay: function (data) {
+                _genomeOverlay = normalizeGenomeOverlay(data);
+                if (_genomeOverlay === null) {
+                    _genomeReserve = 0;
+                } else {
+                    // pushing data implies wanting to see it (the flag was
+                    // defaulted to false at launch for an overlay-less tree)
+                    _state.showGenomeTracks = true;
+                }
+                // the Display Data section was built at launch, when the
+                // overlay may not have existed yet: rebuild the panel so its
+                // switches match the data (createGui carries the bindings)
+                if (_container) {
+                    _container.querySelectorAll('.aptx-panel').forEach(function (p) {
+                        p.remove();
+                    });
+                    createGui();
+                    initializeGui(true);   // never re-append the background rect
+                }
+                update(null, 0);
+            },
+            getGenomeOverlay: function () {
+                return _genomeOverlay;
+            },
+            destroy: destroyViewer
+        };
+    }
+
+    // Unmounts the viewer COMPLETELY: the DOM inside the container, any
+    // body-level pieces (node menu, dialogs, the alignment scroller), the
+    // window resize listener and every page-level key/wheel handler. An SPA
+    // host removes views all the time; before this, those listeners simply
+    // outlived the view. A later launch() into any container works normally
+    // (the page-level handlers rebind).
+    function destroyViewer() {
+        if (_container) {
+            d3.select(_container).selectAll('svg').remove();
+            _container.querySelectorAll('.aptx-panel').forEach(function (p) {
+                p.remove();
+            });
+        }
+        removeNodeMenu();
+        document.querySelectorAll('dialog.aptx-dialog').forEach(function (dlg) {
+            dlg.remove();
+        });
+        if (_msaScroller) {
+            _msaScroller.remove();
+            _msaScroller = null;
+        }
+        if (_node_mouseover_div) {
+            _node_mouseover_div.remove(); // the body-level tooltip div (d3 selection)
+            _node_mouseover_div = null;
+        }
+        clearInterval(_intervalId); // a zoom button held down at destroy time
+        d3.select(window).on('resize.archaeopteryx', null);
+        _docListeners.forEach(function (l) {
+            document.removeEventListener(l.type, l.fn, l.opts);
+        });
+        _docListeners = [];
+        _docListenersBound = false;
+        _menuConsumedEsc = false;
+        _zoomListener = null;
+        _treeFn = null;
+        _root = null;
+        _root_const = null;
+        _treeData = null;
+        _basicTreeProperties = null;
+        _baseSvg = null;
+        _svgGroup = null;
+        _overviewGroup = null;
+        _overviewContent = null;
+        _overviewViewport = null;
+        _overviewMap = null;
+        _selectedNodes = new Set();
+        _vis = null;
+        _genomeOverlay = null;
+        _genomeReserve = 0;
+        _genomeGeom = null;
+        _in_subtree = false;
+        _container = null;
+    }
+
+    // The container may be a CSS selector or the element itself. A container
+    // that cannot be found THROWS: the old behaviour -- d3's empty selection
+    // silently absorbing every append -- rendered nothing and said nothing,
+    // the worst failure an embedder can get.
+    function resolveContainer(container) {
+        let el = null;
+        if (typeof container === 'string') {
+            el = (typeof document !== 'undefined') ? document.querySelector(container) : null;
+        } else if (container && container.nodeType === 1) {
+            el = container;
+        }
+        if (!el) {
+            throw new Error(ERROR + 'container not found -- launch() needs a CSS selector'
+                + ' matching an existing element, or that element itself (got: ' + container + ')');
+        }
+        return el;
+    }
+
+    // launch(container, tree, config) -> a viewer handle {getSelectedNodes,
+    // destroy}. Exactly three arguments; config is THE one config object.
+    archaeopteryx.launch = function (container, phylo, config) {
+
+        // Bad input is the caller's bug, so it is thrown at the caller. It used
+        // to pop a browser alert and return, which blocks the whole tab and
+        // leaves an empty div behind with nothing to catch.
+        //
+        // ALL argument validation happens up here, before anything else: a
+        // rejected launch must not leave half-mutated module state behind
+        // (and the rejections stay testable in Node, where d3/the DOM do not
+        // exist -- test/visualization_test.js pins the removed arguments
+        // below so they can never quietly come back).
+        if (arguments.length > 3) {
+            throw new Error(ERROR + 'launch() takes exactly (container, tree, config); the old'
+                + ' trailing arguments were removed. The separate settings bag merged into the one'
+                + ' config object; "nodeVisualizations" and "specialVisualizations" are gone for good'
+                + ' (visualizations are derived automatically from the tree itself); "nodeLabels"'
+                + ' moved into the config as its "nodeLabels" key.');
+        }
+        if (phylo === undefined || phylo === null) {
+            throw new Error(ERROR + 'input tree is undefined or null');
+        }
+        if ((!phylo.children) || (phylo.children.length < 1)) {
+            throw new Error(ERROR + 'input tree is empty or illegally formatted');
+        }
+        let cfg = readConfig(config);
+        requireForester();
+        requireD3();
+        let containerEl = resolveContainer(container);
+
+        let previousContainer = _container; // for the different-container teardown below
+        _treeData = phylo;
+        _container = containerEl;
+        _zoomListener = d3.zoom()
+            .scaleExtent([0.1, 10])
+            .filter(function (event) {
+                // Reserve the shift key for moving the legend, not zoom/pan.
+                // The wheel is handled ourselves (it expands/contracts the tree's
+                // layout rather than scaling the picture), so keep d3's own
+                // wheel-zoom out of it; dragging to pan still comes through here.
+                return !event.shiftKey && event.type !== 'wheel';
+            })
+            .on('zoom', zoom);
+        _basicTreeProperties = forester.collectBasicTreeProperties(_treeData);
+
+        // Every launch starts from a clean slate: _vis is rebuilt below and
+        // _nodeLabels reassigned, never inherited from a previous launch in
+        // the same page.
+        _radialRotation = 0;
+        _radialLabelsHorizontal = false;
+        _msaColOffset = 0;
+        _genomeReserve = 0;
+        _genomeOverlay = null;
+        _genomeGeom = null;
+        _genomeLegendPos = null;
+        _genusLabelOffsetX = 0;
+        _vis = null;
+
+
+        initializeState(cfg.state);
+        initializeSettings(cfg.settings);
+        _nodeLabels = _settings.nodeLabels || null;
+
+
+        initializeVisualizations();
+
+        // launch() may run again on the same container (tree switchers do
+        // exactly that): tear the previous viewer's DOM down first, or the
+        // duplicated element ids leave the NEW panel's controls wired to the
+        // OLD, invisible one.
+        d3.select(containerEl).selectAll('svg').remove();
+        containerEl.querySelectorAll('.aptx-panel').forEach(function (p) {
+            p.remove();
+        });
+        // ...and a previous viewer in a DIFFERENT container: one viewer per
+        // page is the contract, and "replaced" must never mean "abandoned on
+        // screen with its controls cross-wired to the new tree"
+        if (previousContainer && previousContainer !== containerEl) {
+            d3.select(previousContainer).selectAll('svg').remove();
+            previousContainer.querySelectorAll('.aptx-panel').forEach(function (p) {
+                p.remove();
+            });
+        }
+        _selectedNodes = new Set();
+        // and null the old tree: the initialization sequence runs update()
+        // once mid-way (applyTreeTheme), which on the first launch is a no-op
+        // because _root is null -- a relaunch must start from the same state,
+        // not render the OLD tree against half-reset globals
+        _root = null;
+        _root_const = null;
+        _in_subtree = false;
+        _baseSvg = null;
+        _svgGroup = null;
+        _overviewGroup = null;
+        _overviewContent = null;
+        _overviewViewport = null;
+        _overviewMap = null;
+
+        createGui();
+
+        _baseSvg = d3.select(containerEl).append('svg')
+            .attr('width', _displayWidth)
+            .attr('height', _displayHeight)
+            .call(_zoomListener);
+
+        if (_settings.enableDynamicSizing) {
+            // namespaced: the HOST page may have its own d3 window-resize
+            // listener, which an un-namespaced .on('resize') would CLOBBER --
+            // and destroy() below must be able to take only ours down
+            d3.select(window)
+                .on('resize.archaeopteryx', function () {
+                    let size = displaySizeFromContainer();
+                    if (!size) {
+                        return;
+                    }
+                    _displayWidth = size.w;
+                    _displayHeight = size.h;
+
+                    _baseSvg.attr('width', size.w);
+                    _baseSvg.attr('height', size.h);
+                    rebuildOverview();
+                    if ((_settings.zoomToFitUponWindowResize === true) && (_zoomed_x_or_y === false) && (Math.abs(currentZoomScale() - 1.0) < 0.001)) {
+                        zoomToFit();
+                    }
+                });
+        }
+
+        _treeFn = d3.cluster()
+            .size([_displayHeight, _displayWidth]);
+
+        _treeFn.clickEvent = getClickEventListenerNode(phylo);
+
+        _root = phylo;
+        _root_const = _root;
+
+        calcMaxExtLabel();
+
+        _root.x0 = _displayHeight / 2;
+        _root.y0 = 0;
+        initialize();
+
+        return makeViewerHandle();
+
+        //////////////////////////////////////////////////////////////////////
+
+    };
+
+    archaeopteryx.parsePhyloXML = function (data) {
+        requirePhyloXml();
+        requireForester();
+        let phy = phyloXml.parse(data, {trim: true, normalize: true})[0];
+        forester.addParents(phy);
+        return phy;
+    };
+
+    archaeopteryx.parseNewHampshire = function (data, confidenceValuesInBrackets, confidenceValuesAsInternalNames) {
+        requireForester();
+        return forester.parseNewHampshire(data, confidenceValuesInBrackets, confidenceValuesAsInternalNames);
+    };
+
+    // An Auspice / Nextstrain v2 dataset.json; the tree opens on the time
+    // view (num_date branch lengths), with every trait a nextstrain:* node
+    // property. See forester.parseAuspiceJson.
+    archaeopteryx.parseAuspiceJson = function (data) {
+        requireForester();
+        return forester.parseAuspiceJson(data);
+    };
+
+    // A Nexus file can hold several trees; the FIRST one is displayed (any
+    // alignment from the file's characters matrix rides along on its tips).
+    archaeopteryx.parseNexus = function (data, confidenceValuesInBrackets, confidenceValuesAsInternalNames) {
+        requireForester();
+        let trees = forester.parseNexus(data, confidenceValuesInBrackets, confidenceValuesAsInternalNames);
+        if (trees.length === 0) {
+            throw new Error('no tree found in the Nexus data');
+        }
+        return trees[0];
+    };
+
+    function calcMaxExtLabel() {
+        _maxLabelLength = _state.nodeLabelGap;
+        forester.preOrderTraversal(_root, function (d) {
+            if (!d.children) {
+                let l = makeNodeLabel(d);
+                if (l) {
+                    _maxLabelLength = Math.max(l.length, _maxLabelLength);
+                }
+            }
+        });
+    }
+
+
+    // The accession the "Access DB" menu entry would look up, or null when this
+    // node carries nothing a database link can be built from.
+    function databaseAccessionFor(d) {
+        let value = null;
+        if (d.properties && d.properties.length > 0) {
+            for (let i = 0; i < d.properties.length; ++i) {
+                let p = d.properties[i];
+                if (p.value && p.ref && p.ref.toLowerCase().indexOf('accession') >= 0) {
+                    if (RE_SWISSPROT_TREMBL_PFAM.test(p.value) || RE_GENBANK_PROT.test(p.value)
+                        || RE_GENBANK_NUC.test(p.value) || RE_REFSEQ.test(p.value)
+                        || RE_UNIPROTKB.test(p.value) || RE_SWISSPROT_TREMBL.test(p.value)) {
+                        value = p.value;
+                        break;
+                    }
+                }
+            }
+        }
+        if (d.sequences) {
+            for (let i = 0; i < d.sequences.length; ++i) {
+                let s = d.sequences[i];
+                if (s.accession && s.accession.value && s.accession.source) {
+                    let source = s.accession.source.toUpperCase();
+                    if (source === ACC_GENBANK || source === ACC_NCBI || source === ACC_REFSEQ
+                        || source === ACC_UNIPROT || source === ACC_UNIPROTKB || source === ACC_SWISSPROT
+                        || source === ACC_TREMBL || source === 'UNKNOWN' || source === '?') {
+                        value = s.accession.value;
+                        break;
+                    }
+                }
+            }
+        }
+        if (d.name) {
+            if (RE_SWISSPROT_TREMBL.test(d.name)) {
+                value = d.name;
+            } else if (RE_SWISSPROT_TREMBL_PFAM.test(d.name)) {
+                value = RE_SWISSPROT_TREMBL_PFAM.exec(d.name)[1];
+            }
+        }
+        return value;
+    }
+
+    // A short heading naming the node the menu belongs to, so it is obvious
+    // which node the actions will apply to.
+    function makeNodeMenuTitle(d) {
+        let name = d.name;
+        if (!name && d.taxonomies && d.taxonomies.length > 0) {
+            name = d.taxonomies[0].scientific_name || d.taxonomies[0].common_name || d.taxonomies[0].code;
+        }
+        if (!name && d.sequences && d.sequences.length > 0) {
+            name = d.sequences[0].name || d.sequences[0].gene_name;
+        }
+        if (!name) {
+            return d.children ? 'Internal node' : 'Node';
+        }
+        name = String(name).trim();
+        return (name.length > 34) ? (name.substring(0, 33) + '…') : name;
+    }
+
+    function getClickEventListenerNode(tree) {
+
+        function nodeClick(event, d) {
+
+
+            function displayNodeData(n) {
+                let title = 'Node Data';
+                let text = '';
+                if (n.name) {
+                    text += 'Name: ' + n.name + '<br>';
+                }
+                if (n.branch_length) {
+                    text += 'Distance to Parent: ' + n.branch_length + '<br>';
+                }
+                text += 'Depth: ' + forester.calcDepth(n) + '<br>';
+                let i = 0;
+                if (n.confidences) {
+                    for (i = 0; i < n.confidences.length; ++i) {
+                        let c = n.confidences[i];
+                        if (c.type) {
+                            text += 'Confidence [' + c.type + ']: ' + c.value + '<br>';
+                        } else {
+                            text += 'Confidence: ' + c.value + '<br>';
+                        }
+                        if (c.stddev) {
+                            text += '- stdev: ' + c.stddev + '<br>';
+                        }
+                    }
+                }
+                if (n.taxonomies) {
+                    for (i = 0; i < n.taxonomies.length; ++i) {
+                        text += 'Taxonomy<br>';
+                        let t = n.taxonomies[i];
+                        if (t.id) {
+                            if (t.id.provider) {
+                                text += '- Id [' + t.id.provider + ']: ' + t.id.value + '<br>';
+                            } else {
+                                text += '- Id: ' + t.id.value + '<br>';
+                            }
+                        }
+                        if (t.code) {
+                            text += '- Code: ' + t.code + '<br>';
+                        }
+                        if (t.scientific_name) {
+                            text += '- Scientific name: ' + t.scientific_name + '<br>';
+                        }
+                        if (t.common_name) {
+                            text += '- Common name: ' + t.common_name + '<br>';
+                        }
+                        if (t.rank) {
+                            text += '- Rank: ' + t.rank + '<br>';
+                        }
+                    }
+                }
+                if (n.sequences) {
+                    for (i = 0; i < n.sequences.length; ++i) {
+                        text += 'Sequence<br>';
+                        let s = n.sequences[i];
+                        if (s.accession) {
+                            if (s.accession.source) {
+                                text += '- Accession [' + s.accession.source + ']: ' + s.accession.value + '<br>';
+                            } else {
+                                text += '- Accession: ' + s.accession.value + '<br>';
+                            }
+                            if (s.accession.comment) {
+                                text += '-- comment: ' + s.accession.comment + '<br>';
+                            }
+                        }
+                        if (s.symbol) {
+                            text += '- Symbol: ' + s.symbol + '<br>';
+                        }
+                        if (s.name) {
+                            text += '- Name: ' + s.name + '<br>';
+                        }
+                        if (s.gene_name) {
+                            text += '- Gene name: ' + s.gene_name + '<br>';
+                        }
+                        if (s.location) {
+                            text += '- Location: ' + s.location + '<br>';
+                        }
+                        if (s.type) {
+                            text += '- Type: ' + s.type + '<br>';
+                        }
+                    }
+                }
+                if (n.distributions) {
+                    let distributions = n.distributions;
+                    for (i = 0; i < distributions.length; ++i) {
+                        text += 'Distribution: ';
+                        if (distributions[i].desc) {
+                            text += distributions[i].desc + '<br>';
+                        }
+                    }
+                }
+                if (n.date) {
+                    text += 'Date: ';
+                    let date = n.date;
+                    if (date.desc) {
+                        text += date.desc + '<br>';
+                    }
+                }
+                if (n.events) {
+                    text += 'Events<br>';
+                    let ev = n.events;
+                    if (ev.type && ev.type.length > 0) {
+                        text += '- Type: ' + ev.type + '<br>';
+                    }
+                    if (ev.duplications && ev.duplications > 0) {
+                        text += '- Duplications: ' + ev.duplications + '<br>';
+                    }
+                    if (ev.speciations && ev.speciations > 0) {
+                        text += '- Speciations: ' + ev.speciations + '<br>';
+                    }
+                    if (ev.losses && ev.losses > 0) {
+                        text += '- Losses: ' + ev.losses + '<br>';
+                    }
+                }
+                if (n.properties && n.properties.length > 0) {
+                    let propertiesLength = n.properties.length;
+                    for (i = 0; i < propertiesLength; ++i) {
+                        let property = n.properties[i];
+                        if (property.ref && property.value) {
+                            if (property.unit) {
+                                text += property.ref + ': ' + property.value + property.unit + '<br>';
+                            } else {
+                                text += property.ref + ': ' + property.value + '<br>';
+                            }
+                        }
+                    }
+                }
+                if (n.children) {
+                    text += 'Sum of Subtree Tips: ' + forester.calcSumOfAllExternalDescendants(n) + '<br>';
+                }
+
+                showNodeDataDialog(title, text, false, 260, 300);
+
+                update();
+            }
+
+            function downloadExternalNodeDataAll(node) {
+
+                let addSep = function (t) {
+                    if (t.length > 0) {
+                        t += '\t';
+                    }
+                    return t;
+                };
+
+                let addSepSame = function (t) {
+                    if (t.length > 0) {
+                        t += ', ';
+                    }
+                    return t;
+                };
+                let text_all = '';
+
+                const ext_nodes = forester.getAllExternalNodes(node).reverse();
+
+                let filename;
+                if (ext_nodes.length === 1 && ext_nodes[0].name) {
+                    filename = 'External_Node_Data_for_Node_' + ext_nodes[0].name.replace(/\W/g, '_') + '.txt';
+                } else {
+                    filename = 'External_Node_Data_for_' + ext_nodes.length + '_Nodes.txt';
+                }
+
+                for (let j = 0, l = ext_nodes.length; j < l; ++j) {
+                    let text = '';
+                    let n = ext_nodes[j];
+                    if (n.name) {
+                        text += n.name
+                    }
+
+                    if (n.properties && (n.properties.length > 0)) {
+                        const sorted_properties = n.properties.concat().sort();
+                        const l = sorted_properties.length;
+                        let properties_text = '';
+                        let prev_property_ref = null;
+                        for (let pl = 0; pl < l; ++pl) {
+                            if (sorted_properties[pl].applies_to === 'node') {
+                                if (sorted_properties[pl].ref === prev_property_ref) {
+                                    properties_text = addSepSame(properties_text);
+                                } else {
+                                    prev_property_ref = sorted_properties[pl].ref;
+                                    properties_text = addSep(properties_text);
+                                }
+                                properties_text += sorted_properties[pl].value;
+                            }
+                        }
+                        if (properties_text.length > 0) {
+                            text = addSep(text);
+                            text += properties_text;
+                        }
+                    }
+
+                    if (n.taxonomies) {
+                        let tax_text = '';
+                        for (let i = 0; i < n.taxonomies.length; ++i) {
+                            let t = n.taxonomies[i];
+                            if (t.id) {
+                                if (t.id.provider) {
+                                    tax_text = addSep(tax_text);
+                                    tax_text += '[' + t.id.provider + ']:' + t.id.value;
+                                } else {
+                                    tax_text = addSep(tax_text);
+                                    tax_text += t.id.value;
+                                }
+                            }
+                            if (t.code) {
+                                tax_text = addSep(tax_text);
+                                tax_text += t.code;
+                            }
+                            if (t.scientific_name) {
+                                tax_text = addSep(tax_text);
+                                tax_text += t.scientific_name;
+                            }
+                            if (t.common_name) {
+                                tax_text = addSep(tax_text);
+                                tax_text += t.common_name;
+                            }
+                            if (t.rank) {
+                                tax_text = addSep(tax_text);
+                                tax_text += t.rank;
+                            }
+                        }
+                        text = addSep(text);
+                        text += tax_text;
+                    }
+                    if (n.sequences) {
+                        let seq_text = '';
+                        for (let i = 0; i < n.sequences.length; ++i) {
+                            let s = n.sequences[i];
+                            if (s.accession) {
+                                if (s.accession.source) {
+                                    seq_text = addSep(seq_text);
+                                    seq_text += '[' + s.accession.source + ']:' + s.accession.value;
+                                } else {
+                                    seq_text = addSep(seq_text);
+                                    seq_text += s.accession.value;
+                                }
+                            }
+                            if (s.symbol) {
+                                seq_text = addSep(seq_text);
+                                seq_text += s.symbol;
+                            }
+                            if (s.name) {
+                                seq_text = addSep(seq_text);
+                                seq_text += s.name;
+                            }
+                            if (s.gene_name) {
+                                seq_text = addSep(seq_text);
+                                seq_text += s.gene_name;
+                            }
+                            if (s.location) {
+                                seq_text = addSep(seq_text);
+                                seq_text += s.location;
+                            }
+                        }
+                        text = addSep(text);
+                        text += seq_text;
+                    }
+                    if (text.length > 0) {
+                        text_all += text + '\n';
+                    }
+                }
+
+                saveAs(new Blob([text_all], {type: "application/txt"}), filename);
+
+                update();
+            }
+
+            function downloadExternalNodeMolecularSequenceAsFasta(node) {
+                const text_all = forester.getMolecularSequencesAsFasta(node, '\n');
+                const ext_nodes = forester.getAllExternalNodes(node);
+                let filename;
+                if (ext_nodes.length === 1 && ext_nodes[0].name) {
+                    filename = 'Sequence_for_Node_' + ext_nodes[0].name.replace(/\W/g, '_') + FASTA_SUFFIX;
+                } else {
+                    filename = 'Sequences_for_' + ext_nodes.length + '_Nodes' + FASTA_SUFFIX;
+                }
+                saveAs(new Blob([text_all], {type: "application/txt"}), filename);
+                update();
+            }
+
+            function accessDatabase(node) {
+                let url = null;
+                let accessionValue = null;
+                if (node.properties && node.properties.length > 0) {
+                    let propertiesLength = node.properties.length;
+                    for (let i = 0; i < propertiesLength; ++i) {
+                        let p = node.properties[i];
+                        if (p.value && p.ref.toLowerCase().indexOf("accession") >= 0) {
+                            let value = accessionValue = p.value;
+                            if (RE_GENBANK_PROT.test(value)) {
+                                url = 'https://www.ncbi.nlm.nih.gov/protein/' + value;
+                            } else if (RE_GENBANK_NUC.test(value)) {
+                                url = 'https://www.ncbi.nlm.nih.gov/nuccore/' + value;
+                            } else if (RE_REFSEQ.test(value)) {
+                                url = 'https://www.ncbi.nlm.nih.gov/nuccore/' + value;
+                            } else if (RE_UNIPROTKB.test(value)) {
+                                url = 'https://www.uniprot.org/uniprot/' + value;
+                            } else if (RE_SWISSPROT_TREMBL.test(value)) {
+                                url = 'https://www.uniprot.org/uniprot/' + value;
+                            } else if (RE_SWISSPROT_TREMBL_PFAM.test(value)) {
+                                url = 'https://www.uniprot.org/uniprot/' + RE_SWISSPROT_TREMBL_PFAM.exec(value)[1];
+                            }
+                            if (url) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!url && node.sequences) {
+                    for (let i = 0; i < node.sequences.length; ++i) {
+                        let s = node.sequences[i];
+                        if (s.accession && s.accession.value && s.accession.source) {
+                            let value = accessionValue = s.accession.value;
+                            let source = s.accession.source.toUpperCase();
+
+                            if (source === ACC_GENBANK || source === ACC_NCBI) {
+                                if (RE_GENBANK_PROT.test(value)) {
+                                    url = 'https://www.ncbi.nlm.nih.gov/protein/' + value;
+                                } else if (RE_GENBANK_NUC.test(value)) {
+                                    url = 'https://www.ncbi.nlm.nih.gov/nuccore/' + value;
+                                }
+                            } else if (source === ACC_REFSEQ) {
+                                url = 'https://www.ncbi.nlm.nih.gov/nuccore/' + value;
+                            } else if (source === ACC_UNIPROT || source === ACC_UNIPROTKB) {
+                                url = 'https://www.uniprot.org/uniprot/' + value;
+                            } else if (source === ACC_SWISSPROT || source === ACC_TREMBL) {
+                                url = 'https://www.uniprot.org/uniprot/' + value;
+                            } else if (source === 'UNKNOWN' || source === '?') {
+                                if (RE_GENBANK_PROT.test(value)) {
+                                    url = 'https://www.ncbi.nlm.nih.gov/protein/' + value;
+                                } else if (RE_GENBANK_NUC.test(value)) {
+                                    url = 'https://www.ncbi.nlm.nih.gov/nuccore/' + value;
+                                } else if (RE_REFSEQ.test(value)) {
+                                    url = 'https://www.ncbi.nlm.nih.gov/nuccore/' + value;
+                                } else if (RE_UNIPROTKB.test(value)) {
+                                    url = 'https://www.uniprot.org/uniprot/' + value;
+                                } else if (RE_SWISSPROT_TREMBL.test(value)) {
+                                    url = 'https://www.uniprot.org/uniprot/' + value;
+                                } else if (RE_SWISSPROT_TREMBL_PFAM.test(value)) {
+                                    url = 'https://www.uniprot.org/uniprot/' + RE_SWISSPROT_TREMBL_PFAM.exec(value)[1];
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!url && node.name) {
+                    if (RE_SWISSPROT_TREMBL.test(node.name)) {
+                        url = 'https://www.uniprot.org/uniprot/' + node.name;
+                    } else if (RE_SWISSPROT_TREMBL_PFAM.test(node.name)) {
+                        url = 'https://www.uniprot.org/uniprot/' + RE_SWISSPROT_TREMBL_PFAM.exec(node.name)[1];
+                    }
+                }
+
+                if (url) {
+                    let win = window.open(url, '_blank');
+                    win.focus();
+                } else {
+                    // Not a programming error -- the user clicked and there is
+                    // simply nowhere to go -- so this one gets told in the same
+                    // dialog the node data uses, not thrown and not alerted.
+                    // Finding no accession at all and finding one we cannot
+                    // build a URL from are different answers, so say which.
+                    showNodeDataDialog('Cannot Open Database Entry',
+                        accessionValue
+                            ? ('Accession: ' + accessionValue
+                                + '<br>Problem: not an identifier Archaeopteryx.js knows how to link to')
+                            : 'Problem: this node carries no sequence accession',
+                        false, 380, 200);
+                }
+
+
+            }
+
+
+            function listMolecularSequences(node) {
+
+                let text_all = forester.getMolecularSequencesAsFasta(node, '<br>');
+
+                let ext_nodes = forester.getAllExternalNodes(node);
+                let title = 'Sequences in for ' + ext_nodes.length + ' Nodes';
+
+
+                showNodeDataDialog(title, text_all, true, 400, 260);
+
+                update();
+            }
+
+            function switchToSubtree(node) {
+                if (node.parent) {
+                    if (!(node.children)) {
+                        if (node.parent.parent) {
+                            node = node.parent;
+                        } else {
+                            return;
+                        }
+                    }
+
+                    if (node.parent.parent) {
+                        _in_subtree = true;
+
+                        let fakeNode = {};
+                        fakeNode.children = [node];
+                        fakeNode.x = 0;
+                        fakeNode.x0 = 0;
+                        fakeNode.y = 0;
+                        fakeNode.y0 = 0;
+                        _root = fakeNode;
+                        _basicTreeProperties = forester.collectBasicTreeProperties(_root);
+                        refreshVisualizations();
+                        search0();
+                        search1();
+                        zoomToFit();
+                    }
+                }
+            }
+
+            function swapChildren(d) {
+                let c = d.children;
+                let l = c.length;
+                if (l > 1) {
+                    let first = c[0];
+                    for (let i = 0; i < l - 1; ++i) {
+                        c[i] = c[i + 1];
+                    }
+                    c[l - 1] = first;
+                }
+            }
+
+            function selectDeselectNode(node) {
+                if (_selectedNodes.has(node)) {
+                    _selectedNodes.delete(node);
+                } else {
+                    _selectedNodes.add(node);
+                }
+                update(null, 0, true);
+                const event = new Event('selected_nodes_changed_event');
+                document.dispatchEvent(event);
+            }
+
+            function selectDeselectNodeExtNodes(node) {
+                const ext_nodes = forester.getAllExternalNodes(node);
+                for (let j = 0, l = ext_nodes.length; j < l; ++j) {
+                    const en = ext_nodes[j];
+                    if (_selectedNodes.has(en)) {
+                        _selectedNodes.delete(en);
+                    } else {
+                        _selectedNodes.add(en);
+                    }
+                }
+                update(null, 0, true);
+                const event = new Event('selected_nodes_changed_event');
+                document.dispatchEvent(event);
+            }
+
+            // Build the menu declaratively, then render it as an HTML overlay
+            // (see showNodeMenu). Same actions and the same order as before.
+            let items = [];
+            if (d.parent) {
+                items.push({label: 'Display Node Data', action: function () { displayNodeData(d); }});
+            }
+            if (d.parent && d.parent.parent) {
+                // "Switch to ..." matches the desktop's wording for this action.
+                items.push({separator: true});
+                items.push({label: 'Switch to Subtree', action: function () { switchToSubtree(d); }});
+            }
+            if (d.parent && d.children) {
+                // redrawn with no transition: animating a swap sends the two
+                // clades sliding across each other, which is just noise
+                items.push({label: 'Swap Descendants', action: function () { swapChildren(d); update(null, 0); }});
+                items.push({label: 'Ladderize Subtree', action: function () {
+                    if (!_treeFn.visData) {
+                        _treeFn.visData = {};
+                    }
+                    if (_treeFn.visData.ladderize === undefined) {
+                        _treeFn.visData.ladderize = true;
+                    }
+                    ladderizeSubtree(d, _treeFn.visData.ladderize, true);
+                    _treeFn.visData.ladderize = !_treeFn.visData.ladderize;
+                    update(null, 0);
+                }});
+            }
+            if (!_in_subtree && d.parent && d.parent.parent
+                && ((_treeData.rerootable === undefined) || (_treeData.rerootable === true))) {
+                items.push({label: 'Reroot', action: function () { forester.reRoot(tree, d, -1); zoomToFit(); }});
+            }
+            if (_settings.enableManualNodeSelection) {
+                items.push({label: 'Select/Deselect Node', action: function () { selectDeselectNode(d); }});
+                items.push({label: 'Select/Deselect All Ext Nodes', action: function () { selectDeselectNodeExtNodes(d); }});
+            }
+            if (d.parent) {
+                items.push({separator: true});
+                items.push({label: 'Download Ext. Node Data', action: function () { downloadExternalNodeDataAll(d); }});
+            }
+            if (d.parent && _basicTreeProperties.sequences
+                && _basicTreeProperties.maxMolSeqLength && (_basicTreeProperties.maxMolSeqLength > 0)) {
+                items.push({label: 'List Sequences in Fasta', action: function () { listMolecularSequences(d); }});
+                items.push({label: 'Download Sequences in Fasta', action: function () { downloadExternalNodeMolecularSequenceAsFasta(d); }});
+            }
+            if (_settings.enableAccessToDatabases === true) {
+                let acc = databaseAccessionFor(d);
+                if (acc) {
+                    items.push({separator: true});
+                    items.push({label: 'Access DB [' + acc + ']', action: function () { accessDatabase(d); }});
+                }
+            }
+            if ((_settings.enableSubtreeDeletion === true) && !_in_subtree
+                && d.parent && d.parent.parent && d.parent.parent.parent) {
+                let deleteLabel = null;
+                if (d.children) {
+                    if (d.children.length > 1) {
+                        deleteLabel = 'Delete Subtree';
+                    }
+                } else {
+                    deleteLabel = 'Delete External Node';
+                }
+                if (deleteLabel) {
+                    items.push({separator: true});
+                    items.push({label: deleteLabel, danger: true, action: function () {
+                        forester.deleteSubtree(tree, d);
+                        _treeData = tree;
+                        _basicTreeProperties = forester.collectBasicTreeProperties(_treeData);
+                        refreshVisualizations();
+                        search0();
+                        search1();
+                        zoomToFit();
+                    }});
+                }
+            }
+
+            showNodeMenu(items, event, makeNodeMenuTitle(d));
+        }
+
+        return nodeClick;
+    }
+
+
+    // After a permanent tree edit (subtree deletion), the candidates are
+    // re-derived from what is left; the user's choices survive when their
+    // fields do. Plain subtree NAVIGATION does not come through here -- a
+    // subtree keeps its parent tree's visualizations, so colours stay
+    // stable diving in and out.
+    // The view changed -- into or out of a subtree, or the tree was edited.
+    // Candidates, menus and legends are recomputed for what is displayed; the
+    // user's choices survive when their fields do (otherwise the menu goes
+    // back to default and the tree to plain ink -- honest, not a silent
+    // switch); colour/shape identities persist via the memory maps; and no
+    // checkbox moves, because a view change is not a user choice.
+    function refreshVisualizations() {
+        if (!_vis) {
+            return;
+        }
+        let colorId = _vis.colorId;
+        let shapeId = _vis.shapeId;
+        computeVisualizationCandidates(displayedRoot());
+        _vis.colorId = (colorId && _vis.byId[colorId]) ? colorId : null;
+        _vis.shapeId = (shapeId && _vis.byId[shapeId] && _vis.byId[shapeId].shape) ? shapeId : null;
+        populateVisualizationMenus();
+        removeColorLegend(LEGEND_LABEL_COLOR);
+        removeShapeLegend(LEGEND_NODE_SHAPE);
+    }
+
+
+        // Zooming rescales the LAYOUT, and the rectangular layout grows from its
+    // top-left origin -- so without compensating, the tree creeps away toward a
+    // corner as you zoom and you lose what you were looking at. Keep whatever
+    // sits under the middle of the viewport there.
+    //
+    // The anchor point is MEASURED from the content's extent before and after,
+    // not derived from the zoom factor: the layout is affine, not proportional
+    // (it subtracts borders and the longest label), so a factor-based guess
+    // drifts. The circular layout already centres itself, so it is left alone.
+    // The layout's own spans, which nodes are laid out across: a node renders at
+    // translate(d.y, d.x) with d.x in [0, vertical] and d.y in [0, horizontal],
+    // so these are exactly what a zoom rescales.
+    function layoutSpans() {
+        // Clamped exactly like update() clamps _w and the cluster height --
+        // INCLUDING the alignment-track and time-axis reserves, which are
+        // part of the real spans (an anchor ratio taken from anything else
+        // once flung the whole tree off-screen after three X+ presses).
+        return {
+            horizontal: Math.max(1, _displayWidth - calcMaxTreeLengthForDisplay()
+                - _msaReserve - _genomeReserve),
+            vertical: Math.max(40, _displayHeight - (2 * TOP_AND_BOTTOM_BORDER_HEIGHT) - bottomOverlayReserve())
+        };
+    }
+
+    function keepViewportCentred(applyZoom) {
+        let size = svgSize();
+        if (radialDisplay() || !_baseSvg || !size) {
+            applyZoom();
+            return;
+        }
+        let t = d3.zoomTransform(_baseSvg.node());
+        let before = layoutSpans();
+        // the layout point currently under the middle of the viewport
+        let cx = ((size.w / 2) - t.x) / t.k;
+        let cy = ((size.h / 2) - t.y) / t.k;
+
+        applyZoom();
+
+        let after = layoutSpans();
+        // Taken from the layout spans, NOT from a measured bounding box: nodes
+        // and labels are moved by a transition, so straight after update() the
+        // rendered geometry is still a mix of old and new and measuring it puts
+        // the anchor in the wrong place (which showed up as the tree wandering
+        // up the screen while zooming out). The spans are exact and immediate.
+        //
+        // Horizontally the layout has two zones. Points inside the branch span
+        // SCALE with it, but a viewport centre can also sit over the label
+        // zone beyond it (with long labels, most of the picture) -- label text
+        // keeps its length and only TRANSLATES with its anchor node, so that
+        // part of the distance is carried over unscaled. Splitting the anchor
+        // this way is exact for labels anchored at the far edge and a close
+        // approximation for the rest; scaling the whole distance made the
+        // display race off horizontally on long-labelled trees.
+        // ... and the same at the OTHER end: a centre panned before the root
+        // (negative) or past the span is empty margin too, and scaling it
+        // flings the tree the way the label overshoot once did.
+        let bx = Math.max(0, Math.min(cx, before.horizontal));
+        let nx = (bx * (after.horizontal / before.horizontal)) + (cx - bx);
+        let by = Math.max(0, Math.min(cy, before.vertical));
+        let ny = (by * (after.vertical / before.vertical)) + (cy - by);
+        _baseSvg.call(_zoomListener.transform, d3.zoomIdentity
+            .translate((size.w / 2) - (nx * t.k), (size.h / 2) - (ny * t.k))
+            .scale(t.k));
+    }
+
+    // The desktop's radial rotation: each press turns the circular layout by
+    // pi/32, wrapping. While the circular layout is on, the X+/X- buttons do
+    // this instead of zooming -- both axes of a circle are its one diameter,
+    // so horizontal zoom would be redundant there.
+    function rotateRadial(clockwise) {
+        _radialRotation = (_radialRotation + (clockwise ? 1 : -1) * Math.PI / 32) % (2 * Math.PI);
+        update(null, 0, true);
+    }
+
+    // The desktop's fit-width button: fit the tree to the window width,
+    // keeping the current vertical zoom. In the circular layout, where it
+    // would duplicate the fit button (a circle has just its one diameter), it
+    // becomes the node-label-direction flip instead: external labels either
+    // ride their radial spokes or stand upright (horizontal) at the ring.
+    function fitWidthButtonPressed() {
+        if (radialDisplay()) {
+            _radialLabelsHorizontal = !_radialLabelsHorizontal;
+            syncZoomRowButtons();
+            update(null, 0, true);
+            return;
+        }
+        if (!_root) {
+            return;
+        }
+        keepViewportCentred(function () {
+            calcMaxExtLabel();
+            let keepHeight = _displayHeight;
+            intitializeDisplaySize();
+            _displayHeight = keepHeight;
+            update(null, 0);
+        });
+    }
+
+    function zoomInX(zoomInFactor) {
+        if (radialDisplay()) {
+            rotateRadial(true);
+            return;
+        }
+        keepViewportCentred(function () {
+            _zoomed_x_or_y = true;
+            if (zoomInFactor) {
+                _displayWidth = _displayWidth * zoomInFactor;
+            } else {
+                _displayWidth = _displayWidth * BUTTON_ZOOM_IN_FACTOR;
+            }
+            update(null, 0);
+        });
+    }
+
+    function zoomInY(zoomInFactor) {
+        keepViewportCentred(function () {
+            _zoomed_x_or_y = true;
+            let f = zoomInFactor ? zoomInFactor : BUTTON_ZOOM_IN_FACTOR;
+            if (radialDisplay()) {
+                // ONE uniform zoom in the radial layouts: both extents scale
+                // together. Growing only the height let min(width, height) --
+                // the radius -- hit its ceiling while the height kept
+                // inflating invisibly, and zooming out then had to spend the
+                // excess before anything shrank.
+                if (Math.min(_displayWidth, _displayHeight) * f <= RADIAL_MAX_EXTENT) {
+                    _displayWidth = _displayWidth * f;
+                    _displayHeight = _displayHeight * f;
+                }
+            } else {
+                _displayHeight = _displayHeight * f;
+            }
+            update(null, 0);
+        });
+    }
+
+    function zoomOutX(zoomOutFactor) {
+        if (radialDisplay()) {
+            rotateRadial(false);
+            return;
+        }
+        keepViewportCentred(function () {
+            _zoomed_x_or_y = true;
+            let newDisplayWidth;
+            if (zoomOutFactor) {
+                newDisplayWidth = _displayWidth * zoomOutFactor;
+            } else {
+                newDisplayWidth = _displayWidth * BUTTON_ZOOM_OUT_FACTOR;
+            }
+            if ((newDisplayWidth - calcMaxTreeLengthForDisplay()) >= 1) {
+                _displayWidth = newDisplayWidth;
+                update(null, 0);
+            }
+        });
+    }
+
+    function zoomOutY(zoomOutFactor) {
+        keepViewportCentred(function () {
+            _zoomed_x_or_y = true;
+            let f = zoomOutFactor ? zoomOutFactor : BUTTON_ZOOM_OUT_FACTOR;
+            if (radialDisplay()) {
+                if (Math.min(_displayWidth, _displayHeight) * f >= RADIAL_MIN_EXTENT) {
+                    _displayWidth = _displayWidth * f;
+                    _displayHeight = _displayHeight * f;
+                }
+            } else {
+                _displayHeight = _displayHeight * f;
+                let min = 40;
+                if (_displayHeight < min) {
+                    _displayHeight = min;
+                }
+            }
+            update(null, 0);
+        });
+    }
+
+    function zoomToFit() {
+        _zoomed_x_or_y = false;
+        if (_root) {
+            calcMaxExtLabel();
+            intitializeDisplaySize();
+            initializeSettings(_settings);
+            setZoomScale(1);
+            update(_root, 0);
+            if (_state.circularDisplay) {
+                fitCircular();
+            } else if (_state.unrootedDisplay) {
+                fitUnrooted();
+            } else {
+                centerNode(_root, _settings.rootOffset, TOP_AND_BOTTOM_BORDER_HEIGHT);
+            }
+        }
+    }
+
+    // ===================== Sequence-alignment track =====================
+    // The desktop's MSA display: one row of residue cells per tip to the
+    // right of the labels (rectangular layout only -- an alignment is
+    // inherently horizontal), a conservation bar band with the consensus
+    // beneath the rows, and a 1-based column ruler. Long alignments show a
+    // WINDOW of at most MSA_MAX_VIEWPORT_FRACTION of the display, scrolled
+    // with the slider at the window bottom or the wheel over the track; the
+    // tree itself never moves when the columns scroll.
+
+    function msaShown() {
+        return _state.showMsa === true && !radialDisplay()
+            && _basicTreeProperties.alignedMolSeqs === true
+            && _basicTreeProperties.maxMolSeqLength > 0;
+    }
+
+    function msaRowSeq(d) {
+        if (d.sequences && d.sequences.length > 0) {
+            let s = d.sequences[0];
+            if (s.mol_seq && s.mol_seq.is_aligned && s.mol_seq.value) {
+                return s.mol_seq.value;
+            }
+        }
+        return '';
+    }
+
+    // The largest 1/2/5 x 10^k step giving at most ~8 numbered columns.
+    function msaColumnStep(visibleCols) {
+        let bases = [1, 2, 5];
+        for (let mag = 1; mag <= 1000000; mag *= 10) {
+            for (let bi = 0; bi < bases.length; ++bi) {
+                let s = bases[bi] * mag;
+                if (visibleCols / s <= 8) {
+                    return s;
+                }
+            }
+        }
+        return 1000000;
+    }
+
+    function drawMsaTrack() {
+        if (!_svgGroup) {
+            return;
+        }
+        _svgGroup.selectAll('g.aptx-msa').remove();
+        if (!msaShown() || !_root) {
+            _msaGeom = null;
+            updateMsaScrollbar(0, 1, 0);
+            return;
+        }
+        let tips = forester.getAllExternalNodes(_root).filter(function (d) {
+            return d.x !== undefined;
+        }).sort(function (p, q) {
+            return p.x - q.x;
+        });
+        let total = _basicTreeProperties.maxMolSeqLength;
+        if (tips.length < 1 || total < 1) {
+            _msaGeom = null;
+            updateMsaScrollbar(0, 1, 0);
+            return;
+        }
+        let cw = MSA_COL_WIDTH;
+        let bandPx = Math.max(1, _msaReserve - MSA_TRACK_GAP);
+        let visible = Math.max(1, Math.min(total, Math.floor(bandPx / cw)));
+        if (!isFinite(visible)) {
+            // half-initialized globals (mid-launch) can make the window NaN;
+            // draw nothing rather than feeding it downstream
+            _msaGeom = null;
+            updateMsaScrollbar(0, 1, 0);
+            return;
+        }
+        let maxOffset = Math.max(0, total - visible);
+        if (_msaColOffset > maxOffset) {
+            _msaColOffset = maxOffset;
+        }
+        if (_msaColOffset < 0) {
+            _msaColOffset = 0;
+        }
+        let offset = _msaColOffset;
+        // the fitted view translates the layout right by rootOffset, so
+        // the track anchors at (displayWidth - rootOffset - band): its right
+        // edge then lands exactly on the canvas edge
+        let originX = _displayWidth - _settings.rootOffset - bandPx;
+        let isNuc = false;
+        for (let t = 0; t < tips.length; ++t) {
+            let s0 = msaRowSeq(tips[t]);
+            if (s0) {
+                isNuc = forester.msaIsNucleotide(s0);
+                break;
+            }
+        }
+        let g = _svgGroup.append('g').attr('class', 'aptx-msa');
+
+        // Row bands: each shared boundary is derived ONCE, as the midpoint
+        // between adjacent tip rows. Deriving it per row from y +- half a row
+        // height rounds a pixel apart and paints a seam right across the
+        // alignment -- a desktop bug not worth reimporting.
+        let n = tips.length;
+        let pad = n > 1 ? ((tips[n - 1].x - tips[0].x) / (n - 1)) / 2
+            : Math.max(4, _state.externalNodeFontSize / 2);
+        let bounds = new Array(n + 1);
+        bounds[0] = Math.max(0, tips[0].x - pad);
+        for (let r = 1; r < n; ++r) {
+            bounds[r] = (tips[r - 1].x + tips[r].x) / 2;
+        }
+        bounds[n] = Math.min(_clusterH, tips[n - 1].x + pad);
+
+        let rowH = Math.max(1, Math.round(bounds[1]) - Math.round(bounds[0]));
+        let fontPx = Math.max(6, Math.min(13, Math.round(Math.min(cw, rowH) * 0.8)));
+        let drawLetters = cw >= 7 && rowH >= MSA_LETTER_MIN_HEIGHT;
+        let ink = _state.branchColorDefault;
+
+        for (let r = 0; r < n; ++r) {
+            let row = msaRowSeq(tips[r]);
+            let cy = Math.round(bounds[r]);
+            let rh = Math.max(1, Math.round(bounds[r + 1]) - cy);
+            // consecutive same-colour cells merge into one rect when the
+            // letters are off, which is what keeps huge trees drawable
+            let runStart = -1;
+            let runRgb = null;
+            let flush = function (endI) {
+                if (runStart < 0) {
+                    return;
+                }
+                let x0 = Math.round(originX + (runStart * cw));
+                let x1 = Math.round(originX + (endI * cw));
+                g.append('rect').attr('x', x0).attr('y', cy)
+                    .attr('width', Math.max(1, x1 - x0)).attr('height', rh)
+                    .attr('fill', 'rgb(' + runRgb.join(',') + ')');
+                runStart = -1;
+                runRgb = null;
+            };
+            // a RUN of gaps is one line, not one dash per column -- both for
+            // the drawing (they join seamlessly) and for the element count
+            let gapStart = -1;
+            let flushGap = function (endI) {
+                if (gapStart < 0) {
+                    return;
+                }
+                let mid = cy + (rh / 2);
+                g.append('line')
+                    .attr('x1', Math.round(originX + (gapStart * cw))).attr('y1', mid)
+                    .attr('x2', Math.round(originX + (endI * cw))).attr('y2', mid)
+                    .attr('stroke', ink).attr('stroke-opacity', 0.35).attr('stroke-width', 1);
+                gapStart = -1;
+            };
+            for (let i = 0; i < visible; ++i) {
+                let c = offset + i;
+                let ch = c < row.length ? row.charAt(c) : null;
+                let rgb = (ch === null) ? null : forester.msaResidueRgb(ch, isNuc);
+                if (rgb === null) {
+                    flush(i);
+                    if (ch !== null) {
+                        if (gapStart < 0) {
+                            gapStart = i;
+                        }
+                    } else {
+                        flushGap(i); // the row ended: no line past its last column
+                    }
+                    continue;
+                }
+                flushGap(i);
+                if (drawLetters) {
+                    let x0 = Math.round(originX + (i * cw));
+                    let x1 = Math.round(originX + ((i + 1) * cw));
+                    g.append('rect').attr('x', x0).attr('y', cy)
+                        .attr('width', Math.max(1, x1 - x0)).attr('height', rh)
+                        .attr('fill', 'rgb(' + rgb.join(',') + ')');
+                    g.append('text').attr('x', x0 + ((x1 - x0) / 2)).attr('y', cy + (rh / 2))
+                        .attr('text-anchor', 'middle').attr('dy', '0.35em')
+                        .style('font-family', 'monospace').style('font-size', fontPx + 'px')
+                        .style('fill', forester.msaLetterInk(rgb))
+                        .text(ch.toUpperCase());
+                } else if (runRgb && runRgb[0] === rgb[0] && runRgb[1] === rgb[1] && runRgb[2] === rgb[2]) {
+                    // the run extends
+                } else {
+                    flush(i);
+                    runStart = i;
+                    runRgb = rgb;
+                }
+            }
+            flush(visible);
+            flushGap(visible);
+        }
+
+        let rowsTop = Math.round(bounds[0]);
+        let rowsBottom = Math.round(bounds[n]);
+        let trackW = Math.round(originX + (visible * cw)) - Math.round(originX);
+        // only a TRUE alignment edge gets a boundary line, so a scroll
+        // cutoff is distinguishable from the real start or end
+        if (offset <= 0) {
+            g.append('line').attr('x1', Math.round(originX)).attr('x2', Math.round(originX))
+                .attr('y1', rowsTop).attr('y2', rowsBottom)
+                .attr('stroke', ink).attr('stroke-opacity', 0.7).attr('stroke-width', 1);
+        }
+        if ((offset + visible) >= total) {
+            let xe = Math.round(originX + (visible * cw));
+            g.append('line').attr('x1', xe).attr('x2', xe)
+                .attr('y1', rowsTop).attr('y2', rowsBottom)
+                .attr('stroke', ink).attr('stroke-opacity', 0.7).attr('stroke-width', 1);
+        }
+
+        // conservation band (consensus identity) + consensus letters
+        // scored over the visible WINDOW only -- the whole alignment would
+        // cost rows x total per redraw; indices below are window-relative
+        let cons = forester.msaConservation(tips.map(function (t) {
+            return msaRowSeq(t).slice(offset, offset + visible);
+        }), visible, 'identity', isNuc);
+        let consTop = _clusterH + MSA_CONS_TOP_GAP;
+        g.append('rect').attr('x', Math.round(originX)).attr('y', consTop)
+            .attr('width', trackW).attr('height', MSA_CONS_BAR_H)
+            .attr('fill', ink).attr('fill-opacity', 0.08);
+        for (let i = 0; i < visible; ++i) {
+            let score = cons.scores[i] || 0;
+            if (score <= 0) {
+                continue;
+            }
+            let bh = Math.max(1, Math.round(score * MSA_CONS_BAR_H));
+            let x0 = Math.round(originX + (i * cw));
+            let x1 = Math.round(originX + ((i + 1) * cw));
+            g.append('rect').attr('x', x0).attr('y', (consTop + MSA_CONS_BAR_H) - bh)
+                .attr('width', Math.max(1, x1 - x0)).attr('height', bh)
+                .attr('fill', ink).attr('fill-opacity', 0.7);
+        }
+        if (trackW > 170) {
+            g.append('text').attr('x', Math.round(originX) + trackW - 3).attr('y', consTop + 9)
+                .attr('text-anchor', 'end')
+                .style('font-size', '8px').style('fill', ink).style('fill-opacity', 0.9)
+                .text('Consensus identity (n = ' + n + ')');
+        }
+        let consensusRow = cw >= 7;
+        if (consensusRow) {
+            for (let i = 0; i < visible; ++i) {
+                let cc = cons.consensus[i];
+                if (!cc) {
+                    continue;
+                }
+                g.append('text').attr('x', Math.round(originX + (i * cw)) + (cw / 2))
+                    .attr('y', consTop + MSA_CONS_BAR_H + 10)
+                    .attr('text-anchor', 'middle')
+                    .style('font-family', 'monospace').style('font-size', '8px')
+                    .style('fill', ink)
+                    .text(cc);
+            }
+        }
+
+        // the 1-based column ruler: absolute column numbers at nice steps,
+        // and always the first and last column when their edge is in view
+        let rulerY = consTop + MSA_CONS_BAR_H + (consensusRow ? 13 : 3);
+        g.append('line').attr('x1', Math.round(originX)).attr('x2', Math.round(originX) + trackW)
+            .attr('y1', rulerY).attr('y2', rulerY)
+            .attr('stroke', ink).attr('stroke-opacity', 0.8).attr('stroke-width', 1);
+        let lastRight = -Infinity;
+        let drawTick = function (c, force) {
+            let i = c - 1 - offset;
+            if (i < 0 || i >= visible) {
+                return;
+            }
+            let x = Math.round(originX + (i * cw)) + (cw / 2);
+            g.append('line').attr('x1', x).attr('x2', x).attr('y1', rulerY).attr('y2', rulerY + 4)
+                .attr('stroke', ink).attr('stroke-opacity', 0.8).attr('stroke-width', 1);
+            let label = String(c);
+            let half = label.length * 2.8;
+            if (force || (x - half) >= (lastRight + 4)) {
+                g.append('text').attr('x', x).attr('y', rulerY + 14).attr('text-anchor', 'middle')
+                    .style('font-size', '9px').style('fill', ink)
+                    .text(label);
+                lastRight = x + half;
+            }
+        };
+        drawTick(1, true);
+        let step = msaColumnStep(visible);
+        for (let c = Math.ceil((offset + 1) / step) * step; c <= (offset + visible); c += step) {
+            drawTick(c);
+        }
+        drawTick(total, true); // the true edges always carry their number
+
+        // hover + wheel surface over the rows
+        g.append('rect').attr('class', 'aptx-msa-hover')
+            .attr('x', Math.round(originX)).attr('y', rowsTop)
+            .attr('width', trackW).attr('height', Math.max(1, rowsBottom - rowsTop))
+            .attr('fill', 'transparent')
+            .on('mousemove', msaHoverMove)
+            .on('mouseout', msaHoverOut)
+            .on('wheel', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                let delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+                if (delta === 0) {
+                    return;
+                }
+                let next = Math.max(0, Math.min(maxOffset, _msaColOffset + (delta > 0 ? 3 : -3)));
+                if (next !== _msaColOffset) {
+                    _msaColOffset = next;
+                    drawMsaTrack();
+                }
+            });
+        _msaGeom = {
+            originX: originX, cw: cw, offset: offset, visible: visible, total: total,
+            bounds: bounds, tips: tips, isNuc: isNuc
+        };
+        updateMsaScrollbar(offset, visible, total);
+    }
+
+    // The dedicated column scroller: a fixed HTML range input at the window
+    // bottom, shown only while the alignment is wider than its window. Lives
+    // outside the svg, so exports never include it.
+    function updateMsaScrollbar(offset, visible, total) {
+        let scrollable = msaShown() && total > visible;
+        if (!_msaScroller && !scrollable) {
+            return; // never park a page-level slider under a tree that has no use for it
+        }
+        if (!_msaScroller) {
+            let el = document.createElement('input');
+            el.type = 'range';
+            el.id = MSA_SCROLL_ID;
+            el.className = 'aptx-msa-scroll';
+            el.min = '0';
+            el.step = '1';
+            el.title = 'scroll the alignment columns (the mouse wheel over the alignment works too)';
+            el.addEventListener('input', function () {
+                let v = parseInt(el.value, 10);
+                if (!isNaN(v) && v !== _msaColOffset) {
+                    _msaColOffset = v;
+                    drawMsaTrack();
+                }
+            });
+            document.body.appendChild(el);
+            _msaScroller = el;
+        }
+        _msaScroller.style.display = scrollable ? 'block' : 'none';
+        if (scrollable) {
+            _msaScroller.max = String(total - visible);
+            _msaScroller.value = String(offset);
+        }
+    }
+
+    // The hover readout, as on the desktop: the tip, the 1-based alignment
+    // column (a property of the alignment), the residue's position within
+    // its own ungapped sequence (the coordinate that maps back onto the real
+    // molecule), its full name, class and Kyte-Doolittle hydropathy.
+    function msaHoverMove(event) {
+        if (!_msaGeom) {
+            return;
+        }
+        let p = d3.pointer(event, _svgGroup.node());
+        let i = Math.floor((p[0] - _msaGeom.originX) / _msaGeom.cw);
+        if (i < 0 || i >= _msaGeom.visible) {
+            msaHoverOut();
+            return;
+        }
+        let c = _msaGeom.offset + i;
+        let r = -1;
+        for (let k = 0; k < _msaGeom.tips.length; ++k) {
+            if (p[1] >= _msaGeom.bounds[k] && p[1] < _msaGeom.bounds[k + 1]) {
+                r = k;
+                break;
+            }
+        }
+        if (r < 0) {
+            msaHoverOut();
+            return;
+        }
+        let tip = _msaGeom.tips[r];
+        let row = msaRowSeq(tip);
+        let ch = c < row.length ? row.charAt(c) : '-';
+        let txt = 'Tip: ' + (displayNodeName(tip) || '?') + '<br>'
+            + 'Column: ' + (c + 1) + ' of ' + _msaGeom.total + '<br>';
+        if (forester.isMsaGap(ch)) {
+            txt += 'Residue: gap';
+        } else {
+            let info = forester.msaResidueInfo(ch, _msaGeom.isNuc);
+            let pos = forester.msaUngappedPosition(row, c);
+            txt += 'Residue: ' + ch.toUpperCase() + ' -- ' + info.name + '<br>';
+            if (pos !== null) {
+                txt += 'Position in Sequence: ' + pos + '<br>';
+            }
+            if (info.clazz) {
+                txt += 'Class: ' + info.clazz + '<br>';
+            }
+            if (info.hydropathy !== null) {
+                txt += 'Hydropathy (Kyte-Doolittle): ' + info.hydropathy;
+            }
+        }
+        let tip_el = _node_mouseover_div.node();
+        tip_el.classList.remove('aptx-light', 'aptx-dark');
+        if (_panelTheme) {
+            tip_el.classList.add('aptx-' + _panelTheme);
+        }
+        // the track hugs the right edge, so the readout flips to the left
+        // of the pointer when it would otherwise run off the window
+        let left = (event.pageX + 290) > window.innerWidth ? (event.pageX - 280) : (event.pageX + 14);
+        _node_mouseover_div
+            .html(markUpDataLabels(escapeHtmlKeepBreaks(txt)))
+            .style('left', left + 'px')
+            .style('top', (event.pageY + 14) + 'px');
+        _node_mouseover_div.transition().duration(100).style('opacity', 0.95);
+    }
+
+    function msaHoverOut() {
+        _node_mouseover_div.transition().duration(300).style('opacity', 1e-6);
+    }
+
+    function msaCbClicked() {
+        _state.showMsa = getCheckboxValue(MSA_CB);
+        update(null, 0);
+    }
+
+    // ===================== Comparative genome overlay =====================
+    // The "Comparative Synteny & Homology" figure as tree overlays, drawn on
+    // the rectangular layout only, in three layers behind/over the tree:
+    // * genus bands -- one pastel row band per tip whose track names a genus,
+    //   behind the tree, with the genus written at the band's left edge;
+    // * genome tracks -- one row of gene boxes per matched tip, right of the
+    //   labels on a shared 0..max bp scale, with a coordinate ruler beneath;
+    // * homology links -- translucent ribbons joining homologous genes across
+    //   tips, filled by protein identity through a fixed ramp, with a
+    //   colorbar legend at the top-right of the track area.
+    // Data arrives through launch({genomeOverlay: ...}) or the viewer
+    // handle's setGenomeOverlay(): {tracks: [{name, acc?, genus?, length?,
+    // genes: [{id?, start, end, strand?, product?, cid?}]}],
+    // links: [{q, t, ident?}]}, where q/t cite gene ids. Tracks are matched
+    // to tips by name -- exact, or either side containing the other, so
+    // "Olivavirus x (KX857665.1)" matches a track named "KX857665.1".
+
+    function genomeShown() {
+        return _state.showGenomeTracks === true && !radialDisplay()
+            && _genomeOverlay !== null;
+    }
+
+    function genomeHomologyColorScale() {
+        return d3.scaleLinear()
+            .domain(HOMOLOGY_IDENTITY_STOPS)
+            .range(HOMOLOGY_IDENTITY_COLORS)
+            .clamp(true);
+    }
+
+    function normalizeGenomeOverlay(raw) {
+        if (raw === undefined || raw === null) {
+            return null;
+        }
+        if (typeof raw !== 'object' || Array.isArray(raw)) {
+            throw new Error(ERROR + '"genomeOverlay" must be an object: '
+                + '{tracks: [...], links: [...]}');
+        }
+        let tracksIn = Array.isArray(raw.tracks) ? raw.tracks : [];
+        let linksIn = Array.isArray(raw.links) ? raw.links : [];
+        let tracks = [];
+        let geneById = new Map();    // plain gene id -> {gene, track}
+        let geneByKey = new Map();   // composite "trackIdx:geneIdx" fallback
+        for (let ti = 0; ti < tracksIn.length; ++ti) {
+            let t = tracksIn[ti];
+            if (!t || typeof t !== 'object') {
+                continue;
+            }
+            let name = (t.name !== undefined && t.name !== null)
+                ? String(t.name).trim() : '';
+            if (!name) {
+                continue;
+            }
+            let genes = [];
+            let genesIn = Array.isArray(t.genes) ? t.genes : [];
+            for (let gi = 0; gi < genesIn.length; ++gi) {
+                let src = genesIn[gi];
+                if (!src || typeof src !== 'object') {
+                    continue;
+                }
+                let start = +src.start;
+                let end = +src.end;
+                if (!isFinite(start) || !isFinite(end)) {
+                    continue;
+                }
+                if (end < start) {
+                    let tmp = start;
+                    start = end;
+                    end = tmp;
+                }
+                let gene = {
+                    key: ti + ':' + ((src.id !== undefined && src.id !== null)
+                        ? String(src.id) : String(gi)),
+                    start: start,
+                    end: end,
+                    strand: (src.strand === '-' || src.strand === -1) ? '-' : '+',
+                    product: (src.product !== undefined && src.product !== null)
+                        ? String(src.product) : '',
+                    cid: (src.cid !== undefined && src.cid !== null)
+                        ? String(src.cid) : null
+                };
+                genes.push(gene);
+                let entry = {gene: gene, track: null};
+                if (src.id !== undefined && src.id !== null && !geneById.has(String(src.id))) {
+                    geneById.set(String(src.id), entry);   // links cite plain ids
+                }
+                geneByKey.set(gene.key, entry);
+            }
+            genes.sort(function (p, q) {
+                return p.start - q.start;
+            });
+            let maxLen = (isFinite(+t.length) && +t.length > 0) ? +t.length : 0;
+            for (let gi = 0; gi < genes.length; ++gi) {
+                maxLen = Math.max(maxLen, genes[gi].end);
+            }
+            if (maxLen <= 0) {
+                continue;
+            }
+            let track = {
+                name: name,
+                acc: (t.acc !== undefined && t.acc !== null) ? String(t.acc) : '',
+                genus: (t.genus !== undefined && t.genus !== null && String(t.genus).trim() !== '')
+                    ? String(t.genus).trim() : null,
+                species: (t.species !== undefined && t.species !== null && String(t.species).trim() !== '')
+                    ? String(t.species).trim() : '',
+                maxLen: maxLen,
+                genes: genes
+            };
+            tracks.push(track);
+            for (let gi = 0; gi < genes.length; ++gi) {
+                geneByKey.get(genes[gi].key).track = track;
+            }
+        }
+        if (tracks.length < 1) {
+            return null;
+        }
+        let maxTrackLen = 0;
+        tracks.forEach(function (t) {
+            maxTrackLen = Math.max(maxTrackLen, t.maxLen);
+        });
+        let links = [];
+        for (let li = 0; li < linksIn.length; ++li) {
+            let l = linksIn[li];
+            if (!l || typeof l !== 'object') {
+                continue;
+            }
+            let q = geneById.get(String(l.q)) || geneByKey.get(String(l.q));
+            let t = geneById.get(String(l.t)) || geneByKey.get(String(l.t));
+            if (!q || !t || !q.track || !t.track || q.track === t.track) {
+                continue;
+            }
+            let ident = isFinite(+l.ident) ? +l.ident : null;
+            if (ident !== null && ident <= 1) {
+                ident = ident * 100;   // mmseqs fident is a 0-1 fraction
+            }
+            links.push({a: q, b: t, ident: ident});
+        }
+        // genus -> pastel band fill + full-strength text ink
+        let genusColors = null;
+        let genera = [];
+        tracks.forEach(function (t) {
+            if (t.genus && genera.indexOf(t.genus) < 0) {
+                genera.push(t.genus);
+            }
+        });
+        if (genera.length > 0) {
+            genera.sort();
+            genusColors = {};
+            for (let i = 0; i < genera.length; ++i) {
+                let base = d3.rgb(extendedPaletteColor(i));
+                genusColors[genera[i]] = {
+                    band: d3.interpolateRgb(base, '#ffffff')(0.78),
+                    ink: base.darker(1.6).toString()
+                };
+            }
+        }
+        // gene family -> color, largest families first; families the data
+        // does not classify (no cid anywhere) leave every gene the default blue
+        let famColor = null;
+        let famCount = new Map();
+        tracks.forEach(function (t) {
+            t.genes.forEach(function (g) {
+                if (g.cid) {
+                    famCount.set(g.cid, (famCount.get(g.cid) || 0) + 1);
+                }
+            });
+        });
+        if (famCount.size > 0) {
+            let fams = Array.from(famCount.keys()).sort(function (p, q) {
+                return famCount.get(q) - famCount.get(p);
+            });
+            famColor = {};
+            for (let i = 0; i < fams.length; ++i) {
+                famColor[fams[i]] = extendedPaletteColor(i % VIS_COLOR_PALETTE.length);
+            }
+        }
+        let hasIdent = false;
+        for (let i = 0; i < links.length; ++i) {
+            if (links[i].ident !== null) {
+                hasIdent = true;
+                break;
+            }
+        }
+        return {
+            tracks: tracks,
+            links: links,
+            maxTrackLen: maxTrackLen,
+            genusColors: genusColors,
+            famColor: famColor,
+            hasIdent: hasIdent
+        };
+    }
+
+    // tip -> track, by exact name, then by either side containing the other
+    // (case-insensitive), then by the track's accession appearing in the tip
+    // name -- "Virus x (KX857665.1)" finds a track named KX857665.1. Each
+    // track is consumed once; unmatched tips simply get no overlay.
+    function matchGenomeTracks(tips) {
+        let match = new Map();
+        let used = new Set();
+        let lower = function (s) {
+            return s ? s.toLowerCase() : '';
+        };
+        let test = function (rule) {
+            for (let i = 0; i < tips.length; ++i) {
+                let tip = tips[i];
+                if (match.get(tip)) {
+                    continue;
+                }
+                let n = lower(String(tip.name || '').trim());
+                if (!n) {
+                    continue;
+                }
+                for (let j = 0; j < _genomeOverlay.tracks.length; ++j) {
+                    let t = _genomeOverlay.tracks[j];
+                    if (used.has(t)) {
+                        continue;
+                    }
+                    if (rule(n, t)) {
+                        match.set(tip, t);
+                        used.add(t);
+                        break;
+                    }
+                }
+            }
+        };
+        test(function (n, t) {
+            return n === lower(t.name) || (t.acc && n === lower(t.acc));
+        });
+        test(function (n, t) {
+            return t.acc && n.indexOf(lower(t.acc)) >= 0;
+        });
+        test(function (n, t) {
+            let tn = lower(t.name);
+            return tn.length >= 4 && (n.indexOf(tn) >= 0 || tn.indexOf(n) >= 0);
+        });
+        return match;
+    }
+
+    // Shared row geometry with the MSA track: the band for row r runs from
+    // bounds[r] to bounds[r + 1], boundaries at the midpoints between tips.
+    function genomeRowBounds(tips) {
+        let n = tips.length;
+        let pad = n > 1 ? ((tips[n - 1].x - tips[0].x) / (n - 1)) / 2
+            : Math.max(4, _state.externalNodeFontSize / 2);
+        let bounds = new Array(n + 1);
+        bounds[0] = Math.max(0, tips[0].x - pad);
+        for (let r = 1; r < n; ++r) {
+            bounds[r] = (tips[r - 1].x + tips[r].x) / 2;
+        }
+        bounds[n] = Math.min(_clusterH, tips[n - 1].x + pad);
+        return bounds;
+    }
+
+    function genomeGeneFill(gene) {
+        if (_genomeOverlay.famColor) {
+            return (gene.cid && _genomeOverlay.famColor[gene.cid])
+                || '#c8c8c8';   // classified data: unclustered genes go gray
+        }
+        return '#3f83bf';       // no family data: one steel blue, like the figure
+    }
+
+    function genomeHoverShow(event, html) {
+        let tip = _node_mouseover_div.node();
+        tip.classList.remove('aptx-light', 'aptx-dark');
+        if (_panelTheme) {
+            tip.classList.add('aptx-' + _panelTheme);
+        }
+        _node_mouseover_div
+            .html(html)
+            .style('left', (event.pageX + 14) + 'px')
+            .style('top', (event.pageY + 14) + 'px')
+            .transition().duration(100).style('opacity', 0.95);
+    }
+
+    function genomeHoverHide() {
+        _node_mouseover_div.transition().duration(300).style('opacity', 1e-6);
+    }
+
+    function drawGenomeOverlay() {
+        if (!_svgGroup) {
+            return;
+        }
+        if (_baseSvg) {
+            _baseSvg.selectAll('g.aptx-genus-bands, g.aptx-genome-legend').remove();
+        }
+        _svgGroup.selectAll('g.aptx-genome-links, g.aptx-genome').remove();
+        _genomeGeom = null;
+        if (!genomeShown() || !_root) {
+            return;
+        }
+        let tips = forester.getAllExternalNodes(_root).filter(function (d) {
+            return d.x !== undefined;
+        }).sort(function (p, q) {
+            return p.x - q.x;
+        });
+        if (tips.length < 1 || _genomeReserve <= GENOME_TRACK_GAP) {
+            return;
+        }
+        let match = matchGenomeTracks(tips);
+        let trackRow = new Map();    // track -> {row, tip}
+        for (let i = 0; i < tips.length; ++i) {
+            let t = match.get(tips[i]);
+            if (t && !trackRow.has(t)) {
+                trackRow.set(t, {row: i, tip: tips[i]});
+            }
+        }
+        if (trackRow.size < 1) {
+            return;
+        }
+        let bounds = genomeRowBounds(tips);
+        let trackPx = _genomeReserve - GENOME_TRACK_GAP;
+        // the fitted view translates the layout right by rootOffset, so the
+        // track anchors at (displayWidth - rootOffset - trackPx): its right
+        // edge lands on the canvas edge exactly like the MSA band's
+        let originX = _displayWidth - _settings.rootOffset - trackPx;
+        let maxLen = _genomeOverlay.maxTrackLen;
+        let pxPerBp = trackPx / maxLen;
+        let gx = function (bp) {
+            return originX + bp * pxPerBp;
+        };
+        _genomeGeom = {originX: originX, trackPx: trackPx, maxLen: maxLen};
+
+        // ---- genus bands: an svg-level group under the whole tree group,
+        // so branches, nodes and labels always paint over it, whatever the
+        // d3 joins reshuffle; it mirrors _svgGroup's zoom transform ----
+        let bands = _baseSvg.insert('g', 'g').attr('class', 'aptx-genus-bands')
+            .attr('transform', _svgGroup.attr('transform'));
+        if (_state.showGenusBands !== false && _genomeOverlay.genusColors) {
+            // Genus labels live in their own sub-group so the label column can
+            // be dragged horizontally (the row bands themselves must stay
+            // aligned with the tips and are not moved).
+            let fs0 = _state.externalNodeFontSize;
+            let maxChars = 0;
+            trackRow.forEach(function (info, track) {
+                if (track.genus && _genomeOverlay.genusColors[track.genus]) {
+                    maxChars = Math.max(maxChars, String(track.genus).length);
+                }
+            });
+            let labelW = Math.min(340, Math.max(70, Math.round(maxChars * fs0 * 0.62) + 24));
+            let bandRows = bands.append('g').attr('class', 'aptx-genus-band-rows');
+            let labelsG = bands.append('g').attr('class', 'aptx-genus-labels')
+                .attr('transform', 'translate(' + _genusLabelOffsetX + ',0)');
+            trackRow.forEach(function (info, track) {
+                if (!track.genus || !_genomeOverlay.genusColors[track.genus]) {
+                    return;
+                }
+                let colors = _genomeOverlay.genusColors[track.genus];
+                let y = Math.round(bounds[info.row]) + 1;
+                let h = Math.max(2, Math.round(bounds[info.row + 1] - y) - 1);
+                bandRows.append('rect')
+                    .attr('x', -_settings.rootOffset)
+                    .attr('y', y)
+                    .attr('width', originX + _settings.rootOffset)
+                    .attr('height', h)
+                    .attr('rx', Math.min(6, h / 2))
+                    .attr('fill', colors.band);
+                let fs = _state.externalNodeFontSize;
+                labelsG.append('text')
+                    .attr('x', -_settings.rootOffset + 8)
+                    .attr('y', y + (h / 2))
+                    .attr('dy', '0.35em')
+                    .style('font-size', fs + 'px')
+                    .style('font-family', FONT_DEFAULTS.join(', '))
+                    .style('fill', colors.ink)
+                    .text(track.genus);
+                labelsG.append('rect')
+                    .attr('class', 'aptx-genus-label-hit')
+                    .attr('x', -_settings.rootOffset)
+                    .attr('y', y)
+                    .attr('width', labelW)
+                    .attr('height', Math.max(4, h))
+                    .attr('fill', '#ffffff').attr('fill-opacity', 0)
+                    .style('pointer-events', 'all')
+                    .style('cursor', 'ew-resize');
+            });
+            labelsG.append('title').text('Drag horizontally to move the genus labels (double-click resets)');
+            labelsG.datum(null)
+                .call(d3.drag()
+                    .on('start', function (event) {
+                        if (event.sourceEvent) {
+                            event.sourceEvent.stopPropagation();
+                        }
+                        d3.select(this).raise();
+                    })
+                    .on('drag', function (event) {
+                        _genusLabelOffsetX = Math.max(-120, Math.min(Math.max(120, _displayWidth - 80),
+                            _genusLabelOffsetX + event.dx));
+                        d3.select(this).attr('transform', 'translate(' + _genusLabelOffsetX + ',0)');
+                    }))
+                .on('dblclick', function (event) {
+                    event.stopPropagation();
+                    _genusLabelOffsetX = 0;
+                    d3.select(this).attr('transform', 'translate(0,0)');
+                });
+        }
+
+        // ---- homology links: translucent ribbons under the gene boxes ----
+        let drawnLinks = 0;
+        if (_state.showHomologyLinks !== false && _genomeOverlay.links.length > 0) {
+            let gLinks = _svgGroup.append('g').attr('class', 'aptx-genome-links');
+            let scale = _genomeOverlay.hasIdent ? genomeHomologyColorScale() : null;
+            let halfH = function (info) {
+                let h = Math.min(GENE_BOX_MAX_H,
+                    Math.max(3, (bounds[info.row + 1] - bounds[info.row]) * 0.3));
+                return h / 2;
+            };
+            _genomeOverlay.links.forEach(function (l) {
+                let ra = trackRow.get(l.a.track);
+                let rb = trackRow.get(l.b.track);
+                if (!ra || !rb) {
+                    return;
+                }
+                let ya = (bounds[ra.row] + bounds[ra.row + 1]) / 2;
+                let yb = (bounds[rb.row] + bounds[rb.row + 1]) / 2;
+                let ax0 = gx(l.a.gene.start), ax1 = gx(l.a.gene.end);
+                let bx0 = gx(l.b.gene.start), bx1 = gx(l.b.gene.end);
+                let ha = halfH(ra), hb = halfH(rb);
+                let fill = (scale && l.ident !== null) ? scale(l.ident) : '#c9c9c9';
+                let label = l.a.gene.product || l.a.gene.key;
+                let labelB = l.b.gene.product || l.b.gene.key;
+                gLinks.append('polygon')
+                    .attr('points', ax0 + ',' + (ya - ha) + ' ' + ax1 + ',' + (ya + ha)
+                        + ' ' + bx1 + ',' + (yb + hb) + ' ' + bx0 + ',' + (yb - hb))
+                    .attr('fill', fill)
+                    .attr('fill-opacity', HOMOLOGY_LINK_OPACITY)
+                    .on('mouseover', function (event) {
+                        genomeHoverShow(event,
+                            escapeHtml(label) + ' ↔ ' + escapeHtml(labelB)
+                            + (l.ident !== null
+                                ? '<br>Protein identity: ' + l.ident.toFixed(1) + '%'
+                                : ''));
+                    })
+                    .on('mouseout', genomeHoverHide);
+                if (_state.showHomologyIdents && l.ident !== null) {
+                    // clinker-style % label at the ribbon's midpoint; the
+                    // white halo keeps it readable over the colored fill and
+                    // pointer-events:none leaves the ribbon hoverable
+                    gLinks.append('text')
+                        .attr('x', (ax0 + ax1 + bx0 + bx1) / 4)
+                        .attr('y', (ya + yb) / 2)
+                        .attr('dy', '0.35em')
+                        .attr('text-anchor', 'middle')
+                        .attr('stroke', '#ffffff')
+                        .attr('stroke-width', 2.5)
+                        .style('paint-order', 'stroke')
+                        .style('font-size', Math.min(10, Math.max(8, _state.externalNodeFontSize - 2)) + 'px')
+                        .style('font-family', FONT_DEFAULTS.join(', '))
+                        .style('fill', '#333333')
+                        .style('pointer-events', 'none')
+                        .text(l.ident.toFixed(1));
+                }
+                ++drawnLinks;
+            });
+        }
+
+        // ---- the genome tracks themselves ----
+        let g = _svgGroup.append('g').attr('class', 'aptx-genome');
+        trackRow.forEach(function (info, track) {
+            let y = Math.round(bounds[info.row]);
+            let h = Math.max(1, Math.round(bounds[info.row + 1] - y));
+            let yc = y + (h / 2);
+            let boxH = Math.min(GENE_BOX_MAX_H, Math.max(3, h * 0.62));
+            let hh = boxH / 2;
+            // the genome's baseline, as in the reference figure
+            g.append('line')
+                .attr('x1', Math.round(gx(0))).attr('y1', yc)
+                .attr('x2', Math.round(gx(track.maxLen))).attr('y2', yc)
+                .attr('stroke', _state.branchColorDefault)
+                .attr('stroke-opacity', 0.4)
+                .attr('stroke-width', 1);
+            track.genes.forEach(function (gene) {
+                let x0 = gx(gene.start);
+                let x1 = gx(gene.end);
+                let w = Math.max(1, x1 - x0);
+                let fill = genomeGeneFill(gene);
+                let el;
+                if (w >= 7) {
+                    // an arrow: the tip cut leans toward the gene's direction
+                    let ah = Math.min(w * 0.4, boxH * 0.8);
+                    let pts;
+                    if (gene.strand === '-') {
+                        pts = (x0 + ah) + ',' + (yc - hh) + ' ' + x1 + ',' + (yc - hh)
+                            + ' ' + x1 + ',' + (yc + hh) + ' ' + (x0 + ah) + ',' + (yc + hh)
+                            + ' ' + x0 + ',' + yc;
+                    } else {
+                        pts = x0 + ',' + (yc - hh) + ' ' + (x1 - ah) + ',' + (yc - hh)
+                            + ' ' + x1 + ',' + yc + ' ' + (x1 - ah) + ',' + (yc + hh)
+                            + ' ' + x0 + ',' + (yc + hh);
+                    }
+                    el = g.append('polygon').attr('points', pts);
+                } else {
+                    el = g.append('rect')
+                        .attr('x', Math.round(x0)).attr('y', yc - hh)
+                        .attr('width', w).attr('height', hh * 2);
+                }
+                el.attr('fill', fill)
+                    .attr('stroke', '#4d4d4d')
+                    .attr('stroke-width', 0.5)
+                    .on('mouseover', function (event) {
+                        genomeHoverShow(event,
+                            '<b>' + escapeHtml(gene.product || gene.key) + '</b><br>'
+                            + Math.round(gene.start) + ' - ' + Math.round(gene.end)
+                            + ' (' + Math.round(gene.end - gene.start) + ' bp, '
+                            + gene.strand + ')'
+                            + (track.genus ? '<br>Genus: ' + escapeHtml(track.genus) : '')
+                            + (track.species ? '<br>Species: ' + escapeHtml(track.species) : '')
+                            + (gene.cid && gene.cid !== 'singleton'
+                                ? '<br>Marker / family: ' + escapeHtml(gene.cid) : ''));
+                    })
+                    .on('mouseout', genomeHoverHide);
+                // [local patch] gene / protein name on the block; use short
+                // family names so even narrow arrows can be identified.
+                let product = gene.product ? String(gene.product) : '';
+                if (product && w >= 10 && boxH >= 6) {
+                    let p = product.toLowerCase();
+                    let short = product;
+                    if (p.indexOf('rdrp') >= 0 || p.indexOf('rna-dependent rna polymerase') >= 0) short = 'RdRp';
+                    else if (p.indexOf('hsp70') >= 0) short = 'Hsp';
+                    else if (p.indexOf('minor coat') >= 0) short = 'CPm';
+                    else if (p.indexOf('coat protein') >= 0) short = 'CP';
+                    else if (p.indexOf('helicase') >= 0) short = 'Hel';
+                    else if (p.indexOf('methyltransferase') >= 0) short = 'MTase';
+                    else if (p.indexOf('alkaline exonuclease') >= 0) short = 'Exo';
+                    else if (p.indexOf('movement protein') >= 0) short = 'MP';
+                    else if (p.indexOf('p6 ') === 0) short = 'p6';
+                    else if (p.indexOf('p8 ') === 0) short = 'p8';
+                    else short = product.split(/\s+/)[0].replace(/[(),;]/g, '');
+                    let fontSize = Math.max(4.5, Math.min(8, boxH * 0.62));
+                    let label = short;
+                    let textWidth = label.length * fontSize * 0.55;
+                    let rgb = d3.color(fill);
+                    let lum = rgb ? (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255 : 0;
+                    let text = g.append('text')
+                        .attr('class', 'aptx-gene-label')
+                        .attr('x', (x0 + x1) / 2)
+                        .attr('y', yc + fontSize * 0.35)
+                        .attr('text-anchor', 'middle')
+                        .attr('font-size', fontSize)
+                        .attr('fill', lum < 0.58 ? '#ffffff' : '#1a2e3f')
+                        .attr('pointer-events', 'none')
+                        .text(label);
+                    if (textWidth > w - 2) {
+                        text.attr('textLength', Math.max(6, w - 2)).attr('lengthAdjust', 'spacingAndGlyphs');
+                    }
+                }
+            });
+        });
+
+        // ---- the shared coordinate ruler, under the last row ----
+        let rowsBottom = Math.round(bounds[tips.length]);
+        let axisY = rowsBottom + 16;
+        // the largest 1/2/5 x 10^k step keeping ticks ~70px apart and the
+        // tick count within ~14 across the shared scale
+        let rawStep = Math.max(70 * maxLen / trackPx, maxLen / 14);
+        let stepMag = Math.pow(10, Math.floor(Math.log(rawStep) / Math.LN10));
+        let step = stepMag;
+        if (rawStep >= 5 * stepMag) {
+            step = 5 * stepMag;
+        } else if (rawStep >= 2 * stepMag) {
+            step = 2 * stepMag;
+        }
+        let axis = g.append('g').attr('class', 'aptx-genome-axis');
+        axis.append('line')
+            .attr('x1', Math.round(gx(0))).attr('y1', axisY)
+            .attr('x2', Math.round(gx(maxLen))).attr('y2', axisY)
+            .attr('stroke', _state.branchColorDefault)
+            .attr('stroke-width', 1);
+        let fmt = d3.format(',');
+        for (let bp = 0; bp <= maxLen; bp += step) {
+            let x = gx(bp);
+            axis.append('line')
+                .attr('x1', Math.round(x)).attr('y1', axisY)
+                .attr('x2', Math.round(x)).attr('y2', axisY + 4)
+                .attr('stroke', _state.branchColorDefault)
+                .attr('stroke-width', 1);
+            axis.append('text')
+                .attr('x', Math.round(x)).attr('y', axisY + 15)
+                .attr('text-anchor', 'middle')
+                .style('font-size', '10px')
+                .style('font-family', FONT_DEFAULTS.join(', '))
+                .style('fill', _state.branchColorDefault)
+                .text(fmt(bp));
+        }
+        axis.append('text')
+            .attr('x', Math.round(originX + (trackPx / 2))).attr('y', axisY + 30)
+            .attr('text-anchor', 'middle')
+            .style('font-size', '11px')
+            .style('font-weight', 'bold')
+            .style('font-family', FONT_DEFAULTS.join(', '))
+            .style('fill', _state.branchColorDefault)
+            .text('Genome Coordinates (bp)');
+
+        // ---- the identity colorbar, top-right of the track area ----
+        // It is drawn on _baseSvg (not inside the zoomed tree group), like the
+        // visualization legend cards, so it can be dragged anywhere in the
+        // visible viewport and does not scale/leave the screen with tree zoom.
+        if (_genomeOverlay.hasIdent && _state.showHomologyLinks !== false
+            && drawnLinks > 0 && _baseSvg) {
+            let barW = 140;
+            let barH = 10;
+            let padX = 6;
+            let padTop = 16;
+            let padBottom = 18;
+            let boxW = barW + padX * 2;
+            let boxH = padTop + barH + padBottom;
+            let t0 = d3.zoomTransform(_baseSvg.node());
+            let localHomeX = originX + trackPx - barW;
+            let localHomeY = Math.max(12, Math.round(bounds[0]) - 30);
+            let homeX = t0.x + localHomeX * t0.k;
+            let homeY = t0.y + localHomeY * t0.k;
+            let pos = _genomeLegendPos || {x: homeX, y: homeY};
+            // clamp to the visible SVG viewport in screen coordinates
+            let maxX = Math.max(0, _displayWidth - barW);
+            let maxY = Math.max(0, _displayHeight - barH - 14);
+            pos = {
+                x: Math.max(0, Math.min(maxX, pos.x)),
+                y: Math.max(0, Math.min(maxY, pos.y))
+            };
+            _genomeLegendPos = pos;
+            let gid = 'aptx-homology-ramp';
+            let legend = _baseSvg.append('g').attr('class', 'aptx-genome-legend')
+                .attr('transform', 'translate(' + pos.x + ',' + pos.y + ')');
+            let defs = legend.append('defs');
+            let grad = defs.append('linearGradient').attr('id', gid);
+            grad.append('stop').attr('offset', '0%').attr('stop-color', HOMOLOGY_IDENTITY_COLORS[0]);
+            grad.append('stop').attr('offset', '25%').attr('stop-color', HOMOLOGY_IDENTITY_COLORS[1]);
+            grad.append('stop').attr('offset', '50%').attr('stop-color', HOMOLOGY_IDENTITY_COLORS[2]);
+            grad.append('stop').attr('offset', '75%').attr('stop-color', HOMOLOGY_IDENTITY_COLORS[3]);
+            grad.append('stop').attr('offset', '100%').attr('stop-color', HOMOLOGY_IDENTITY_COLORS[4]);
+            legend.append('rect')
+                .attr('x', 0).attr('y', 0)
+                .attr('width', barW).attr('height', barH)
+                .attr('fill', 'url(#' + gid + ')')
+                .attr('stroke', _state.branchColorDefault)
+                .attr('stroke-width', 0.5);
+            let lfmt = function (v) {
+                return String(Math.round(v));
+            };
+            HOMOLOGY_IDENTITY_STOPS.forEach(function (v, i) {
+                legend.append('text')
+                    .attr('x', (barW * i / (HOMOLOGY_IDENTITY_STOPS.length - 1)))
+                    .attr('y', -3)
+                    .attr('text-anchor', i === 0 ? 'start'
+                        : (i === HOMOLOGY_IDENTITY_STOPS.length - 1 ? 'end' : 'middle'))
+                    .style('font-size', '9px')
+                    .style('font-family', FONT_DEFAULTS.join(', '))
+                    .style('fill', _state.branchColorDefault)
+                    .text(lfmt(v));
+            });
+            legend.append('text')
+                .attr('x', barW).attr('y', barH + 11)
+                .attr('text-anchor', 'end')
+                .style('font-size', '10px')
+                .style('font-family', FONT_DEFAULTS.join(', '))
+                .style('fill', _state.branchColorDefault)
+                .text('Protein Identity (%)');
+            // transparent hit area across the bar, value labels and title so
+            // the whole badge is grabbable, not only the gradient rect
+            legend.append('rect')
+                .attr('class', 'aptx-genome-legend-hit')
+                .attr('x', -padX).attr('y', -padTop)
+                .attr('width', boxW).attr('height', boxH)
+                .attr('fill', '#ffffff').attr('fill-opacity', 0)
+                .style('pointer-events', 'all');
+            legend.append('title').text('Drag to move the identity legend');
+            legend.style('cursor', 'move')
+                .datum(null)
+                .call(d3.drag()
+                    .on('start', function (event) {
+                        if (event.sourceEvent) {
+                            // otherwise the same pointerdown starts a pan of the tree
+                            event.sourceEvent.stopPropagation();
+                        }
+                        d3.select(this).raise();
+                    })
+                    .on('drag', function (event) {
+                        // legend is a direct child of _baseSvg, so dx/dy are
+                        // screen pixels; it can move across the whole viewport
+                        let nx = Math.max(0, Math.min(maxX, pos.x + event.dx));
+                        let ny = Math.max(0, Math.min(maxY, pos.y + event.dy));
+                        pos = {x: nx, y: ny};
+                        _genomeLegendPos = pos;
+                        d3.select(this).attr('transform',
+                            'translate(' + nx + ',' + ny + ')');
+                    }));
+        }
+    }
+
+    function genusBandsCbClicked() {
+        _state.showGenusBands = getCheckboxValue(GENUS_BANDS_CB);
+        update(null, 0);
+    }
+
+    function genomeTracksCbClicked() {
+        _state.showGenomeTracks = getCheckboxValue(GENOME_TRACKS_CB);
+        update(null, 0);
+    }
+
+    function homologyLinksCbClicked() {
+        _state.showHomologyLinks = getCheckboxValue(HOMOLOGY_LINKS_CB);
+        drawGenomeOverlay();   // the layout does not change with the links
+    }
+
+    function homologyIdentsCbClicked() {
+        _state.showHomologyIdents = getCheckboxValue(HOMOLOGY_IDENT_CB);
+        drawGenomeOverlay();
+    }
+
+    // Search B starts hidden to keep the panel compact; one click (or a
+    // configured initial value) reveals it, and it stays revealed.
+    function revealSearchB() {
+        let wrap = byId(SEARCH_B_WRAP);
+        if (wrap) {
+            wrap.style.display = '';
+        }
+        let tgl = byId(SEARCH_B_TOGGLE);
+        if (tgl) {
+            tgl.style.display = 'none';
+        }
+        let f = byId(SEARCH_FIELD_1);
+        if (f) {
+            f.focus();
+        }
+    }
+
+    // ===================== Time axis =====================
+    // The desktop's time overlays, drawn beneath a rectangular PHYLOGRAM of
+    // a dated tree: the two-band ICS geologic axis with a "Ma before
+    // present" ruler (or a calendar-year ruler), HPD age bars on dated
+    // internal nodes and sepia fossil-range (FAD/LAD) bars on dated tips.
+    // The tree layout itself never changes -- time is an overlay anchored to
+    // the tree's own branch scale, so the bands line up with the branches
+    // even on a fossil-only tree whose youngest tip is far from the present.
+
+    function timeAxisShown() {
+        return _state.showTimeAxis === true && !radialDisplay()
+            && _state.phylogram === true
+            && _timeInfo !== null && _timeInfo.type !== null
+            && _basicTreeProperties.branchLengths === true;
+    }
+
+    function timeAxisBottomReserve() {
+        if (!timeAxisShown()) {
+            return 0;
+        }
+        return _timeInfo.type === 'geologic' ? TIME_GEO_RESERVE : TIME_CAL_RESERVE;
+    }
+
+    // The MSA footer sits under the alignment band (right) and the time axis
+    // under the tree (left) -- horizontally disjoint, so the two reserves
+    // share the same strip rather than stacking.
+    function bottomOverlayReserve() {
+        return Math.max(msaShown() ? MSA_BOTTOM_RESERVE : 0,
+            genomeShown() ? GENOME_BOTTOM_RESERVE : 0,
+            timeAxisBottomReserve());
+    }
+
+    function hexToRgbTriple(hex) {
+        let h = hex.charAt(0) === '#' ? hex.substring(1) : hex;
+        return [parseInt(h.substring(0, 2), 16), parseInt(h.substring(2, 4), 16),
+            parseInt(h.substring(4, 6), 16)];
+    }
+
+    function drawTimeOverlays() {
+        if (!_svgGroup) {
+            return;
+        }
+        _svgGroup.selectAll('g.aptx-time').remove();
+        _svgGroup.selectAll('g.aptx-timegrid').remove();
+        if (!timeAxisShown() || !_root || !_yScale) {
+            return;
+        }
+        // recomputed per draw, so a subtree view calibrates to ITS oldest node
+        let info = forester.timeAxisInfo(_root);
+        if (!info.type) {
+            return;
+        }
+        let corr = Math.abs(_yScale(1) - _yScale(0));
+        if (!isFinite(corr) || corr <= 0) {
+            return;
+        }
+        // Anchor the age->x mapping at the DEEPEST DATED TIP rather than the
+        // root: the root and its direct children carry a synthetic half-
+        // average branch length (see bl()), which would shift every band.
+        let anchor = null;
+        let maxTipX = 0;
+        forester.preOrderTraversal(_root, function (n) {
+            if (n.children) {
+                return;
+            }
+            if (n.y > maxTipX) {
+                maxTipX = n.y;
+            }
+            if (n.date && typeof n.date.value === 'number') {
+                if (!anchor || n.distToRoot > anchor.distToRoot) {
+                    anchor = n;
+                }
+            }
+        });
+        // mouse-transparent: the HPD bar rect sits right on top of an internal
+        // node's circle and would otherwise swallow its hover and click
+        let g = _svgGroup.append('g').attr('class', 'aptx-time')
+            .style('pointer-events', 'none');
+        let ink = _state.branchColorDefault;
+        let axisTop = _clusterH + 6;
+
+        // "Time axis grid lines", as on the desktop: faint vertical lines
+        // BEHIND the tree (inserted first in the group) at the fine geologic
+        // boundaries / calendar year ticks; each axis branch below fills it
+        let grid = null;
+        if (_state.timeAxisGrid) {
+            grid = _svgGroup.insert('g', 'g').attr('class', 'aptx-timegrid')
+                .style('pointer-events', 'none');
+        }
+        function gridLineAt(x) {
+            grid.append('line').attr('x1', x).attr('x2', x)
+                .attr('y1', 0).attr('y2', axisTop)
+                .attr('stroke', ink).attr('stroke-opacity', 0.18)
+                .attr('stroke-width', 1);
+        }
+
+        let sc = info.type === 'calendar' ? -corr : corr;
+
+        // ---- HPD age bars (internal) + fossil range bars (tips) ----
+        forester.preOrderTraversal(_root, function (d) {
+            if (!d.date || typeof d.date.minimum !== 'number' || typeof d.date.maximum !== 'number'
+                || d.y === undefined) {
+                return;
+            }
+            let min = d.date.minimum;
+            let max = d.date.maximum;
+            let value = typeof d.date.value === 'number' ? d.date.value : (min + max) / 2;
+            // the calendar convention flips the sign for EVERY bar (a year
+            // increases toward the tips, an age decreases toward them), so the
+            // earlier bound always lands left; on a geologic tree sc === corr
+            // and the tip bars keep their FAD/LAD age semantics unchanged
+            let s = sc;
+            let xa = d.y - ((max - value) * s);
+            let xb = d.y + ((value - min) * s);
+            let left = Math.min(xa, xb);
+            let w = Math.max(1, Math.abs(xb - xa));
+            let y = d.x;
+            if (d.children) {
+                g.append('rect').attr('x', left).attr('y', y - 3.5)
+                    .attr('width', w).attr('height', 7)
+                    .attr('fill', HPD_BAR_COLOR);
+            } else {
+                g.append('rect').attr('x', left).attr('y', y - 2.5)
+                    .attr('width', w).attr('height', 5)
+                    .attr('fill', FOSSIL_BAR_COLOR);
+                // FAD/LAD end caps, so the range reads as a bracketed interval
+                [left, left + w].forEach(function (cx) {
+                    g.append('line').attr('x1', cx).attr('x2', cx)
+                        .attr('y1', y - 4).attr('y2', y + 4)
+                        .attr('stroke', FOSSIL_BAR_COLOR).attr('stroke-width', 1);
+                });
+            }
+        });
+
+        if (info.type === 'geologic') {
+            let rootAge = info.rootAge;
+            if (!(rootAge > 0)) {
+                return;
+            }
+            let anchorAge = anchor ? anchor.date.value : rootAge;
+            let anchorX = anchor ? anchor.y : _root.y;
+            let xOfAge = function (age) {
+                return anchorX + ((anchorAge - age) * corr);
+            };
+            let youngBound = Math.max(0, anchorAge - ((maxTipX - anchorX) / corr));
+            let ranks = forester.geoBandRanks(rootAge);
+            if (grid) {
+                // the FINE rank's old-side boundaries, root and tip edges
+                // excluded (they would just retrace the tree's outline)
+                forester.geoOverlapping(ranks[1], youngBound, rootAge).forEach(function (iv) {
+                    let b = Math.min(rootAge, iv.old);
+                    if (b > youngBound && b < rootAge) {
+                        gridLineAt(xOfAge(b));
+                    }
+                });
+            }
+            for (let b = 0; b < 2; ++b) {
+                let rowY = axisTop + (b * TIME_BAND_ROW_H);
+                let ivs = forester.geoOverlapping(ranks[b], youngBound, rootAge);
+                for (let i = 0; i < ivs.length; ++i) {
+                    let iv = ivs[i];
+                    let x0 = xOfAge(Math.min(iv.old, rootAge));
+                    let x1 = xOfAge(Math.max(iv.young, youngBound));
+                    let left = Math.min(x0, x1);
+                    let w = Math.abs(x1 - x0);
+                    if (w <= 0) {
+                        continue;
+                    }
+                    g.append('rect').attr('x', left).attr('y', rowY)
+                        .attr('width', w).attr('height', TIME_BAND_ROW_H)
+                        .attr('fill', iv.color)
+                        .attr('stroke', ink).attr('stroke-opacity', 0.5).attr('stroke-width', 0.5);
+                    if ((iv.name.length * 5.5) + 4 <= w) {
+                        g.append('text').attr('x', left + (w / 2)).attr('y', rowY + TIME_BAND_ROW_H - 3.5)
+                            .attr('text-anchor', 'middle')
+                            .style('font-size', '9px')
+                            .style('fill', forester.msaLetterInk(hexToRgbTriple(iv.color)))
+                            .text(iv.name);
+                    }
+                }
+            }
+            // the "Ma before present" ruler
+            let rulerY = axisTop + (2 * TIME_BAND_ROW_H) + 4;
+            g.append('line').attr('x1', xOfAge(rootAge)).attr('x2', xOfAge(youngBound))
+                .attr('y1', rulerY).attr('y2', rulerY)
+                .attr('stroke', ink).attr('stroke-width', 1);
+            let labels = [];
+            forester.maAxisTickValues(rootAge).forEach(function (v) {
+                if (v >= youngBound - 1e-9 && v <= rootAge + 1e-9) {
+                    labels.push({age: v, priority: 0});
+                }
+            });
+            if (youngBound > 0) {
+                // a fossil-only tree's youngest age is the headline value:
+                // it is drawn first, whatever it costs the round ticks
+                labels.push({age: Math.round(youngBound * 100) / 100, priority: 1});
+            }
+            labels.sort(function (p, q) {
+                return q.priority - p.priority || xOfAge(p.age) - xOfAge(q.age);
+            });
+            let placed = [];
+            labels.forEach(function (l) {
+                let x = xOfAge(l.age);
+                g.append('line').attr('x1', x).attr('x2', x)
+                    .attr('y1', rulerY).attr('y2', rulerY + 4)
+                    .attr('stroke', ink).attr('stroke-width', 1);
+                let text = String(l.age);
+                let half = text.length * 2.8;
+                let ok = true;
+                for (let i = 0; i < placed.length; ++i) {
+                    if (Math.abs(placed[i] - x) < (half * 2) + 6) {
+                        ok = false;
+                        break;
+                    }
+                }
+                if (ok || l.priority > 0) {
+                    g.append('text').attr('x', x).attr('y', rulerY + 14)
+                        .attr('text-anchor', 'middle')
+                        .style('font-size', '9px').style('fill', ink)
+                        .text(text);
+                    placed.push(x);
+                }
+            });
+            g.append('text').attr('x', xOfAge(youngBound) + 8).attr('y', rulerY + 14)
+                .attr('text-anchor', 'start')
+                .style('font-size', '9px').style('fill', ink)
+                .text('Ma');
+        } else {
+            // calendar: a year ruler under the tree, the present at the tips
+            let present = info.presentDate;
+            if (!(present > 0)) {
+                return;
+            }
+            let anchorYear = anchor ? anchor.date.value : present;
+            let anchorX = anchor ? anchor.y : maxTipX;
+            let xOfYear = function (yv) {
+                return anchorX - ((anchorYear - yv) * corr);
+            };
+            let rootYear = anchorYear - ((anchorX - _root.y) / corr);
+            if (grid) {
+                let gx0 = xOfYear(rootYear);
+                let gx1 = xOfYear(present);
+                forester.calendarTickYears(rootYear, present).forEach(function (yv) {
+                    let x = xOfYear(yv);
+                    if (x > gx0 + 0.5 && x < gx1 - 0.5) {
+                        gridLineAt(x);
+                    }
+                });
+            }
+            let rulerY = axisTop + 4;
+            g.append('line').attr('x1', xOfYear(rootYear)).attr('x2', xOfYear(present))
+                .attr('y1', rulerY).attr('y2', rulerY)
+                .attr('stroke', ink).attr('stroke-width', 1);
+            let lastRight = -Infinity;
+            forester.calendarTickYears(rootYear, present).forEach(function (yv) {
+                let x = xOfYear(yv);
+                g.append('line').attr('x1', x).attr('x2', x)
+                    .attr('y1', rulerY).attr('y2', rulerY + 4)
+                    .attr('stroke', ink).attr('stroke-width', 1);
+                let text = String(Math.round(yv));
+                let half = text.length * 2.8;
+                if ((x - half) >= lastRight + 4) {
+                    g.append('text').attr('x', x).attr('y', rulerY + 14)
+                        .attr('text-anchor', 'middle')
+                        .style('font-size', '9px').style('fill', ink)
+                        .text(text);
+                    lastRight = x + half;
+                }
+            });
+        }
+    }
+
+    function timeAxisCbClicked() {
+        _state.showTimeAxis = getCheckboxValue(TIME_AXIS_CB);
+        update(null, 0);
+    }
+
+    function timeGridCbClicked() {
+        _state.timeAxisGrid = getCheckboxValue(TIME_GRID_CB);
+        update(null, 0);
+    }
+
+    // Fit the circular tree into the viewport, centred. The root is at the
+    // group origin (0,0), so we place that at the viewport centre and scale so
+    // the outer label ring fits. Computed from the known radial extent rather
+    // than getBBox(), which would read stale positions during the transition.
+    function fitCircular() {
+        fitRadialExtent(_radial && _radial.maxRad);
+    }
+
+    function fitUnrooted() {
+        fitRadialExtent(_unroot && _unroot.maxRad);
+    }
+
+    function fitRadialExtent(maxRad) {
+        if (!maxRad) {
+            return;
+        }
+        let labelSpace = (_maxLabelLength * _state.externalNodeFontSize * LABEL_SIZE_CALC_FACTOR) + LABEL_SIZE_CALC_ADDITION;
+        let outer = maxRad + labelSpace;
+        let W = +_baseSvg.attr('width'), H = +_baseSvg.attr('height');
+        let scale = 0.9 * (Math.min(W, H) / (2 * outer));
+        if (!isFinite(scale) || scale <= 0) {
+            scale = 1;
+        }
+        _baseSvg.call(_zoomListener.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(scale));
+    }
+
+    function zoomToExpandY() {
+        if (_root) {
+            calcMaxExtLabel();
+            intitializeDisplaySize();
+            setZoomScale(1);
+            update(_root, 0);
+            _zoomed_x_or_y = true;
+            const uncollsed_nodes = forester.calcSumOfExternalDescendants(_root);
+            _displayHeight = _state.externalNodeFontSize * (uncollsed_nodes * 1.3);
+            const min = 40;
+            if (_displayHeight < min) {
+                _displayHeight = min;
+            }
+            update(null, 0);
+        }
+    }
+
+    function returnToSupertreeButtonPressed() {
+        if (_in_subtree) {
+            _root = _root_const;
+            _in_subtree = false;
+            _basicTreeProperties = forester.collectBasicTreeProperties(_root);
+            refreshVisualizations();
+            search0();
+            search1();
+            zoomToFit();
+        }
+    }
+
+
+    function returnToSupertreeButtonByOnePressed() {
+        if (_in_subtree && _root.parent !== _root_const) {
+            const prev_root = _root.children[0];
+            _root = _root_const;
+            let found = null;
+            forester.preOrderTraversalAll(_root, function (n) {
+                if (n.children) {
+                    const l = n.children.length;
+                    for (let i = 0; i < l; ++i) {
+                        if (n.children[i] === prev_root) {
+                            found = n;
+                            return;
+                        }
+                    }
+                }
+            });
+            if (found) {
+                if (!found.parent || found.parent === _root_const || found === _root_const) {
+                    _in_subtree = false;
+                    _root = _root_const;
+                } else {
+                    const fakeNode = {};
+                    fakeNode.children = [found];
+                    fakeNode.x = 0;
+                    fakeNode.x0 = 0;
+                    fakeNode.y = 0;
+                    fakeNode.y0 = 0;
+                    _root = fakeNode;
+                }
+
+                _basicTreeProperties = forester.collectBasicTreeProperties(_root);
+                refreshVisualizations();
+                search0();
+                search1();
+                zoomToFit();
+            } else {
+                _in_subtree = false;
+            }
+        }
+    }
+
+
+    function ladderizeButtonPressed() {
+        if (_root) {
+            if (!_treeFn.visData) {
+                _treeFn.visData = {};
+            }
+            if (_treeFn.visData.ladderize === undefined) {
+                _treeFn.visData.ladderize = true;
+            }
+            ladderizeSubtree(_root, _treeFn.visData.ladderize, true);
+            _treeFn.visData.ladderize = !_treeFn.visData.ladderize;
+            // The glyph shows the direction the NEXT press will ladderize in.
+            let orderBtn = byId(LADDERIZE_BUTTON);
+            if (orderBtn) {
+                orderBtn.innerHTML = makeGlyph(_treeFn.visData.ladderize ? 'ladderize_asc' : 'ladderize_desc');
+            }
+            update(null, 0);
+        }
+    }
+
+    // Midpoint re-rooting rearranges the whole tree and its button is easy to
+    // hit by accident, so it asks first -- through the same little popup the
+    // node menu uses (click anywhere else or press Esc to cancel).
+    function midpointRootButtonPressed(event) {
+        if (!_in_subtree && _root && ((_treeData.rerootable === undefined) || (_treeData.rerootable === true))) {
+            let ev = event;
+            if (!ev || ev.pageX === undefined || (ev.pageX === 0 && ev.pageY === 0)) {
+                // keyboard/synthetic invocation: anchor the popup at the button
+                let b = byId(MIDPOINT_ROOT_BUTTON);
+                if (b) {
+                    let r = b.getBoundingClientRect();
+                    ev = {pageX: window.scrollX + r.right + 4, pageY: window.scrollY + r.top};
+                }
+            }
+            showNodeMenu([
+                {
+                    label: 'Midpoint re-root', action: function () {
+                        forester.midpointRoot(_root);
+                        zoomToFit();
+                    }
+                },
+                {
+                    label: 'Cancel', action: function () {
+                    }
+                }
+            ], ev, 'midpoint re-root the tree?');
+        }
+    }
+
+    function escPressed() {
+        if (_in_subtree) {
+            _root = _root_const;
+            _in_subtree = false;
+        }
+
+        _basicTreeProperties = forester.collectBasicTreeProperties(_root);
+
+        initializeSettings(_settings);
+
+        _radialRotation = 0;
+        _radialLabelsHorizontal = false;
+        _msaColOffset = 0;
+        syncZoomRowButtons();
+        refreshVisualizations();
+        // Esc resets to the launch state -- the auto-applied colour, when its
+        // field still exists in what remains of the tree.
+        if (_vis) {
+            _vis.colorId = (_vis.autoColorId && _vis.byId[_vis.autoColorId]) ? _vis.autoColorId : null;
+            _vis.shapeId = null;
+            _vis.legendSortById = {};
+            _vis.colorModeById = {};
+            _vis.legendExpandedById = {};
+        }
+        setSelectMenuValue(LABEL_COLOR_SELECT_MENU, (_vis && _vis.colorId) || DEFAULT);
+        setSelectMenuValue(NODE_SHAPE_SELECT_MENU, DEFAULT);
+        removeColorLegend(LEGEND_LABEL_COLOR);
+        removeShapeLegend(LEGEND_NODE_SHAPE);
+
+
+        if (_settings.enableDynamicSizing) {
+            let size = displaySizeFromContainer();
+            if (size) {
+                _displayWidth = size.w;
+                _displayHeight = size.h;
+                // the canvas has to follow, or the layout is computed for one
+                // size and drawn on another
+                _baseSvg.attr('width', size.w);
+                _baseSvg.attr('height', size.h);
+            }
+        }
+        // Where the user dragged the legend to is their choice; a resize is no
+        // reason to undo it.
+        zoomToFit();
+        if (_settings.enableVisualizations) {
+            let c0 = _container.querySelector(':scope > .aptx-panel');
+            if (c0) {
+                setStyles(c0, {
+                    'left': CONTROLS_0_LEFT_DEFAULT, 'top': CONTROLS_0_TOP_DEFAULT
+                });
+            }
+        }
+        if (_state.searchAinitialValue) {
+            setValue(SEARCH_FIELD_0, _state.searchAinitialValue);
+        } else {
+            setValue(SEARCH_FIELD_0, '');
+        }
+        if (_state.searchBinitialValue) {
+            setValue(SEARCH_FIELD_1, _state.searchBinitialValue);
+            revealSearchB();
+
+        } else {
+            setValue(SEARCH_FIELD_1, '');
+        }
+
+        update(null, 0);
+        search0();
+        search1();
+
+    }
+
+    // Both search boxes route through one coordinator so the Combine A & B control
+    // can intersect / union them. search0 / search1 are kept as the names the rest
+    // of the code calls (display toggles, keyup, etc.).
+    function search0() { runSearches(); }
+
+    function search1() { runSearches(); }
+
+    function runSearches() {
+        let specA = currentSearchSpec(0);
+        let specB = currentSearchSpec(1);
+        let aActive = !!(specA.value && specA.value.trim().length > 0);
+        let bActive = !!(specB.value && specB.value.trim().length > 0);
+        let combine = getValue(SEARCH_COMBINE_SELECT);
+        updateCombineVisibility(aActive, bActive);
+        updateSearchFieldValidity(0);
+        updateSearchFieldValidity(1);
+
+        _foundNodes0 = new Set();
+        _foundNodes1 = new Set();
+        _searchHitIndex = -1; // new results restart the step-through
+        _searchBox0Empty = !aActive;
+        _searchBox1Empty = !bActive;
+
+        if (combine && combine !== 'independent' && aActive && bActive) {
+            // Combined result lives in found-set 0 only, so colour / count reflect it.
+            let setA = forester.searchWithSpec(_root, specA);
+            let setB = forester.searchWithSpec(_root, specB);
+            let combined = new Set();
+            if (combine === 'and') {
+                setA.forEach(function (n) { if (setB.has(n)) combined.add(n); });
+            } else {
+                setA.forEach(function (n) { combined.add(n); });
+                setB.forEach(function (n) { combined.add(n); });
+            }
+            _foundNodes0 = combined;
+            _searchBox0Empty = false;
+            _searchBox1Empty = true;
+        } else {
+            if (aActive) _foundNodes0 = forester.searchWithSpec(_root, specA);
+            if (bActive) _foundNodes1 = forester.searchWithSpec(_root, specB);
+        }
+        update(null, 0, true);
+    }
+
+    // The Combine control only makes sense when both boxes hold a query.
+    function updateCombineVisibility(aActive, bActive) {
+        let row = byId(SEARCH_COMBINE_ROW);
+        if (row) row.style.display = (aActive && bActive) ? '' : 'none';
+    }
+
+    // Flag a value box red when its (non-empty) query can never match: an
+    // uncompilable regex in regex mode, or a non-number on a numeric field.
+    function updateSearchFieldValidity(idx) {
+        let spec = currentSearchSpec(idx);
+        let input = byId(idx === 0 ? SEARCH_FIELD_0 : SEARCH_FIELD_1);
+        let input2 = byId(idx === 0 ? SEARCH_VALUE2_0 : SEARCH_VALUE2_1);
+        let v = (spec.value === null || spec.value === undefined) ? '' : String(spec.value).trim();
+        let badPrimary = false, badSecondary = false;
+        if (v.length >= 1) {
+            if (spec.field.numeric) badPrimary = forester.parseFiniteDouble(v) === null;
+            else if (spec.mode === 'regex') badPrimary = forester.makeSearchStringTest(v, 'regex', spec.caseSensitive) === null;
+        }
+        if (spec.field.numeric && spec.mode === 'range') {
+            let v2 = (spec.value2 === null || spec.value2 === undefined) ? '' : String(spec.value2).trim();
+            badSecondary = v2.length >= 1 && forester.parseFiniteDouble(v2) === null;
+        }
+        if (input) {
+            if (input.dataset.baseTitle === undefined) input.dataset.baseTitle = input.title;
+            input.classList.toggle('aptx-search-invalid', badPrimary);
+            input.title = badPrimary
+                ? (spec.field.numeric ? 'not a valid number' : 'invalid regular expression')
+                : input.dataset.baseTitle;
+        }
+        if (input2) input2.classList.toggle('aptx-search-invalid', badSecondary);
+    }
+
+    function resetSearch0() {
+        setValue(SEARCH_FIELD_0, '');
+        setValue(SEARCH_VALUE2_0, '');
+        runSearches();
+    }
+
+    function resetSearch1() {
+        setValue(SEARCH_FIELD_1, '');
+        setValue(SEARCH_VALUE2_1, '');
+        runSearches();
+    }
+
+    // ===================== Search (UI glue) =====================
+    // The search engine itself (field discovery, spec matching, value
+    // extraction) lives in forester.js (forester.availableSearchFields,
+    // forester.searchWithSpec, ...) where it runs in Node and is covered by
+    // test/search_test.js. This section is only the control-panel glue.
+
+    // Read a search box's current field / mode / value(s) into a spec.
+    function currentSearchSpec(idx) {
+        let key = getValue(idx === 0 ? SEARCH_FIELD_SELECT_0 : SEARCH_FIELD_SELECT_1);
+        let field = null;
+        for (let i = 0; i < _searchFields.length; ++i) {
+            if (_searchFields[i].key === key) { field = _searchFields[i]; break; }
+        }
+        if (!field) field = _searchFields[0] || { key: 'ANY', label: 'Any Text', numeric: false };
+        let mode = getValue(idx === 0 ? SEARCH_MODE_SELECT_0 : SEARCH_MODE_SELECT_1);
+        if (!mode) mode = field.numeric ? 'eq' : 'contains';
+        return {
+            field: field,
+            mode: mode,
+            value: getValue(idx === 0 ? SEARCH_FIELD_0 : SEARCH_FIELD_1),
+            value2: getValue(idx === 0 ? SEARCH_VALUE2_0 : SEARCH_VALUE2_1),
+            caseSensitive: _state.searchIsCaseSensitive === true,
+            inverse: _state.searchNegateResult === true
+        };
+    }
+
+    const SEARCH_STRING_MODES = [
+        ['contains', 'contains'], ['starts_with', 'starts with'], ['ends_with', 'ends with'],
+        ['whole_word', 'whole word'], ['regex', 'regex']
+    ];
+    const SEARCH_NUMERIC_MODES = [
+        ['eq', 'equals (=)'], ['ne', 'not equal (≠)'], ['lt', 'less than (<)'],
+        ['le', 'at most (≤)'], ['gt', 'greater than (>)'], ['ge', 'at least (≥)'], ['range', 'range']
+    ];
+
+    // Fill both search-field dropdowns from the loaded tree's available fields,
+    // then set up each box's mode menu. Called when a tree is (re)loaded.
+    function populateSearchMenus() {
+        _searchFields = forester.availableSearchFields(_root);
+        [SEARCH_FIELD_SELECT_0, SEARCH_FIELD_SELECT_1].forEach(function (selId) {
+            let sel = byId(selId);
+            if (!sel) return;
+            let prev = sel.value;
+            sel.innerHTML = '';
+            for (let i = 0; i < _searchFields.length; ++i) {
+                let opt = document.createElement('option');
+                opt.value = _searchFields[i].key;
+                opt.textContent = _searchFields[i].label;
+                sel.appendChild(opt);
+            }
+            if (prev && _searchFields.some(f => f.key === prev)) sel.value = prev;
+            else sel.value = 'ANY';
+        });
+        populateSearchModeMenu(0);
+        populateSearchModeMenu(1);
+        updateSearchAutocomplete(0);
+        updateSearchAutocomplete(1);
+    }
+
+    // Fill one box's mode dropdown with the string or numeric modes appropriate to
+    // its selected field, keeping a compatible previous choice, and show/hide the
+    // range's second value input.
+    function populateSearchModeMenu(idx) {
+        let field = currentSearchSpec(idx).field;
+        let sel = byId(idx === 0 ? SEARCH_MODE_SELECT_0 : SEARCH_MODE_SELECT_1);
+        if (!sel) return;
+        let prev = sel.value;
+        let modes = field.numeric ? SEARCH_NUMERIC_MODES : SEARCH_STRING_MODES;
+        sel.innerHTML = '';
+        for (let i = 0; i < modes.length; ++i) {
+            let opt = document.createElement('option');
+            opt.value = modes[i][0];
+            opt.textContent = modes[i][1];
+            sel.appendChild(opt);
+        }
+        sel.value = modes.some(m => m[0] === prev) ? prev : modes[0][0];
+        updateSearchValue2Visibility(idx);
+    }
+
+    function updateSearchValue2Visibility(idx) {
+        let el = byId(idx === 0 ? SEARCH_VALUE2_0 : SEARCH_VALUE2_1);
+        if (!el) return;
+        let mode = getValue(idx === 0 ? SEARCH_MODE_SELECT_0 : SEARCH_MODE_SELECT_1);
+        el.style.display = (mode === 'range') ? '' : 'none';
+    }
+
+    function onSearchFieldChanged(idx) {
+        populateSearchModeMenu(idx); // string<->numeric mode set may change
+        updateSearchAutocomplete(idx);
+        if (idx === 0) { search0(); } else { search1(); }
+    }
+
+    function onSearchModeChanged(idx) {
+        updateSearchValue2Visibility(idx);
+        updateSearchAutocomplete(idx); // regex mode turns suggestions off
+        if (idx === 0) { search0(); } else { search1(); }
+    }
+
+    // Populate (or detach) the value box's <datalist> so the browser offers
+    // type-ahead value suggestions for specific text fields only.
+    function updateSearchAutocomplete(idx) {
+        let dlId = idx === 0 ? SEARCH_DATALIST_0 : SEARCH_DATALIST_1;
+        let dl = byId(dlId);
+        let input = byId(idx === 0 ? SEARCH_FIELD_0 : SEARCH_FIELD_1);
+        if (!dl || !input) return;
+        let spec = currentSearchSpec(idx);
+        let enable = !spec.field.numeric && spec.field.key !== 'ANY' && spec.field.key !== 'MS' && spec.mode !== 'regex';
+        dl.innerHTML = '';
+        if (!enable) { input.removeAttribute('list'); return; }
+        let vals = forester.distinctSearchValues(_root, spec.field, SEARCH_AUTOCOMPLETE_CAP);
+        for (let i = 0; i < vals.length; ++i) {
+            let opt = document.createElement('option');
+            opt.value = vals[i];
+            dl.appendChild(opt);
+        }
+        input.setAttribute('list', dlId);
+    }
+
+
+    function toPhylogram() {
+        _state.phylogram = true;
+        _state.alignPhylogram = false;
+        setDisplayTypeButtons();
+        update(null, 0);
+    }
+
+    function toAlignedPhylogram() {
+        _state.phylogram = true;
+        _state.alignPhylogram = true;
+        setDisplayTypeButtons();
+        update(null, 0);
+    }
+
+    function toCladegram() {
+        _state.phylogram = false;
+        _state.alignPhylogram = false;
+        setDisplayTypeButtons();
+        update(null, 0);
+    }
+
+    function layoutButtonClicked() {
+        _state.circularDisplay = getCheckboxValue(LAYOUT_CIRC_BUTTON);
+        _state.unrootedDisplay = getCheckboxValue(LAYOUT_UNROOTED_BUTTON);
+        syncZoomRowButtons();
+        zoomToFit();
+    }
+
+    // While the circular layout is on, X-/X+ wear the desktop's rotate faces
+    // and rotate the display; in the rectangular layout they are the plain
+    // horizontal zoom pair. Same buttons, same bindings -- only the face and
+    // the meaning change with the layout.
+    function syncZoomRowButtons() {
+        // layout-restricted controls, as on the desktop: unrooted has no
+        // common label edge to align to and no even row spacing to auto-hide
+        // against; an alignment / time axis is inherently horizontal. Synced
+        // BEFORE the zoom-row early return, and (via updateButtonEnabledState)
+        // on every render, so subtree switches keep them honest.
+        let phyBtn = byId(PHYLOGRAM_BUTTON);
+        if (phyBtn) {
+            phyBtn.disabled = _basicTreeProperties.branchLengths !== true;
+        }
+        let alignBtn = byId(PHYLOGRAM_ALIGNED_BUTTON);
+        if (alignBtn) {
+            alignBtn.disabled = _state.unrootedDisplay || _basicTreeProperties.branchLengths !== true;
+        }
+        let dyna = byId(DYNAHIDE_CB);
+        if (dyna) {
+            dyna.disabled = _state.unrootedDisplay;
+        }
+        let msaCb = byId(MSA_CB);
+        if (msaCb) {
+            msaCb.disabled = radialDisplay();
+        }
+        let genomeCb = byId(GENOME_TRACKS_CB);
+        if (genomeCb) {
+            genomeCb.disabled = radialDisplay();
+        }
+        let bandsCb = byId(GENUS_BANDS_CB);
+        if (bandsCb) {
+            bandsCb.disabled = radialDisplay();
+        }
+        let homCb = byId(HOMOLOGY_LINKS_CB);
+        if (homCb) {
+            homCb.disabled = radialDisplay();
+        }
+        let homIdentCb = byId(HOMOLOGY_IDENT_CB);
+        if (homIdentCb) {
+            homIdentCb.disabled = radialDisplay();
+        }
+        let timeCb = byId(TIME_AXIS_CB);
+        if (timeCb) {
+            timeCb.disabled = radialDisplay();
+        }
+        let timeGridCb = byId(TIME_GRID_CB);
+        if (timeGridCb) {
+            // grid lines hang off the time axis: no axis, nothing to grid
+            timeGridCb.disabled = radialDisplay() || _state.showTimeAxis !== true;
+        }
+        let minus = byId(ZOOM_OUT_X);
+        let plus = byId(ZOOM_IN_X);
+        let expandV = byId(ZOOM_TO_EXPAND_Y);
+        let fitW = byId(FIT_WIDTH_BUTTON);
+        if (!minus || !plus || !expandV || !fitW) {
+            return;
+        }
+        let yIn = byId(ZOOM_IN_Y);
+        let yOut = byId(ZOOM_OUT_Y);
+        if (radialDisplay()) {
+            // both axes of a circle are its one diameter, so the Y pair
+            // becomes the plain +/- zoom, as on the desktop
+            if (yIn) {
+                yIn.value = '+';
+                yIn.title = 'zoom in (or mousewheel over the tree)';
+            }
+            if (yOut) {
+                yOut.value = '-';
+                yOut.title = 'zoom out (or mousewheel over the tree)';
+            }
+            minus.innerHTML = makeGlyph('rotate_ccw');
+            minus.title = 'rotate counter-clockwise';
+            plus.innerHTML = makeGlyph('rotate_cw');
+            plus.title = 'rotate clockwise';
+            // as on the desktop: no vertical expansion in circular, and the
+            // fit-width slot -- redundant with fit there, a circle has just
+            // its one diameter -- becomes the label-direction flip. Its face
+            // shows the direction a click switches TO, its tooltip the
+            // current one.
+            expandV.disabled = true;
+            fitW.disabled = false;
+            fitW.innerHTML = makeGlyph(_radialLabelsHorizontal ? 'labels_radial' : 'labels_horizontal');
+            fitW.title = 'node labels: ' + (_radialLabelsHorizontal ? 'horizontal' : 'radial')
+                + ' -- click to flip';
+        } else {
+            if (yIn) {
+                yIn.value = 'Y+';
+                yIn.title = 'zoom in vertically (or Shift+mousewheel)';
+            }
+            if (yOut) {
+                yOut.value = 'Y-';
+                yOut.title = 'zoom out vertically (or Shift+mousewheel)';
+            }
+            minus.textContent = 'X-';
+            minus.title = 'zoom out horizontally (or Shift+Alt+mousewheel)';
+            plus.textContent = 'X+';
+            plus.title = 'zoom in horizontally (or Shift+Alt+mousewheel)';
+            expandV.disabled = false;
+            fitW.disabled = false;
+            fitW.innerHTML = makeGlyph('fit_width');
+            fitW.title = 'fit the tree to the window width, keeping the current vertical zoom';
+        }
+    }
+
+    function nodeNameCbClicked() {
+        _state.showNodeName = getCheckboxValue(NODE_NAME_CB);
+        if (_state.showNodeName) {
+            _state.showExternalLabels = true;
+            setCheckboxValue(EXTERNAL_LABEL_CB, true);
+        }
+        search0();
+        search1();
+        update();
+    }
+
+
+    function customCbClicked(cb_id) {
+        if (_nodeLabels) {
+            const cb_value = getCheckboxValue(cb_id);
+            for (const value of Object.values(_nodeLabels)) {
+                if (value.label && value.showButton === true && value.propertyRef && value.description) {
+                    if (value.cb_id === cb_id) {
+                        value.selected = cb_value;
+                    }
+                }
+            }
+            search0();
+            search1();
+            update();
+        }
+    }
+
+    function taxonomyCbClicked() {
+        _state.showTaxonomy = getCheckboxValue(TAXONOMY_CB);
+        if (_state.showTaxonomy) {
+            _state.showExternalLabels = true;
+            setCheckboxValue(EXTERNAL_LABEL_CB, true);
+        }
+        search0();
+        search1();
+        update();
+    }
+
+    function sequenceCbClicked() {
+        _state.showSequence = getCheckboxValue(SEQUENCE_CB);
+        if (_state.showSequence) {
+            _state.showExternalLabels = true;
+            setCheckboxValue(EXTERNAL_LABEL_CB, true);
+        }
+        search0();
+        search1();
+        update();
+    }
+
+    function confidenceValuesCbClicked() {
+        _state.showConfidenceValues = getCheckboxValue(CONFIDENCE_VALUES_CB);
+        search0();
+        search1();
+        update();
+    }
+
+    function supportDotsCbClicked() {
+        _state.showSupportDots = getCheckboxValue(SUPPORT_DOTS_CB);
+        update();
+    }
+
+    function branchLengthsCbClicked() {
+        _state.showBranchLengthValues = getCheckboxValue(BRANCH_LENGTH_VALUES_CB);
+        update();
+    }
+
+    function nodeEventsCbClicked() {
+        _state.showNodeEvents = getCheckboxValue(NODE_EVENTS_CB);
+        search0();
+        search1();
+        update();
+    }
+
+    function branchEventsCbClicked() {
+        _state.showBranchEvents = getCheckboxValue(BRANCH_EVENTS_CB);
+        search0();
+        search1();
+        update();
+    }
+
+    function internalLabelsCbClicked() {
+        _state.showInternalLabels = getCheckboxValue(INTERNAL_LABEL_CB);
+        search0();
+        search1();
+        update();
+    }
+
+    function externalLabelsCbClicked() {
+        _state.showExternalLabels = getCheckboxValue(EXTERNAL_LABEL_CB);
+        search0();
+        search1();
+        update();
+    }
+
+    function visCbClicked() {
+        _state.showVisualizations = getCheckboxValue(VIS_CB);
+        resetVis();
+        update(null, 0);
+        update(null, 0);
+    }
+
+    function visualStylesCbClicked() {
+        _state.useVisualStyles = getCheckboxValue(VISUAL_STYLES_CB);
+        resetVis();
+        update(null, 0);
+    }
+
+    function dynaHideCbClicked() {
+        _state.dynahide = getCheckboxValue(DYNAHIDE_CB);
+        resetVis();
+        search0();
+        search1();
+        update(null, 0);
+        update(null, 0);
+    }
+
+    function shortenCbClicked() {
+        _state.shortenNodeNames = getCheckboxValue(SHORTEN_NODE_NAME_CB);
+        resetVis();
+        search0();
+        search1();
+        update(null, 0);
+    }
+
+    function downloadButtonPressed() {
+        const s = byId(EXPORT_FORMAT_SELECT);
+        if (s) {
+            let format = s.value;
+            downloadTree(format);
+        }
+    }
+
+    function changeBaseBackgoundColor(color) {
+        setStylesAll('.' + BASE_BACKGROUND, {
+            'fill': color
+        });
+    }
+
+    function changeBranchWidth(e) {
+        _state.branchWidthDefault = getSliderValue(e);
+        update(null, 0, true);
+    }
+
+    function changeNodeSize(e) {
+        _state.nodeSizeDefault = getSliderValue(e);
+        update(null, 0, true);
+    }
+
+
+    // One slider, one font size for every label -- external, internal and branch
+    // data alike, as the desktop does it.
+    function changeFontSize(e) {
+        setFontSizes(getSliderValue(e));
+        update(null, 0, true);
+    }
+
+    function clampFontSize(v) {
+        return Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, v));
+    }
+
+    function setFontSizes(size) {
+        size = clampFontSize(size);
+        _state.externalNodeFontSize = size;
+        _state.internalNodeFontSize = size;
+        // support and branch-length values sit a step below the label font,
+        // as in the desktop's small font -- but never under the readable
+        // floor, and never over the label size itself
+        _state.branchDataFontSize = Math.max(Math.min(size, BRANCH_DATA_FONT_MIN), size - 2);
+    }
+
+    function searchOptionsCaseSenstiveCbClicked() {
+        _state.searchIsCaseSensitive = getCheckboxValue(SEARCH_OPTIONS_CASE_SENSITIVE_CB);
+        search0();
+        search1();
+    }
+
+    function searchOptionsNegateResultCbClicked() {
+        _state.searchNegateResult = getCheckboxValue(SEARCH_OPTIONS_NEGATE_RES_CB);
+        search0();
+        search1();
+    }
+
+
+
+
+
+
+
+
+    function setRadioButtonValue(id, value) {
+        let radio = byId(id);
+        if (radio) {
+            radio.checked = value;
+        }
+    }
+
+    function setCheckboxValue(id, value) {
+        let cb = byId(id);
+        if (cb) {
+            cb.checked = value;
+        }
+    }
+
+    function setSelectMenuValue(id, valueToSelect) {
+        const element = document.getElementById(id);
+        if (element != null) {
+            element.value = valueToSelect;
+        }
+    }
+
+    function getCheckboxValue(id) {
+        let el = byId(id);
+        return el ? el.checked : false;
+    }
+
+    // Short vanilla alias for document.getElementById, used throughout the UI
+    // code in place of the former jQuery `$('#' + id)` selector.
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    // Escape text (e.g. from the loaded tree file) for safe use in HTML
+    // content and attribute values.
+    function escapeHtml(s) {
+        return String(s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // Like escapeHtml, but keeps the literal <br> line breaks that the node
+    // mouseover tooltip and the node-data dialogs use as their only intended
+    // markup (everything else, including tree-file text, is escaped).
+    function escapeHtmlKeepBreaks(s) {
+        return escapeHtml(s).replace(/&lt;br&gt;/g, '<br>');
+    }
+
+    // Null-safe value setter/getter. jQuery's $('#'+id).val(v) silently no-ops
+    // on a missing element, and .val() returns undefined; these mirror that so
+    // controls that only exist conditionally never throw.
+    function setValue(id, value) {
+        let el = byId(id);
+        if (el) {
+            el.value = value;
+        }
+    }
+
+    function getValue(id) {
+        let el = byId(id);
+        return el ? el.value : '';
+    }
+
+    // Appends an <option> (value + HTML label) to a <select> by id. Replaces the
+    // former jQuery $('select#id').append($('<option>').val(v).html(t)) chains.
+    function addOption(selectId, value, html) {
+        let sel = byId(selectId);
+        if (sel) {
+            let opt = document.createElement('option');
+            opt.value = value;
+            opt.textContent = html; // option labels are plain text (some tree-derived)
+            sel.appendChild(opt);
+        }
+    }
+
+    // Applies a style object (jQuery .css() style, hyphenated keys) to an
+    // element. Numeric values get 'px' appended, matching jQuery's behavior.
+    function setStyles(el, styles) {
+        if (el) {
+            for (let key in styles) {
+                let v = styles[key];
+                // Accept both hyphenated ('border-color') and camelCase
+                // ('borderColor') keys, as jQuery .css() did.
+                let prop = key.replace(/[A-Z]/g, function (m) {
+                    return '-' + m.toLowerCase();
+                });
+                el.style.setProperty(prop, typeof v === 'number' ? v + 'px' : v);
+            }
+        }
+    }
+
+    // Applies a style object to every element matching a CSS selector (replaces
+    // jQuery $(selector).css({...}) on multi-element / class selectors).
+    function setStylesAll(selector, styles) {
+        let els = document.querySelectorAll(selector);
+        for (let i = 0; i < els.length; ++i) {
+            setStyles(els[i], styles);
+        }
+    }
+
+    // Injects the control-panel stylesheet once. Everything is scoped to the
+    // .aptx-panel class (added to the controls containers), styled through CSS
+    // custom properties so the light and dark themes share one rule set. This is
+    // the modern "refined" skin that replaced the old jQuery-UI look.
+    // --- panel light/dark switch ---
+    // Is the panel currently dark? Explicit choice wins, else follow the OS.
+    function panelDarkActive() {
+        if (_panelTheme === 'dark') {
+            return true;
+        }
+        if (_panelTheme === 'light') {
+            return false;
+        }
+        return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+
+    // Icon for the theme the switch would move TO (sun to go light, moon to go dark).
+    // The theme switch shows the theme it will switch TO: the sun while dark,
+    // the moon while light.
+    function panelThemeIcon() {
+        return makeGlyph(panelDarkActive() ? 'sun' : 'moon');
+    }
+
+    // The tree's colours follow the same light/dark choice as the panel. They
+    // live in _state because that is where every renderer reads them from, so
+    // switching is a matter of reassigning the three and redrawing.
+    function applyTreeTheme() {
+        let dark = panelDarkActive();
+        _state.backgroundColorDefault = dark ? BACKGROUND_COLOR_DARK : BACKGROUND_COLOR_DEFAULT;
+        _state.branchColorDefault = dark ? BRANCH_COLOR_DARK : BRANCH_COLOR_DEFAULT;
+        _state.labelColorDefault = dark ? LABEL_COLOR_DARK : LABEL_COLOR_DEFAULT;
+        // Always white, in both themes: getTreeAsSvg() rewrites the dark label
+        // and branch colours to their light counterparts on the way out, so an
+        // export can no longer end up as white text on a white ground.
+        _state.backgroundColorForPrintExportDefault = BACKGROUND_COLOR_FOR_PRINT_EXPORT_DEFAULT;
+        if (!_baseSvg) {
+            return; // called before the tree exists; launch applies it later
+        }
+        changeBaseBackgoundColor(_state.backgroundColorDefault);
+        applyOverviewTheme();
+        update(null, 0);
+    }
+
+    // Apply the current theme choice to every panel and refresh the switch icons.
+    function applyPanelTheme() {
+        let panels = document.querySelectorAll('.aptx-panel');
+        for (let i = 0; i < panels.length; ++i) {
+            panels[i].classList.remove('aptx-light', 'aptx-dark');
+            if (_panelTheme === 'light' || _panelTheme === 'dark') {
+                panels[i].classList.add('aptx-' + _panelTheme);
+            }
+        }
+        let btns = document.querySelectorAll('.aptx-theme-btn');
+        for (let i = 0; i < btns.length; ++i) {
+            btns[i].innerHTML = panelThemeIcon(); // a drawn glyph, not a text character
+        }
+        applyTreeTheme();
+    }
+
+    function togglePanelTheme() {
+        _panelTheme = panelDarkActive() ? 'light' : 'dark';
+        try {
+            localStorage.setItem('aptx-panel-theme', _panelTheme);
+        } catch {
+            // localStorage may be unavailable (private mode); the choice just
+            // won't persist across reloads.
+        }
+        applyPanelTheme();
+    }
+
+    function loadPanelTheme() {
+        try {
+            let saved = localStorage.getItem('aptx-panel-theme');
+            if (saved === 'light' || saved === 'dark') {
+                _panelTheme = saved;
+            }
+        } catch {
+            // ignore
+        }
+    }
+
+    // ===================== Control-panel glyphs =====================
+    // Vector glyphs ported from the desktop Archaeopteryx control panel (its
+    // DisplayTypeIcon / ControlButtonIcon / LayoutIcon / ThemeToggleIcon /
+    // LadderizeIcon classes), so the two programs' panels read as siblings.
+    // The Java geometry is written as fractions of the icon's size, so it
+    // transfers verbatim -- same constants, same shapes -- drawn here as inline
+    // SVG on a 0..100 viewBox. Glyphs paint in currentColor, so the panel's
+    // light/dark tokens apply; a disabled button fades the whole <svg> via
+    // opacity, never per-stroke alpha (translucent strokes compound where a
+    // shaft crosses its own arrowhead, leaving dark spots).
+
+    let _glyphUid = 0;
+
+    function glyphNum(v) {
+        return Math.round(v * 100) / 100;
+    }
+
+    function glyphLine(x1, y1, x2, y2) {
+        return '<line x1="' + glyphNum(x1) + '" y1="' + glyphNum(y1) + '" x2="' + glyphNum(x2) + '" y2="' + glyphNum(y2) + '"/>';
+    }
+
+    function glyphPoly(points) {
+        let p = [];
+        for (let i = 0; i < points.length; i += 2) {
+            p.push(glyphNum(points[i]) + ',' + glyphNum(points[i + 1]));
+        }
+        return '<polygon points="' + p.join(' ') + '" stroke="none" fill="currentColor"/>';
+    }
+
+    function glyphDot(cx, cy, r) {
+        return '<circle cx="' + glyphNum(cx) + '" cy="' + glyphNum(cy) + '" r="' + glyphNum(r) + '" stroke="none" fill="currentColor"/>';
+    }
+
+    // An arc of the circle (cx,cy,r) from `start` through `sweep` degrees, in
+    // the screen convention (y down, so a positive sweep runs clockwise).
+    function glyphArc(cx, cy, r, start, sweep) {
+        let a0 = start * Math.PI / 180;
+        let a1 = (start + sweep) * Math.PI / 180;
+        return '<path d="M ' + glyphNum(cx + r * Math.cos(a0)) + ' ' + glyphNum(cy + r * Math.sin(a0))
+            + ' A ' + glyphNum(r) + ' ' + glyphNum(r) + ' 0 ' + (Math.abs(sweep) > 180 ? 1 : 0) + ' ' + (sweep > 0 ? 1 : 0)
+            + ' ' + glyphNum(cx + r * Math.cos(a1)) + ' ' + glyphNum(cy + r * Math.sin(a1)) + '"/>';
+    }
+
+    // A short arrow from (x1,y1) whose head TIP lands exactly on (x2,y2).
+    function glyphArrow(x1, y1, x2, y2, head) {
+        let a = Math.atan2(y2 - y1, x2 - x1);
+        return glyphLine(x1, y1, x2 - Math.cos(a) * head * 0.85, y2 - Math.sin(a) * head * 0.85)
+            + glyphPoly([x2, y2,
+                x2 - Math.cos(a - 0.62) * head, y2 - Math.sin(a - 0.62) * head,
+                x2 - Math.cos(a + 0.62) * head, y2 - Math.sin(a + 0.62) * head]);
+    }
+
+    // The display-type glyphs (the former P / A / C): a mini root-left tree PLUS
+    // the tip labels it produces, drawn as short ticks past the tips. The three
+    // differ in two independent cues -- branches ragged (lengths to scale) or
+    // flush, and labels at their own tips or lined up in one column -- so
+    // adjacent pairs differ in exactly one cue.
+    const GLYPH_DT_ROOT_X = 0.02, GLYPH_DT_SPINE_X = 0.13, GLYPH_DT_SUB_X = 0.30;
+    const GLYPH_DT_TIP_Y = [0.13, 0.45, 0.85];
+    const GLYPH_DT_UPPER_Y = 0.29, GLYPH_DT_ROOT_Y = 0.57;
+    const GLYPH_DT_RAGGED = [0.62, 0.42, 0.26], GLYPH_DT_FLUSH = 0.62;
+    const GLYPH_DT_LABEL_GAP = 0.11, GLYPH_DT_LABEL_LEN = 0.22;
+    const GLYPH_DT_ASPECT = 1.6; // wider than tall: a tree plus a label column is a wide thing
+
+    function glyphDisplayType(kind) {
+        let w = 100 * GLYPH_DT_ASPECT;
+        let X = function (f) { return f * w; };
+        let Y = function (f) { return f * 100; };
+        let flush = (kind === 'cladogram');
+        let ends = [flush ? GLYPH_DT_FLUSH : GLYPH_DT_RAGGED[0],
+            flush ? GLYPH_DT_FLUSH : GLYPH_DT_RAGGED[1],
+            flush ? GLYPH_DT_FLUSH : GLYPH_DT_RAGGED[2]];
+        let s = glyphLine(X(GLYPH_DT_ROOT_X), Y(GLYPH_DT_ROOT_Y), X(GLYPH_DT_SPINE_X), Y(GLYPH_DT_ROOT_Y))
+            + glyphLine(X(GLYPH_DT_SPINE_X), Y(GLYPH_DT_UPPER_Y), X(GLYPH_DT_SPINE_X), Y(GLYPH_DT_TIP_Y[2]))
+            + glyphLine(X(GLYPH_DT_SPINE_X), Y(GLYPH_DT_UPPER_Y), X(GLYPH_DT_SUB_X), Y(GLYPH_DT_UPPER_Y))
+            + glyphLine(X(GLYPH_DT_SUB_X), Y(GLYPH_DT_TIP_Y[0]), X(GLYPH_DT_SUB_X), Y(GLYPH_DT_TIP_Y[1]))
+            + glyphLine(X(GLYPH_DT_SUB_X), Y(GLYPH_DT_TIP_Y[0]), X(ends[0]), Y(GLYPH_DT_TIP_Y[0]))
+            + glyphLine(X(GLYPH_DT_SUB_X), Y(GLYPH_DT_TIP_Y[1]), X(ends[1]), Y(GLYPH_DT_TIP_Y[1]))
+            + glyphLine(X(GLYPH_DT_SPINE_X), Y(GLYPH_DT_TIP_Y[2]), X(ends[2]), Y(GLYPH_DT_TIP_Y[2]));
+        let aligned = (kind !== 'phylogram');
+        for (let i = 0; i < 3; ++i) {
+            let lx = aligned ? (GLYPH_DT_FLUSH + GLYPH_DT_LABEL_GAP) : (ends[i] + GLYPH_DT_LABEL_GAP);
+            s += glyphLine(X(lx), Y(GLYPH_DT_TIP_Y[i]), X(lx + GLYPH_DT_LABEL_LEN), Y(GLYPH_DT_TIP_Y[i]));
+        }
+        return s;
+    }
+
+    // The rectangular layout, root at left: a mini tree silhouette. Its sibling
+    // in the desktop's layout row (which also offers root-at-top / -bottom and
+    // an unrooted layout, neither of which this viewer draws).
+    const GLYPH_RECT_SEGMENTS = [
+        [6, 50, 24, 50],   // root stub
+        [24, 24, 24, 76],  // spine
+        [24, 24, 52, 24],  // upper branch
+        [24, 76, 94, 76],  // lower branch -> tip 3
+        [52, 10, 52, 38],  // sub-spine
+        [52, 10, 94, 10],  // tip 1
+        [52, 38, 94, 38]   // tip 2
+    ];
+
+    function glyphRectangular() {
+        let s = '';
+        for (let i = 0; i < GLYPH_RECT_SEGMENTS.length; ++i) {
+            let g = GLYPH_RECT_SEGMENTS[i];
+            s += glyphLine(g[0], g[1], g[2], g[3]);
+        }
+        return s;
+    }
+
+    // The circular layout: a two-level circular dendrogram (centre hub, rim arc
+    // broken by the root wedge, four radial tips) -- deliberately arc-bearing so
+    // it cannot be confused with the sun on the theme toggle.
+    function glyphCircular() {
+        let s = glyphDot(50, 50, 7.5) + glyphArc(50, 50, 43, 32, 296);
+        [75, 150, 225, 300].forEach(function (deg) {
+            let a = deg * Math.PI / 180;
+            s += glyphLine(50 + Math.cos(a) * 13, 50 + Math.sin(a) * 13, 50 + Math.cos(a) * 43, 50 + Math.sin(a) * 43);
+        });
+        return s;
+    }
+
+    // The unrooted layout, traced from the desktop's LayoutIcon.paintUnrooted:
+    // three inner edges at irregular angles and lengths (an unrooted tree has
+    // no centre and no symmetry), each FORKING into two tips at its end --
+    // the forks are what make it read as a tree rather than a star.
+    function glyphUnrooted() {
+        let s = '';
+        let lengths = [26, 21, 24];
+        [-105, 20, 145].forEach(function (deg, i) {
+            let a = deg * Math.PI / 180;
+            let ex = 50 + Math.cos(a) * lengths[i];
+            let ey = 50 + Math.sin(a) * lengths[i];
+            s += glyphLine(50, 50, ex, ey);
+            [-1, 1].forEach(function (sign) {
+                let fa = a + (sign * 38 * Math.PI / 180);
+                s += glyphLine(ex, ey, ex + (Math.cos(fa) * 20), ey + (Math.sin(fa) * 20));
+            });
+        });
+        return s;
+    }
+
+    // "Fit everything": a rounded window frame with a two-headed diagonal arrow
+    // pushing outward against it.
+    // The desktop's rotate pair: an open pivot dot at the centre, a
+    // 300-degree orbit arc, and a filled head capping the arc with its tip
+    // pointing the way of travel, into the 60-degree gap.
+    function glyphRotate(cw) {
+        let start = cw ? 170 : 10;
+        let sweep = cw ? 300 : -300;
+        let term = (start + sweep) * Math.PI / 180;
+        let r = 37;
+        let len = 26;
+        let half = 13;
+        let px = 50 + r * Math.cos(term);
+        let py = 50 + r * Math.sin(term);
+        let t = term + (cw ? Math.PI / 2 : -Math.PI / 2);
+        let nx = -Math.sin(t);
+        let ny = Math.cos(t);
+        return glyphDot(50, 50, 12) + glyphArc(50, 50, r, start, sweep)
+            + glyphPoly([px + Math.cos(t) * len, py + Math.sin(t) * len,
+                px + nx * half, py + ny * half,
+                px - nx * half, py - ny * half]);
+    }
+
+    function glyphFitAll() {
+        return '<rect x="4" y="4" width="92" height="92" rx="18" ry="18"/>'
+            + glyphArrow(55, 55, 84, 84, 20)
+            + glyphArrow(45, 45, 16, 16, 20);
+    }
+
+    // The desktop's fit-width: the same window-frame as fit, landscape, with
+    // two horizontal arrows pushing against its sides.
+    function glyphFitWidth() {
+        return '<rect x="2" y="17" width="96" height="66" rx="14" ry="14"/>'
+            + glyphArrow(45, 50, 12, 50, 20)
+            + glyphArrow(55, 50, 88, 50, 20);
+    }
+
+    // "Expand to fit labels": the label rows as three short parallel lines with
+    // an arrow beyond each outer row pushing the stack apart -- the
+    // increase-line-spacing idiom, which is exactly what the button does.
+    function glyphExpandVertical() {
+        let s = '';
+        [-16, 0, 16].forEach(function (off) {
+            s += glyphLine(22, 50 + off, 78, 50 + off);
+        });
+        return s + glyphArrow(50, 28, 50, 1.5, 19) + glyphArrow(50, 72, 50, 98.5, 19);
+    }
+
+    // Label direction in the circular layout, drawn as on the desktop: a node
+    // (the dot) with its radial spoke, and a thick bar for the label -- either
+    // riding the spoke (radial) or lying flat (horizontal). Like the desktop
+    // icon it shows the direction a click switches TO.
+    function glyphLabelDirection(radial) {
+        let ang = -Math.PI / 4;
+        let cx = 22, cy = 78, dotR = 10, spoke = 52;
+        let sx = cx + Math.cos(ang) * spoke;
+        let sy = cy + Math.sin(ang) * spoke;
+        let s = glyphDot(cx, cy, dotR)
+            + glyphLine(cx + Math.cos(ang) * dotR * 1.6, cy + Math.sin(ang) * dotR * 1.6, sx, sy);
+        let bar = 34;
+        let b0x, b0y, b1x, b1y;
+        if (radial) {
+            b0x = cx + Math.cos(ang) * (spoke + 6);
+            b0y = cy + Math.sin(ang) * (spoke + 6);
+            b1x = cx + Math.cos(ang) * (spoke + 6 + bar);
+            b1y = cy + Math.sin(ang) * (spoke + 6 + bar);
+        } else {
+            b0x = sx + 4;
+            b0y = sy;
+            b1x = sx + 4 + bar;
+            b1y = sy;
+        }
+        return s + '<line x1="' + glyphNum(b0x) + '" y1="' + glyphNum(b0y) + '" x2="' + glyphNum(b1x)
+            + '" y2="' + glyphNum(b1y) + '" stroke-width="17"/>';
+    }
+
+    // Back toward the root: an arrow pointing LEFT (in a root-left tree that is
+    // literally the direction of the parent clade). With the bar it stops
+    // against it reads "all the way back", without it "one step back".
+    function glyphBackArrow(toBar) {
+        let tip = toBar ? 30 : 14;
+        let s = glyphLine(tip + 16, 50, 88, 50)
+            + glyphPoly([tip, 50, tip + 26, 28, tip + 26, 72]);
+        return toBar ? (s + glyphLine(14, 18, 14, 82)) : s;
+    }
+
+    // "Ladderize all": a root spine with branches whose lengths cascade,
+    // depicting the ladderized silhouette the next press will produce.
+    function glyphLadderize(ascending) {
+        let s = glyphLine(14, 6, 14, 94);
+        let rows = [8, 36, 64, 92];
+        for (let i = 0; i < rows.length; ++i) {
+            let frac = ascending ? (i / 3) : (1 - (i / 3));
+            s += glyphLine(14, rows[i], 14 + 16 + (frac * 62), rows[i]);
+        }
+        return s;
+    }
+
+    // The theme toggle, showing the theme it will switch TO.
+    function glyphSun() {
+        let s = glyphDot(50, 50, 20);
+        for (let i = 0; i < 8; ++i) {
+            let a = i * Math.PI / 4;
+            s += glyphLine(50 + Math.cos(a) * 29, 50 + Math.sin(a) * 29, 50 + Math.cos(a) * 43, 50 + Math.sin(a) * 43);
+        }
+        return s;
+    }
+
+    function glyphMoon() {
+        let id = 'aptx_moon_' + (++_glyphUid);
+        let a = -35 * Math.PI / 180;
+        return '<defs><mask id="' + id + '">'
+            + '<rect x="0" y="0" width="100" height="100" fill="white"/>'
+            + '<circle cx="' + glyphNum(50 + Math.cos(a) * 33) + '" cy="' + glyphNum(50 + Math.sin(a) * 33) + '" r="40" fill="black"/>'
+            + '</mask></defs>'
+            + '<circle cx="50" cy="50" r="44" stroke="none" fill="currentColor" mask="url(#' + id + ')"/>';
+    }
+
+    // Midpoint re-root: the longest tip-to-tip path with its MIDPOINT marked --
+    // exactly where this button puts the root. The desktop has no counterpart
+    // for this one, so it is drawn to match the ported family's proportions.
+    function glyphMidpoint() {
+        return glyphLine(12, 50, 88, 50)
+            + glyphLine(12, 30, 12, 70)
+            + glyphLine(88, 30, 88, 70)
+            + glyphDot(50, 50, 11);
+    }
+
+    // Build one glyph as an inline <svg>. Stroke weight, caps and joins follow
+    // the desktop class each glyph came from.
+    function makeGlyph(kind) {
+        let w = 100, sw = 7.5, cap = 'butt', join = 'round', body;
+        switch (kind) {
+            case 'phylogram':
+            case 'aligned_phylogram':
+            case 'cladogram':
+                w = 100 * GLYPH_DT_ASPECT; sw = 6; join = 'miter'; body = glyphDisplayType(kind); break;
+            case 'rectangular': cap = 'round'; body = glyphRectangular(); break;
+            case 'circular': cap = 'round'; body = glyphCircular(); break;
+            case 'unrooted': cap = 'round'; body = glyphUnrooted(); break;
+            case 'fit_all': sw = 6.5; body = glyphFitAll(); break;
+            case 'fit_width': sw = 6.5; body = glyphFitWidth(); break;
+            case 'rotate_cw': body = glyphRotate(true); break;
+            case 'rotate_ccw': body = glyphRotate(false); break;
+            case 'expand_vertical': body = glyphExpandVertical(); break;
+            case 'labels_radial': body = glyphLabelDirection(true); break;
+            case 'labels_horizontal': body = glyphLabelDirection(false); break;
+            case 'whole_tree': sw = 11; join = 'miter'; body = glyphBackArrow(true); break;
+            case 'up_one_level': sw = 11; join = 'miter'; body = glyphBackArrow(false); break;
+            case 'ladderize_asc': sw = 8; cap = 'round'; body = glyphLadderize(true); break;
+            case 'ladderize_desc': sw = 8; cap = 'round'; body = glyphLadderize(false); break;
+            case 'midpoint': sw = 8; cap = 'round'; body = glyphMidpoint(); break;
+            case 'sun': body = glyphSun(); break;
+            case 'moon': body = glyphMoon(); break;
+            default: throw new Error('unknown control-panel glyph: ' + kind);
+        }
+        return '<svg class="aptx-glyph" viewBox="0 0 ' + w + ' 100" aria-hidden="true" focusable="false"'
+            + ' fill="none" stroke="currentColor" stroke-width="' + sw + '"'
+            + ' stroke-linecap="' + cap + '" stroke-linejoin="' + join + '">' + body + '</svg>';
+    }
+
+    function injectPanelStyles() {
+        loadPanelTheme();
+        if (document.getElementById(PANEL_STYLE_ID)) {
+            return;
+        }
+        // Dark palette tokens, shared by the system-preference default and the
+        // explicit "dark" choice from the header light/dark switch.
+        let dark = '  --p-bg:rgba(24,35,46,0.86); --p-ink:#e7eef5; --p-muted:#94a4b3; --p-faint:#6f8090;'
+            + '  --p-line:#27343f; --p-line-strong:#35434f; --p-surface2:#202d38;'
+            + '  --p-accent:#57a6ff; --p-accent-ink:#9cc7ff; --p-accent-weak:rgba(87,166,255,0.18);'
+            + '  --p-shadow-sm:0 1px 2px rgba(0,0,0,0.4);';
+        let css = ''
+            + '.aptx-panel {'
+            + '  --p-bg: rgba(255,255,255,0.86); --p-ink:#1e2a35; --p-muted:#6b7a89; --p-faint:#93a3b2;'
+            + '  --p-line:#e3e9f0; --p-line-strong:#cad6e1; --p-surface2:#f3f6fa;'
+            + '  --p-accent:#2f83f2; --p-accent-ink:#1c5fbf; --p-accent-weak:rgba(47,131,242,0.12);'
+            + '  --p-shadow-sm:0 1px 2px rgba(23,34,46,0.12);'
+            + '  box-sizing:border-box; width:' + PANEL_WIDTH + 'px;'
+            + '  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;'
+            + '  font-size:11px; line-height:1.42; color:var(--p-ink); background:var(--p-bg);'
+            // A SMALL backdrop blur: enough to push the tree behind the panel
+            // into the background, not enough to erase it. The radius has to
+            // stay well under the size of what should still read through --
+            // one-pixel branches and 11px labels. Compared side by side over a
+            // dense tree: 1px leaves the labels behind sharp enough to compete
+            // with the panel's own, 3px flattens them away entirely (8px, which
+            // this used to be, made the panel look solid at any alpha), and 2px
+            // keeps the branches and the shape of the labels while clearly
+            // putting them behind glass.
+            + '  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);'
+            + '  border:1px solid var(--p-line-strong); border-radius:12px;'
+            + '  box-shadow:0 12px 30px -12px rgba(23,34,46,0.32),0 2px 6px -2px rgba(23,34,46,0.14);'
+            + '  overflow:hidden; }'
+            + '.aptx-panel * { box-sizing:border-box; }'
+            + '@media (prefers-color-scheme:dark){ .aptx-panel:not(.aptx-light):not(.aptx-dark) {' + dark + '} }'
+            + '.aptx-panel.aptx-dark {' + dark + '}'
+            // The node menu is a separate overlay (it cannot live inside the
+            // panel), so it carries its own copy of the palette and follows the
+            // same light / dark rules.
+            + '.aptx-node-menu {'
+            + '  --p-bg: rgba(255,255,255,0.97); --p-ink:#1e2a35; --p-muted:#6b7a89; --p-faint:#93a3b2;'
+            + '  --p-line:#e3e9f0; --p-line-strong:#cad6e1; --p-surface2:#f3f6fa;'
+            + '  --p-accent:#2f83f2; --p-accent-ink:#1c5fbf; --p-accent-weak:rgba(47,131,242,0.12);'
+            + '}'
+            + '@media (prefers-color-scheme:dark){ .aptx-node-menu:not(.aptx-light):not(.aptx-dark) {' + dark + '} }'
+            + '.aptx-node-menu.aptx-dark {' + dark + '}'
+            // The menu itself: fixed 11px type, so it does NOT scale with the
+            // tree's zoom the way the old svg-drawn menu did.
+            + '.aptx-node-menu { position:absolute; z-index:1000; min-width:196px; max-width:280px; padding:4px;'
+            + '  box-sizing:border-box; border:1px solid var(--p-line-strong); border-radius:10px;'
+            + '  background:var(--p-bg); color:var(--p-ink);'
+            + '  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);'
+            + '  box-shadow:0 12px 30px -12px rgba(23,34,46,0.42),0 2px 6px -2px rgba(23,34,46,0.2);'
+            + '  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;'
+            + '  font-size:11px; line-height:1.45; }'
+            + '.aptx-node-menu-title { padding:5px 9px 6px; font-size:9px; font-weight:700; letter-spacing:0.07em;'
+            + '  text-transform:uppercase; color:var(--p-faint); border-bottom:1px solid var(--p-line);'
+            + '  margin-bottom:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }'
+            + '.aptx-node-menu button { display:block; width:100%; text-align:left; margin:0; padding:5px 9px;'
+            + '  border:0; border-radius:6px; background:transparent; color:var(--p-ink); font:inherit;'
+            + '  cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'
+            + '  transition:background .1s,color .1s; }'
+            + '.aptx-node-menu button:hover, .aptx-node-menu button:focus-visible {'
+            + '  background:var(--p-accent); color:#fff; outline:none; }'
+            + '.aptx-node-menu button.aptx-menu-danger:hover, .aptx-node-menu button.aptx-menu-danger:focus-visible {'
+            + '  background:#e5484d; color:#fff; }'
+            + '.aptx-node-menu hr { border:0; border-top:1px solid var(--p-line); margin:3px 4px; }'
+            // The node-data dialog, on the same palette as the panel and the menu.
+            + '.aptx-dialog {'
+            + '  --p-bg: rgba(255,255,255,0.98); --p-ink:#1e2a35; --p-muted:#6b7a89; --p-faint:#93a3b2;'
+            + '  --p-line:#e3e9f0; --p-line-strong:#cad6e1; --p-surface2:#f3f6fa;'
+            + '  --p-accent:#2f83f2; --p-accent-ink:#1c5fbf; --p-accent-weak:rgba(47,131,242,0.12);'
+            + '}'
+            + '@media (prefers-color-scheme:dark){ .aptx-dialog:not(.aptx-light):not(.aptx-dark) {' + dark + '} }'
+            + '.aptx-dialog.aptx-dark {' + dark + '}'
+            + '.aptx-dialog { padding:0; border:1px solid var(--p-line-strong); border-radius:12px;'
+            + '  background:var(--p-bg); color:var(--p-ink); max-width:92vw;'
+            + '  box-shadow:0 24px 48px -16px rgba(23,34,46,0.45),0 4px 12px -4px rgba(23,34,46,0.22);'
+            + '  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;'
+            + '  font-size:11.5px; line-height:1.5; }'
+            + '.aptx-dialog::backdrop { background:rgba(15,23,32,0.34); }'
+            + '.aptx-dialog-title { display:flex; align-items:center; gap:8px; padding:9px 10px 9px 13px;'
+            + '  border-bottom:1px solid var(--p-line); font-weight:600; }'
+            + '.aptx-dialog-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }'
+            + '.aptx-dialog-close { margin-left:auto; flex:none; width:22px; height:22px; display:grid;'
+            + '  place-items:center; padding:0; border:1px solid transparent; border-radius:6px;'
+            + '  background:transparent; color:var(--p-muted); font:inherit; line-height:1; cursor:pointer; }'
+            + '.aptx-dialog-close:hover { background:var(--p-accent-weak); color:var(--p-accent-ink);'
+            + '  border-color:var(--p-accent); }'
+            + '.aptx-dialog-body { padding:10px 13px 12px; overflow:auto; }'
+            + '.aptx-dialog-head { margin:10px 0 3px; font-size:9px; font-weight:700; letter-spacing:0.07em;'
+            + '  text-transform:uppercase; color:var(--p-faint); }'
+            + '.aptx-dialog-body > .aptx-dialog-head:first-child { margin-top:0; }'
+            + '.aptx-dialog-line { display:flex; gap:8px; padding:2px 0; }'
+            + '.aptx-dialog-line + .aptx-dialog-line { border-top:1px solid var(--p-line); }'
+            + '.aptx-dialog-key { flex:0 0 42%; color:var(--p-muted); }'
+            + '.aptx-dialog-val { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }'
+            + '.aptx-dialog-mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;'
+            + '  font-size:11px; white-space:pre-wrap; overflow-wrap:anywhere; }'
+            // The hover tooltip, on the same palette.
+            + '.aptx-tip {'
+            + '  --p-bg: rgba(255,255,255,0.97); --p-ink:#1e2a35; --p-muted:#6b7a89; --p-faint:#93a3b2;'
+            + '  --p-line:#e3e9f0; --p-line-strong:#cad6e1;'
+            + '}'
+            + '@media (prefers-color-scheme:dark){ .aptx-tip:not(.aptx-light):not(.aptx-dark) {' + dark + '} }'
+            + '.aptx-tip.aptx-dark {' + dark + '}'
+            // width:max-content so rows size to their content instead of wrapping
+            // in a box narrower than the text (capped, for very long values)
+            + '.aptx-tip { position:absolute; pointer-events:none; z-index:900;'
+            + '  width:max-content; max-width:320px;'
+            + '  padding:7px 10px; border:1px solid var(--p-line-strong); border-radius:8px;'
+            + '  background:var(--p-bg); color:var(--p-ink);'
+            + '  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);'
+            + '  box-shadow:0 8px 20px -8px rgba(23,34,46,0.4),0 2px 5px -2px rgba(23,34,46,0.2);'
+            + '  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;'
+            + '  font-size:11px; line-height:1.45; text-align:left; }'
+            + '.aptx-tip .aptx-dialog-head { margin:7px 0 2px; }'
+            + '.aptx-tip .aptx-dialog-head:first-child { margin-top:0; }'
+            + '.aptx-tip .aptx-dialog-line { padding:1px 0; }'
+            + '.aptx-tip .aptx-dialog-line + .aptx-dialog-line { border-top:0; }'
+            + '.aptx-tip .aptx-dialog-key { flex:0 0 auto; min-width:96px; }'
+            + '.aptx-panel .' + PROG_NAME + ' { display:flex; align-items:center; gap:8px; padding:9px 12px; border-bottom:1px solid var(--p-line); font-weight:600; letter-spacing:-0.01em; }'
+            + '.aptx-panel .' + PROGNAMELINK + ',.aptx-panel .' + PROGNAMELINK + ':link,.aptx-panel .' + PROGNAMELINK + ':visited { color:var(--p-accent-ink); text-decoration:none; font-size:12px; border:0; }'
+            + '.aptx-panel .' + PROGNAMELINK + ' { background:none; padding:0; margin:0; cursor:pointer;'
+            + '  font-family:inherit; font-weight:inherit; letter-spacing:inherit; }'
+            + '.aptx-panel .' + PROGNAMELINK + ':hover { text-decoration:underline; }'
+            + '.aptx-dialog-body.aptx-about { padding-top:13px; }'
+            // the label column is narrower here than for node data: these values
+            // are URLs, and they should not have to wrap mid-word
+            + '.aptx-about .aptx-dialog-key { flex-basis:31%; }'
+            + '.aptx-about-head { display:flex; align-items:center; gap:12px; margin-bottom:10px; }'
+            + '.aptx-about-logo { flex:none; width:56px; height:56px; }'
+            + '.aptx-about-logo svg { width:100%; height:100%; display:block; }'
+            + '.aptx-about-name { font-size:15px; font-weight:650; letter-spacing:-0.01em; }'
+            + '.aptx-about-version { color:var(--p-muted); }'
+            + '.aptx-about-blurb { margin:0 0 11px; color:var(--p-muted); }'
+            + '.aptx-about .aptx-dialog-val a,.aptx-about .aptx-dialog-val a:link,'
+            + '.aptx-about .aptx-dialog-val a:visited { color:var(--p-accent-ink); text-decoration:none; }'
+            + '.aptx-about .aptx-dialog-val a:hover { text-decoration:underline; }'
+            // Tree name + description: clamped to a few lines with the full text
+            // in a tooltip (click toggles the clamp). overflow-wrap:anywhere
+            // guarantees even an unbroken string can never widen the panel.
+            + '.aptx-panel .' + TREE_DESC + ' { min-width:0; }'
+            + '.aptx-panel .' + TREE_DESC + '.aptx-clampable { cursor:pointer; }'
+            + '.aptx-panel .' + TREE_DESC + '.aptx-clampable:focus-visible { outline:2px solid var(--p-accent); outline-offset:2px; border-radius:3px; }'
+            + '.aptx-panel .' + TREE_DESC + ' .aptx-tree-name { font-weight:600; font-size:11.5px; line-height:1.35; color:var(--p-ink); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden; }'
+            + '.aptx-panel .' + TREE_DESC + ' .aptx-tree-descr { margin-top:3px; font-size:10px; line-height:1.45; color:var(--p-muted); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }'
+            + '.aptx-panel .' + TREE_DESC + '.aptx-expanded .aptx-tree-name, .aptx-panel .' + TREE_DESC + '.aptx-expanded .aptx-tree-descr { display:block; -webkit-line-clamp:unset; overflow:visible; }'
+            + '.aptx-panel .aptx-panel-title { font-size:12px; }'
+            + '.aptx-panel fieldset { border:0; border-top:1px solid var(--p-line); margin:0; padding:6px 12px; min-width:0; }'
+            + '.aptx-panel legend { float:none; width:auto; padding:0; margin:0 0 5px; font-size:9px; font-weight:700; letter-spacing:0.09em; text-transform:uppercase; color:var(--p-faint); }'
+            + '.aptx-panel label { cursor:pointer; }'
+            + '.aptx-panel input[type=checkbox],.aptx-panel input[type=radio] { accent-color:var(--p-accent); width:13px; height:13px; vertical-align:-2px; margin:0 4px 0 0; }'
+            // checkbox/radio + label as one item (used by the Display Data grid and the inline P/A/C and search-option rows)
+            + '.aptx-panel .aptx-check { display:flex; align-items:center; gap:6px; cursor:pointer; min-width:0; }'
+            + '.aptx-panel .aptx-check > input { margin:0; flex:none; }'
+            + '.aptx-panel .aptx-check > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }'
+            + '.aptx-panel .aptx-checkgrid { display:grid; grid-template-columns:1fr 1fr; gap:3px 10px; }'
+            + '.aptx-panel .aptx-checkgrid .aptx-check { font-size:9px; }'
+            + '.aptx-panel .aptx-checkgrid .aptx-check-wide { grid-column:1 / -1; }'
+            + '.aptx-panel .aptx-subhead { margin:6px 0 3px; font-size:9px; font-weight:700; letter-spacing:0.07em; text-transform:uppercase; color:var(--p-faint); }'
+            + '.aptx-panel .aptx-fieldset-body > .aptx-subhead:first-child { margin-top:0; }'
+            + '.aptx-panel .' + SEARCH_OPTIONS_GROUP + ' { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; }'
+            + '.aptx-panel .' + SEARCH_OPTIONS_GROUP + ' { margin-top:9px; }'
+            + '.aptx-panel .aptx-field-label { display:block; margin:8px 0 3px; font-size:10px; color:var(--p-muted); }'
+            + '.aptx-panel .aptx-search-row { display:flex; align-items:center; gap:6px; margin-bottom:2px; }'
+            + '.aptx-panel .aptx-search-row input[type=text] { flex:1 1 auto; min-width:0; height:26px; }'
+            + '.aptx-panel .aptx-search-row input[type=button] { flex:none; height:26px; width:26px; padding:0; margin:0; }'
+            + '.aptx-panel .aptx-search-menus { display:flex; gap:4px; margin:2px 0 3px; }'
+            + '.aptx-panel .aptx-search-menus select { flex:1 1 0; width:auto; min-width:0; height:24px; font:inherit; }'
+            // red cue for an unmatchable query (bad regex / non-number); box-shadow, since the value boxes carry an inline outline:none
+            + '.aptx-panel .aptx-search-invalid { box-shadow:0 0 0 2px #e5484d; border-color:#e5484d; }'
+            + '.aptx-panel .aptx-combine { display:flex; align-items:center; gap:8px; margin:6px 0 2px; }'
+            + '.aptx-panel .aptx-combine .aptx-field-label { margin:0; flex:none; }'
+            + '.aptx-panel .aptx-combine select { flex:1 1 auto; min-width:0; height:26px; font:inherit; }'
+            // the two segmented controls: display type (phylogram / aligned /
+            // cladogram) and layout (rectangular / circular)
+            + '.aptx-panel .aptx-modebar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }'
+            + '.aptx-panel .aptx-segmented { display:inline-flex; border:1px solid var(--p-line-strong); border-radius:7px; overflow:hidden; }'
+            + '.aptx-panel .aptx-seg { display:flex; align-items:center; justify-content:center; min-width:24px; padding:3px 8px; font-size:11px; font-weight:600; color:var(--p-muted); background:var(--p-surface2); cursor:pointer; border-right:1px solid var(--p-line-strong); transition:background .12s,color .12s; }'
+            + '.aptx-panel .aptx-seg:last-child { border-right:0; }'
+            + '.aptx-panel .aptx-seg > input { position:absolute; width:0; height:0; opacity:0; margin:0; pointer-events:none; }'
+            + '.aptx-panel .aptx-seg:hover { color:var(--p-accent-ink); background:var(--p-accent-weak); }'
+            + '.aptx-panel .aptx-seg:has(> input:checked) { background:var(--p-accent); color:#fff; }'
+            + '.aptx-panel .aptx-seg:has(> input:disabled) { opacity:0.4; cursor:default; }'
+            + '.aptx-panel .aptx-actions { margin-left:auto; display:flex; align-items:center; gap:5px; }'
+            + '.aptx-panel .aptx-theme-btn { flex:none; width:20px; height:20px; display:grid; place-items:center; padding:0; border:1px solid var(--p-line-strong); border-radius:6px; background:var(--p-surface2); color:var(--p-muted); cursor:pointer; font-size:12px; line-height:1; }'
+            + '.aptx-panel .aptx-theme-btn:hover { background:var(--p-accent-weak); color:var(--p-accent-ink); border-color:var(--p-accent); }'
+            + '.aptx-panel input[type=range] { -webkit-appearance:none; appearance:none; display:block; width:100%; height:15px; margin:2px 0 9px; padding:0; background:transparent; cursor:pointer; }'
+            + '.aptx-panel input[type=range]::-webkit-slider-runnable-track { height:4px; border-radius:999px; background:var(--p-line-strong); }'
+            + '.aptx-panel input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:13px; height:13px; margin-top:-4.5px; border-radius:50%; background:var(--p-accent); border:2px solid var(--p-bg); box-shadow:var(--p-shadow-sm); }'
+            + '.aptx-panel input[type=range]::-moz-range-track { height:4px; border-radius:999px; background:var(--p-line-strong); }'
+            + '.aptx-panel input[type=range]::-moz-range-thumb { width:13px; height:13px; border-radius:50%; background:var(--p-accent); border:2px solid var(--p-bg); box-shadow:var(--p-shadow-sm); }'
+            + '.aptx-panel input[type=button], .aptx-panel .aptx-gbtn { font-family:inherit; font-size:11px; height:24px; color:var(--p-ink); background:var(--p-surface2); border:1px solid var(--p-line-strong); border-radius:6px; margin:2px 3px 2px 0; cursor:pointer; transition:background .12s,border-color .12s,color .12s; }'
+            + '.aptx-panel input[type=button]:hover, .aptx-panel .aptx-gbtn:hover { background:var(--p-accent-weak); border-color:var(--p-accent); color:var(--p-accent-ink); }'
+            + '.aptx-panel input[type=button]:disabled, .aptx-panel .aptx-gbtn:disabled { opacity:0.4; cursor:default; }'
+            // Glyph buttons: same chrome as the lettered ones, sized around the
+            // drawn glyph. The glyph inherits the button's colour (currentColor)
+            // and a disabled button fades the whole svg with the button chrome.
+            + '.aptx-panel .aptx-gbtn { display:inline-flex; align-items:center; justify-content:center; min-width:32px; padding:0 7px; vertical-align:middle; }'
+            + '.aptx-msa-scroll { position:fixed; bottom:10px; left:55%; transform:translateX(-50%); width:260px; display:none; z-index:20; }'
+            + '.aptx-panel .aptx-seg:has(input:disabled) { opacity:0.4; }'
+            + '.aptx-panel .aptx-seg:has(input:disabled) { cursor:default; }'
+            + '.aptx-panel .aptx-slider-row { display:flex; align-items:center; gap:7px; margin:3px 0; }'
+            + '.aptx-panel .aptx-slider-row label { flex:0 0 42px; font-size:10px; color:var(--p-muted); }'
+            + '.aptx-panel .aptx-slider-row input[type=range] { flex:1 1 auto; min-width:0; margin:0; }'
+            + '.aptx-panel .aptx-linkbtn { background:none; border:0; padding:1px 0 2px; margin:0; font:inherit; font-size:10px; color:var(--p-accent); cursor:pointer; display:block; }'
+            + '.aptx-panel .aptx-linkbtn:hover { text-decoration:underline; }'
+            + '.aptx-panel .aptx-toolrow { margin-top:5px; }'
+            + '.aptx-panel .aptx-searchnav { align-items:center; gap:4px; margin:2px 0 4px; }'
+            + '.aptx-panel .aptx-searchnav span { flex:1 1 auto; text-align:center; font-weight:600; font-size:11px; color:var(--p-ink); }'
+            + '.aptx-panel .aptx-searchnav .aptx-gbtn:last-child { margin-right:0; }'
+            + '.aptx-found-halo { opacity:0.35; transform-box:fill-box; transform-origin:center; animation:aptx-halo-pulse 1.3s ease-in-out infinite; }'
+            + '@keyframes aptx-halo-pulse { 0%,100% { transform:scale(1); opacity:0.35; } 50% { transform:scale(2.5); opacity:0.12; } }'
+            + '@media (prefers-reduced-motion: reduce) { .aptx-found-halo { animation:none; } }'
+            + '.aptx-panel .aptx-zoomgrid { display:flex; flex-direction:column; align-items:stretch; }'
+            + '.aptx-panel .aptx-zoomgrid > input[type=button] { width:100%; margin-right:0; }'
+            + '.aptx-panel .aptx-zoomrow { display:flex; }'
+            + '.aptx-panel .aptx-zoomrow .aptx-gbtn { flex:1 1 0; padding:0; }'
+            + '.aptx-panel .aptx-zoomrow .aptx-gbtn:last-child { margin-right:0; }'
+            + '.aptx-panel .aptx-glyph { height:14px; width:auto; display:block; overflow:visible; }'
+            + '.aptx-panel .aptx-seg .aptx-glyph { height:13px; }'
+            + '.aptx-panel input[type=text],.aptx-panel select { font-family:inherit; font-size:11px; color:var(--p-ink); background:var(--p-surface2); border:1px solid var(--p-line-strong); border-radius:6px; max-width:100%; padding:3px 6px; }'
+            + '.aptx-panel input[type=text]:focus,.aptx-panel select:focus { outline:none; border-color:var(--p-accent); box-shadow:0 0 0 3px var(--p-accent-weak); }'
+            // --- collapsible sections, internal scroll, whole-panel hide ---
+            // the panel is a child of the tree's container now, so it can be held
+            // to that container's height rather than the whole viewport's
+            + '.aptx-panel { display:flex; flex-direction:column; max-height:calc(100% - 20px); }'
+            + '.aptx-panel > .aptx-body { overflow-y:auto; overflow-x:hidden; min-height:0; }'
+            + '.aptx-panel > .aptx-body::-webkit-scrollbar { width:9px; }'
+            + '.aptx-panel > .aptx-body::-webkit-scrollbar-thumb { background:var(--p-line-strong); border-radius:9px; border:2px solid var(--p-bg); }'
+            + '.aptx-panel legend.aptx-legend-toggle { display:flex; align-items:center; width:100%; cursor:pointer; }'
+            + '.aptx-panel legend.aptx-legend-toggle::after { content:"\\25BE"; margin-left:auto; font-size:12px;'
+            + '  line-height:1; color:var(--p-muted); transition:transform .15s,color .15s; }'
+            + '.aptx-panel legend.aptx-legend-toggle:hover::after { color:var(--p-accent-ink); }'
+            + '.aptx-panel legend.aptx-legend-toggle:hover { color:var(--p-accent-ink); }'
+            + '.aptx-panel #' + EXPORT_FORMAT_SELECT + ' { margin-left:6px; }'
+            + '.aptx-panel fieldset.aptx-collapsed > legend.aptx-legend-toggle::after { transform:rotate(-90deg); }'
+            + '.aptx-panel fieldset.aptx-collapsed > legend { margin-bottom:0; }'
+            + '.aptx-panel fieldset.aptx-collapsed > .aptx-fieldset-body { display:none; }'
+            + '.aptx-panel .aptx-hide-btn { flex:none; width:20px; height:20px; display:grid; place-items:center; padding:0; border:1px solid var(--p-line-strong); border-radius:6px; background:var(--p-surface2); color:var(--p-muted); cursor:pointer; font-size:15px; line-height:1; }'
+            + '.aptx-panel .aptx-hide-btn:hover { background:var(--p-accent-weak); color:var(--p-accent-ink); border-color:var(--p-accent); }'
+            + '.aptx-panel.aptx-hidden > .aptx-body { display:none; }'
+            + '.aptx-panel.aptx-hidden > .' + PROG_NAME + ' { border-bottom:0; }';
+        let style = document.createElement('style');
+        style.id = PANEL_STYLE_ID;
+        style.textContent = css;
+        document.head.appendChild(style);
+    }
+
+    // Post-processes a control panel once: moves its sections into a scrolling
+    // body under the fixed header, adds a hide/show toggle to the header, and
+    // makes each titled section (a fieldset with a legend) collapse on click.
+    // Together these keep the panel from running off the screen and let it be
+    // folded away entirely.
+    function enhancePanel(panel, title) {
+        if (!panel || panel.dataset.aptxEnhanced) {
+            return;
+        }
+        panel.dataset.aptxEnhanced = '1';
+
+        let header = panel.querySelector('.' + PROG_NAME);
+
+        // Panels without their own header (the legend/visualization panel) get
+        // one built from the given title, so they gain the same header bar and
+        // hide button as the main control panel.
+        if (!header && title) {
+            header = document.createElement('div');
+            header.className = PROG_NAME;
+            let titleEl = document.createElement('span');
+            titleEl.className = 'aptx-panel-title';
+            titleEl.textContent = title;
+            header.appendChild(titleEl);
+            panel.insertBefore(header, panel.firstChild);
+        }
+
+        // Move everything after the header into a scrolling body.
+        let body = document.createElement('div');
+        body.className = 'aptx-body';
+        let node = header ? header.nextSibling : panel.firstChild;
+        while (node) {
+            let next = node.nextSibling;
+            body.appendChild(node);
+            node = next;
+        }
+        panel.appendChild(body);
+
+        // Header actions: the light/dark switch (main panel only) and the
+        // whole-panel hide/show toggle, grouped at the right of the header.
+        if (header) {
+            let actions = document.createElement('div');
+            actions.className = 'aptx-actions';
+
+            let progName = header.querySelector('.' + PROGNAMELINK);
+            if (progName) {
+                // Clicking the title used to navigate away to the project site;
+                // it opens the About box, which links there among other places.
+                progName.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    showAboutDialog();
+                });
+
+                let themeBtn = document.createElement('button');
+                themeBtn.type = 'button';
+                themeBtn.className = 'aptx-theme-btn';
+                themeBtn.title = 'Switch between light and dark';
+                themeBtn.innerHTML = panelThemeIcon();
+                themeBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    togglePanelTheme();
+                });
+                actions.appendChild(themeBtn);
+            }
+
+            let toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'aptx-hide-btn';
+            toggle.title = 'Hide / show the controls';
+            toggle.textContent = '–';
+            toggle.addEventListener('click', function (e) {
+                e.stopPropagation();
+                let hidden = panel.classList.toggle('aptx-hidden');
+                toggle.textContent = hidden ? '+' : '–';
+            });
+            actions.appendChild(toggle);
+
+            header.appendChild(actions);
+        }
+
+        // Collapsible sections: wrap each titled fieldset's content in a body
+        // element (so collapsing hides everything under the legend, including
+        // bare text labels like the slider captions) and toggle it via the legend.
+        let fieldsets = body.querySelectorAll('fieldset');
+        for (let i = 0; i < fieldsets.length; ++i) {
+            let fieldset = fieldsets[i];
+            let legend = fieldset.querySelector('legend');
+            if (!legend) {
+                continue;
+            }
+            let fsBody = document.createElement('div');
+            fsBody.className = 'aptx-fieldset-body';
+            let n = legend.nextSibling;
+            while (n) {
+                let next = n.nextSibling;
+                fsBody.appendChild(n);
+                n = next;
+            }
+            fieldset.appendChild(fsBody);
+            legend.classList.add('aptx-legend-toggle');
+            legend.addEventListener('click', function () {
+                fieldset.classList.toggle('aptx-collapsed');
+            });
+        }
+
+        // Apply the current light/dark choice to this (and every) panel.
+        applyPanelTheme();
+    }
+
+    // Safely binds an event handler to an element by id (replaces jQuery
+    // $('#' + id).click/.on/.bind/.mousedown/.keyup(...)). A missing element is
+    // a no-op, matching jQuery's behavior on an empty selection.
+    function on(id, evt, handler) {
+        let el = byId(id);
+        if (el) {
+            el.addEventListener(evt, handler);
+        }
+    }
+
+    // Press-and-hold binding for a button by id (replaces jQuery
+    // $('#' + id).mousedown(down).bind('mouseup mouseleave', up)): the down
+    // handler fires on press, the up handler on release or when the pointer
+    // leaves the button.
+    function onHold(id, downHandler, upHandler) {
+        let el = byId(id);
+        if (el) {
+            el.addEventListener('mousedown', downHandler);
+            el.addEventListener('mouseup', upHandler);
+            el.addEventListener('mouseleave', upHandler);
+            // Keyboard activation: Enter or Space raises a click with detail 0
+            // (a real mouse click carries a click count). One step per press,
+            // no repeat -- and the mouse path never reaches this.
+            el.addEventListener('click', function (event) {
+                if (event.detail === 0) {
+                    downHandler();
+                    upHandler();
+                }
+            });
+        }
+    }
+
+    // Maps a d3 v3 symbol-type name (string) to a d3 v7 symbol-type constant.
+    // v7 dropped the separate up/down triangles, so both map to symbolTriangle.
+    function d3SymbolType(shapeName) {
+        switch (shapeName) {
+            case 'square':
+                return d3.symbolSquare;
+            case 'diamond':
+                return d3.symbolDiamond;
+            case 'triangle-up':
+            case 'triangle-down':
+            case 'triangle':
+                return d3.symbolTriangle;
+            case 'cross':
+                return d3.symbolCross;
+            case 'star':
+                return d3.symbolStar;
+            case 'wye':
+                return d3.symbolWye;
+            case 'circle':
+            default:
+                return d3.symbolCircle;
+        }
+    }
+
+    function getSliderValue(e) {
+        return parseFloat(e.target.value);
+    }
+
+    function setSliderValue(id, value) {
+        let el = document.getElementById(id);
+        if (el) {
+            el.value = value;
+        }
+    }
+
+    // Initializes a native range input (replaces the former jQuery UI slider).
+    // The 'input' event fires continuously while dragging, covering what jQuery
+    // UI split into its 'slide' and 'change' callbacks.
+    function initSlider(id, min, max, step, value, onInput) {
+        let el = document.getElementById(id);
+        if (el) {
+            el.min = min;
+            el.max = max;
+            el.step = step;
+            el.value = value;
+            el.addEventListener('input', onInput);
+        }
+    }
+
+    // Shows a modal popup with the given HTML content (replaces the former
+    // jQuery UI dialog used for the node/sequence data popups). Only one such
+    // dialog exists at a time; opening a new one removes the previous. Uses the
+    // native <dialog> element, so Escape and the close button both dismiss it.
+    // With mono set the body is shown as a preformatted monospaced block, which
+    // is what a FASTA sequence needs; otherwise it is laid out as label/value.
+    // Content arrives as "Label: value" lines separated by <br>. Setting the
+    // label part apart makes a wall of such lines scannable. Lines without a
+    // label (a heading like "Taxonomy", or a FASTA sequence) are left alone.
+    function markUpDataLabels(escaped) {
+        return escaped.split('<br>').map(function (line) {
+            if (!line.trim()) {
+                return '';
+            }
+            let m = /^(\s*-*\s*[^:<]{1,40}?):\s(.*)$/.exec(line);
+            if (!m) {
+                // no label: a section heading such as "Taxonomy" or "Sequence"
+                return '<div class="aptx-dialog-head">' + line.trim() + '</div>';
+            }
+            // the source marks sub-entries with leading dashes; the layout shows
+            // that relationship now, so the dashes only add noise
+            let key = m[1].replace(/^[\s-]+/, '');
+            return '<div class="aptx-dialog-line"><span class="aptx-dialog-key">' + key
+                + '</span><span class="aptx-dialog-val">' + m[2] + '</span></div>';
+        }).join('');
+    }
+
+    // The shell every modal shares: title bar with a close button, a body, the
+    // panel's light/dark choice, and removal on close. Returns the body for the
+    // caller to fill. Only one dialog of a given id exists at a time.
+    function makeDialogShell(id, title, width) {
+        let existing = document.getElementById(id);
+        if (existing) {
+            existing.remove();
+        }
+        let dialog = document.createElement('dialog');
+        dialog.id = id;
+        dialog.className = 'aptx-dialog';
+        if (_panelTheme) {
+            dialog.classList.add('aptx-' + _panelTheme); // follow the panel's light/dark choice
+        }
+        dialog.style.width = width + 'px';
+
+        let titlebar = document.createElement('div');
+        titlebar.className = 'aptx-dialog-title';
+        let name = document.createElement('span');
+        name.className = 'aptx-dialog-name';
+        name.textContent = title;
+        titlebar.appendChild(name);
+
+        let closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'aptx-dialog-close';
+        closeButton.title = 'Close';
+        closeButton.setAttribute('aria-label', 'Close');
+        closeButton.textContent = '✕';
+        closeButton.addEventListener('click', function () {
+            dialog.close();
+        });
+        titlebar.appendChild(closeButton);
+
+        let body = document.createElement('div');
+        body.className = 'aptx-dialog-body';
+
+        dialog.appendChild(titlebar);
+        dialog.appendChild(body);
+        document.body.appendChild(dialog);
+        dialog.addEventListener('close', function () {
+            dialog.remove();
+        });
+        return {dialog: dialog, body: body};
+    }
+
+    function showNodeDataDialog(title, htmlContent, mono, width, height) {
+        let shell = makeDialogShell(NODE_DATA, title, width);
+        if (mono) {
+            shell.body.classList.add('aptx-dialog-mono');
+        }
+        // htmlContent is built from tree-file text with <br> separators; escape
+        // everything else so a crafted name / property value cannot inject markup.
+        let escaped = escapeHtmlKeepBreaks(htmlContent);
+        shell.body.innerHTML = mono ? escaped : markUpDataLabels(escaped);
+        shell.body.style.maxHeight = height + 'px';
+        shell.dialog.showModal();
+    }
+
+    // The About box behind the panel's title. Everything here is fixed text and
+    // fixed URLs -- no tree data reaches it -- so the links are built as real
+    // elements rather than markup.
+    function showAboutDialog() {
+        let shell = makeDialogShell(ABOUT_DIALOG, 'About', 380);
+        shell.body.classList.add('aptx-about');
+
+        let head = document.createElement('div');
+        head.className = 'aptx-about-head';
+        let logo = document.createElement('div');
+        logo.className = 'aptx-about-logo';
+        logo.innerHTML = ARCHAEOPTERYX_LOGO_SVG;
+        head.appendChild(logo);
+
+        let titles = document.createElement('div');
+        let n = document.createElement('div');
+        n.className = 'aptx-about-name';
+        n.textContent = NAME;
+        let v = document.createElement('div');
+        v.className = 'aptx-about-version';
+        v.textContent = 'Version ' + VERSION;
+        titles.appendChild(n);
+        titles.appendChild(v);
+        head.appendChild(titles);
+        shell.body.appendChild(head);
+
+        let blurb = document.createElement('p');
+        blurb.className = 'aptx-about-blurb';
+        blurb.textContent = 'Visualization and analysis of highly annotated phylogenetic trees.';
+        shell.body.appendChild(blurb);
+
+        [['Website', WEBSITE, 'cmzmasek.github.io/archaeopteryx-js'],
+            ['Desktop version', DESKTOP_WEBSITE, 'cmzmasek.github.io/archaeopteryx'],
+            ['Source code', SOURCE_WEBSITE, 'github.com/cmzmasek/archaeopteryx-js'],
+            ['License', LICENSE_WEBSITE, LICENSE_NAME]].forEach(function (row) {
+            let line = document.createElement('div');
+            line.className = 'aptx-dialog-line';
+            let key = document.createElement('span');
+            key.className = 'aptx-dialog-key';
+            key.textContent = row[0];
+            let val = document.createElement('span');
+            val.className = 'aptx-dialog-val';
+            let a = document.createElement('a');
+            a.href = row[1];
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = row[2];
+            val.appendChild(a);
+            line.appendChild(key);
+            line.appendChild(val);
+            shell.body.appendChild(line);
+        });
+
+        shell.dialog.showModal();
+    }
+
+    // Makes an element draggable within its offset parent using pointer events
+    // (replaces jQuery UI .draggable({containment: 'parent'})). The element is
+    // expected to be positioned (the control panels are position:absolute);
+    // dragging updates its left/top. Drags that begin on an interactive control
+    // are ignored, matching jQuery UI's default cancel behavior.
+    function makeDraggableWithinParent(el) {
+        if (!el) {
+            return;
+        }
+        let startX = 0, startY = 0, startLeft = 0, startTop = 0, dragging = false;
+
+        function onMove(e) {
+            if (!dragging) {
+                return;
+            }
+            let newLeft = startLeft + (e.clientX - startX);
+            let newTop = startTop + (e.clientY - startY);
+            let parent = el.offsetParent;
+            if (parent) {
+                newLeft = Math.max(0, Math.min(newLeft, parent.clientWidth - el.offsetWidth));
+                newTop = Math.max(0, Math.min(newTop, parent.clientHeight - el.offsetHeight));
+            }
+            el.style.left = newLeft + 'px';
+            el.style.top = newTop + 'px';
+        }
+
+        function onUp() {
+            dragging = false;
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onUp);
+        }
+
+        el.addEventListener('pointerdown', function (e) {
+            let t = e.target;
+            // Don't start a drag on an interactive control, or on the clampable
+            // tree name/description block (so a click there toggles it instead of
+            // moving the panel and then firing the toggle on release).
+            if (t !== el && t.closest('input, select, button, textarea, label, a, option, legend, .' + TREE_DESC + '.aptx-clampable')) {
+                return;
+            }
+            dragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            startLeft = el.offsetLeft;
+            startTop = el.offsetTop;
+            document.addEventListener('pointermove', onMove);
+            document.addEventListener('pointerup', onUp);
+        });
+    }
+
+
+    function increaseFontSizes() {
+        stepFontSizes(SLIDER_STEP * 2);
+    }
+
+    function decreaseFontSizes() {
+        stepFontSizes(-SLIDER_STEP * 2);
+    }
+
+    // The keyboard font-size shortcuts, in terms of the single base size.
+    function stepFontSizes(step) {
+        let base = clampFontSize(_state.externalNodeFontSize + step);
+        if (base === _state.externalNodeFontSize) {
+            return; // already at the end of the range
+        }
+        setFontSizes(base);
+        setSliderValue(FONT_SIZE_SLIDER, _state.externalNodeFontSize);
+        update(null, 0, true);
+    }
+
+
+    // The control panel is created inside the tree's own container and placed
+    // against it. It used to be built into a div the embedder had to supply and
+    // position themselves, offset by _offsetTop to line it up -- and _offsetTop
+    // was read through the d3 v3 selection API, so on d3 v7 it stayed 0 and the
+    // panel landed at the top of the PAGE however far down the tree began.
+    function makeControlPanelElement() {
+        let container = _container;
+        if (!container) {
+            return null;
+        }
+        // absolute placement below needs the container to be a containing block
+        if (getComputedStyle(container).position === 'static') {
+            container.style.position = 'relative';
+        }
+        container.style.textAlign = 'left';
+        let panel = document.createElement('div');
+        container.appendChild(panel);
+        return panel;
+    }
+
+    function createGui() {
+
+
+        setStyles(_container, {
+            'font-style': 'normal',
+            'font-weight': 'normal',
+            'text-decoration': 'none',
+            'text-align': 'left',
+            'border-color': 'LightGray'
+        });
+
+
+        // The tooltip's appearance is fixed, so it is set ONCE here rather than
+        // animated on every hover. In particular position:absolute has to be in
+        // place before the first hover: while it is still static, the left/top
+        // set on mousemove do nothing and the tooltip sits in the page flow, so
+        // applying it through a transition made the first tooltip fly in from
+        // the corner (and only the first, since the style stuck afterwards).
+        // Appearance comes from the stylesheet (same palette as the panel, the
+        // node menu and the dialog); only opacity is animated on hover.
+        // The tooltip, the node menu and the node-data dialog all draw on these
+        // styles, and they exist whether or not the embedder asked for control
+        // panels -- so inject before the tooltip rather than inside the two
+        // "did we get a panel div?" branches below, which is where this used to
+        // live. Injecting twice is a no-op.
+        injectPanelStyles();
+
+        if (!_node_mouseover_div) {
+            _node_mouseover_div = d3.select("body").append("div")
+                .attr("class", "node_mouseover_tooltip aptx-tip")
+                .style("opacity", 1e-6);
+        }
+
+
+        let c0 = makeControlPanelElement();
+
+        if (c0) {
+            c0.classList.add('aptx-panel');
+            setStyles(c0, {
+                'position': 'absolute',
+                'left': CONTROLS_0_LEFT_DEFAULT,
+                'top': CONTROLS_0_TOP_DEFAULT,
+                'padding': '0px',
+                'margin': '0'
+            });
+
+            makeDraggableWithinParent(c0);
+
+            c0.insertAdjacentHTML('beforeend',makeProgramDesc());
+
+            let treeDescFieldset = makeTreeDesc();
+            if (treeDescFieldset) {
+                c0.appendChild(treeDescFieldset);
+            }
+
+            c0.insertAdjacentHTML('beforeend',makePhylogramControl());
+
+            insertVisualizationControls(c0);
+
+            c0.insertAdjacentHTML('beforeend',makeDisplayControl());
+
+            c0.insertAdjacentHTML('beforeend',makeZoomControl());
+
+
+            c0.insertAdjacentHTML('beforeend',makeSliders());
+
+            c0.insertAdjacentHTML('beforeend',makeSearchBoxes());
+
+            if (_settings.enableDownloads) {
+                c0.insertAdjacentHTML('beforeend',makeDownloadSection());
+            }
+
+            enhancePanel(c0);
+
+            // After enhancePanel has wrapped the sections and the panel has its
+            // final width, wire the tree name/description block's expand control.
+            if (treeDescFieldset) {
+                enableTreeDescExpand(c0.querySelector('.' + TREE_DESC));
+            }
+
+            // Applied LAST, after the clamp check above: that check reads
+            // scrollHeight/clientHeight, which both read 0 on a display:none
+            // ancestor, so collapsing first would leave a genuinely-clamped
+            // tree name without its expand affordance. Same class and glyph
+            // flip the header's own hide/show button uses, so a later click on
+            // it re-expands the panel exactly as if the user had collapsed it
+            // themselves -- this is just that starting state.
+            if (_settings.collapseControlPanel) {
+                c0.classList.add('aptx-hidden');
+                let hideBtn = c0.querySelector('.aptx-hide-btn');
+                if (hideBtn) {
+                    hideBtn.textContent = '+';
+                }
+            }
+        }
+
+
+        // (The text buttons used to get their look forced here as inline styles
+        // -- a fixed 26px width for all, 104px for Y+/Y-, font resets. That is
+        // the stylesheet's job now: the search row sizes its R button, and the
+        // zoom grid stretches Y+/Y- to the exact width of the button row.)
+
+        const downloadButton = byId(DOWNLOAD_BUTTON);
+
+        if (downloadButton) {
+            setStyles(downloadButton, {
+                'width': '60px', 'margin-bottom': '3px'
+            });
+        }
+
+
+        on(SEARCH_FIELD_0, 'keyup', search0);
+
+        on(SEARCH_FIELD_1, 'keyup', search1);
+
+        on(SEARCH_VALUE2_0, 'keyup', search0);
+
+        on(SEARCH_VALUE2_1, 'keyup', search1);
+
+        on(SEARCH_FIELD_SELECT_0, 'change', function () { onSearchFieldChanged(0); });
+
+        on(SEARCH_FIELD_SELECT_1, 'change', function () { onSearchFieldChanged(1); });
+
+        on(SEARCH_MODE_SELECT_0, 'change', function () { onSearchModeChanged(0); });
+
+        on(SEARCH_MODE_SELECT_1, 'change', function () { onSearchModeChanged(1); });
+
+        on(SEARCH_COMBINE_SELECT, 'change', runSearches);
+
+        on(PHYLOGRAM_BUTTON, 'click', toPhylogram);
+
+        on(PHYLOGRAM_ALIGNED_BUTTON, 'click', toAlignedPhylogram);
+
+        on(CLADOGRAM_BUTTON, 'click', toCladegram);
+
+        on(NODE_NAME_CB, 'click', nodeNameCbClicked);
+
+        on(TAXONOMY_CB, 'click', taxonomyCbClicked);
+
+        on(SEQUENCE_CB, 'click', sequenceCbClicked);
+
+        on(CONFIDENCE_VALUES_CB, 'click', confidenceValuesCbClicked);
+        on(SUPPORT_DOTS_CB, 'click', supportDotsCbClicked);
+        on(SEARCH_B_TOGGLE, 'click', revealSearchB);
+        on(SEARCH_NAV_PREV, 'click', function () {
+            stepToFoundNode(-1);
+        });
+        on(SEARCH_NAV_NEXT, 'click', function () {
+            stepToFoundNode(1);
+        });
+
+        on(BRANCH_LENGTH_VALUES_CB, 'click', branchLengthsCbClicked);
+
+        on(NODE_EVENTS_CB, 'click', nodeEventsCbClicked);
+
+        on(BRANCH_EVENTS_CB, 'click', branchEventsCbClicked);
+
+        on(INTERNAL_LABEL_CB, 'click', internalLabelsCbClicked);
+
+        on(EXTERNAL_LABEL_CB, 'click', externalLabelsCbClicked);
+
+        on(VIS_CB, 'click', visCbClicked);
+
+
+        on(VISUAL_STYLES_CB, 'click', visualStylesCbClicked);
+
+        on(DYNAHIDE_CB, 'click', dynaHideCbClicked);
+        on(MSA_CB, 'click', msaCbClicked);
+        on(GENOME_TRACKS_CB, 'click', genomeTracksCbClicked);
+        on(GENUS_BANDS_CB, 'click', genusBandsCbClicked);
+        on(HOMOLOGY_LINKS_CB, 'click', homologyLinksCbClicked);
+        on(HOMOLOGY_IDENT_CB, 'click', homologyIdentsCbClicked);
+        on(TIME_AXIS_CB, 'click', timeAxisCbClicked);
+        on(TIME_GRID_CB, 'click', timeGridCbClicked);
+
+        on(LAYOUT_RECT_BUTTON, 'click', layoutButtonClicked);
+
+        on(LAYOUT_CIRC_BUTTON, 'click', layoutButtonClicked);
+        on(LAYOUT_UNROOTED_BUTTON, 'click', layoutButtonClicked);
+
+        on(SHORTEN_NODE_NAME_CB, 'click', shortenCbClicked);
+
+        if (_nodeLabels) {
+            for (const [key, value] of Object.entries(_nodeLabels)) {
+                if (value.label && value.showButton === true && value.propertyRef && value.description) {
+                    const cb_id = makeIdForCustomCheckboxButton(key);
+                    on(cb_id, 'click', function () {
+                        customCbClicked(cb_id);
+                    });
+                    if (value.selected === true) {
+                        setCheckboxValue(cb_id, true);
+                    }
+                }
+            }
+        }
+
+        on(LABEL_COLOR_SELECT_MENU, 'change', function () {
+            let v = this.value;
+            if (v && v !== DEFAULT && _vis && _vis.byId[v]) {
+                _vis.colorId = v;
+                // One colour paints the label AND the node, so choosing one
+                // switches visualizations on -- otherwise half of what the
+                // control promises would not show.
+                _state.showVisualizations = true;
+                setCheckboxValue(VIS_CB, true);
+            } else if (_vis) {
+                _vis.colorId = null;
+            }
+            removeColorLegend(LEGEND_LABEL_COLOR);
+            update(null, 0);
+        });
+
+        on(NODE_SHAPE_SELECT_MENU, 'change', function () {
+            let v = this.value;
+            if (v && v !== DEFAULT && _vis && _vis.byId[v] && _vis.byId[v].shape) {
+                _vis.shapeId = v;
+                _state.showVisualizations = true;
+                setCheckboxValue(VIS_CB, true);
+            } else if (_vis) {
+                _vis.shapeId = null;
+            }
+            removeShapeLegend(LEGEND_NODE_SHAPE);
+            resetVis();
+            update(null, 0);
+            update(null, 0);
+        });
+
+                initSlider(NODE_SIZE_SLIDER, NODE_SIZE_MIN, NODE_SIZE_MAX, SLIDER_STEP, _state.nodeSizeDefault, changeNodeSize);
+
+        initSlider(BRANCH_WIDTH_SLIDER, BRANCH_WIDTH_MIN, BRANCH_WIDTH_MAX, SLIDER_STEP, _state.branchWidthDefault, changeBranchWidth);
+
+        initSlider(FONT_SIZE_SLIDER, FONT_SIZE_MIN, FONT_SIZE_MAX, SLIDER_STEP, _state.externalNodeFontSize, changeFontSize);
+
+        setStylesAll('#' + SEARCH_FIELD_0 + ', #' + SEARCH_FIELD_1, {
+            'font': 'inherit',
+            'color': 'inherit',
+            'text-align': 'left',
+            'outline': 'none',
+            'cursor': 'text'
+        });
+
+        onHold(ZOOM_IN_Y, function () {
+            zoomInY();
+            _intervalId = setInterval(zoomInY, ZOOM_INTERVAL);
+        }, function () {
+            clearInterval(_intervalId);
+        });
+
+        onHold(ZOOM_OUT_Y, function () {
+            zoomOutY();
+            _intervalId = setInterval(zoomOutY, ZOOM_INTERVAL);
+        }, function () {
+            clearInterval(_intervalId);
+        });
+
+        onHold(ZOOM_IN_X, function () {
+            zoomInX();
+            _intervalId = setInterval(zoomInX, ZOOM_INTERVAL);
+        }, function () {
+            clearInterval(_intervalId);
+        });
+
+        onHold(ZOOM_OUT_X, function () {
+            zoomOutX();
+            _intervalId = setInterval(zoomOutX, ZOOM_INTERVAL);
+        }, function () {
+            clearInterval(_intervalId);
+        });
+
+        on(ZOOM_TO_FIT, 'click', zoomToFit);
+
+        on(ZOOM_TO_EXPAND_Y, 'click', zoomToExpandY);
+        on(FIT_WIDTH_BUTTON, 'click', fitWidthButtonPressed);
+
+        on(RETURN_TO_SUPERTREE_BUTTON, 'click', returnToSupertreeButtonPressed);
+
+        on(RETURN_TO_SUPERTREE_BUTTON_BY_ONE, 'click', returnToSupertreeButtonByOnePressed);
+
+        on(LADDERIZE_BUTTON, 'click', ladderizeButtonPressed);
+
+        on(MIDPOINT_ROOT_BUTTON, 'click', midpointRootButtonPressed);
+
+        // Search Controls
+        // ---------------
+
+        on(SEARCH_OPTIONS_CASE_SENSITIVE_CB, 'click', searchOptionsCaseSenstiveCbClicked);
+        on(SEARCH_OPTIONS_NEGATE_RES_CB, 'click', searchOptionsNegateResultCbClicked);
+
+        on(RESET_SEARCH_A_BTN, 'click', resetSearch0);
+        on(RESET_SEARCH_B_BTN, 'click', resetSearch1);
+
+        // Visualization Legends
+        // ---------------------
+
+
+
+
+
+        // ----------------
+
+        if (downloadButton) {
+            downloadButton.addEventListener('click', downloadButtonPressed);
+        }
+
+        setStyles(byId(EXPORT_FORMAT_SELECT), {
+            'font': 'inherit', 'color': 'inherit'
+        });
+
+        // ---------------
+
+        // Visualizations
+        // ---------------
+
+        setStyles(byId(LABEL_COLOR_SELECT_MENU), {
+            'font': 'inherit', 'color': 'inherit'
+        });
+
+
+        setStyles(byId(NODE_SHAPE_SELECT_MENU), {
+            'font': 'inherit', 'color': 'inherit'
+        });
+
+
+
+
+
+
+
+        // the page-level handlers bind ONCE: a relaunch must not stack a
+        // second copy of every shortcut and wheel action
+        if (!_docListenersBound) {
+        _docListenersBound = true;
+
+        bindDoc('keyup', function (e) {
+            // The DELIBERATELY minimal shortcut set (user decision,
+            // 2026-09-03): Esc/Home reset, O cycles the overview corner,
+            // PageUp/PageDown size the font, and the wheel zooms. Everything
+            // else is a button -- the old Alt+letter combos were near-
+            // undiscoverable (macOS labels the key Option and types glyphs
+            // with it).
+            if (isTypingTarget(e.target)) {
+                return; // nothing fires from inside a text box
+            }
+            if (e.keyCode === VK_ESC || e.keyCode === VK_HOME) {
+                if (_menuConsumedEsc) {
+                    _menuConsumedEsc = false; // that Esc only closed the popup
+                } else {
+                    escPressed();
+                }
+            } else if ((e.keyCode === VK_O) && !e.ctrlKey && !e.metaKey && !e.shiftKey
+                && !isTypingTarget(e.target)) {
+                moveOverviewToNextCorner(); // as on the desktop
+            }
+        });
+
+        bindDoc('keydown', function (e) {
+            if (isTypingTarget(e.target)) {
+                return;
+            }
+            if (e.keyCode === VK_PAGE_UP) {
+                increaseFontSizes();
+            } else if (e.keyCode === VK_PAGE_DOWN) {
+                decreaseFontSizes();
+            }
+        });
+
+
+        bindDoc('wheel', function (e) {
+            if (e.shiftKey) {
+                // Browsers turn a shifted wheel into HORIZONTAL scrolling: the
+                // movement arrives in deltaX and deltaY is 0. Testing deltaY
+                // alone therefore sent every shifted wheel down the "zoom in"
+                // branch, whichever way the wheel actually turned. Take whichever
+                // axis carries the scroll.
+                let delta = (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) ? e.deltaY : e.deltaX;
+                if (delta === 0) {
+                    return;
+                }
+                if (delta > 0) {
+                    if (e.ctrlKey) {
+                        decreaseFontSizes();
+                    } else if (e.altKey && !radialDisplay()) {
+                        zoomOutX(BUTTON_ZOOM_OUT_FACTOR_SLOW);
+                    } else {
+                        // in the radial layouts EVERY wheel zoom is the one
+                        // uniform zoom -- the wheel never rotates
+                        zoomOutY(BUTTON_ZOOM_OUT_FACTOR_SLOW);
+                    }
+                } else {
+                    if (e.ctrlKey) {
+                        increaseFontSizes();
+                    } else if (e.altKey && !radialDisplay()) {
+                        zoomInX(BUTTON_ZOOM_IN_FACTOR_SLOW);
+                    } else {
+                        zoomInY(BUTTON_ZOOM_IN_FACTOR_SLOW);
+                    }
+                }
+                // To prevent the page from scrolling:
+                e.preventDefault();
+                return;
+            }
+            // A plain wheel over the tree zooms BOTH axes, exactly as pressing
+            // Y+ and X+ together does (and Y-/X- the other way): the tree's
+            // layout grows or shrinks while the labels stay the size they were.
+            // Only over the tree -- elsewhere the wheel must still scroll the
+            // control panel or the page.
+            if (!_baseSvg || !_baseSvg.node().contains(e.target)) {
+                return;
+            }
+            if (e.deltaY > 0) {
+                zoomOutY(BUTTON_ZOOM_OUT_FACTOR_SLOW);
+                if (!radialDisplay()) {
+                    zoomOutX(BUTTON_ZOOM_OUT_FACTOR_SLOW); // radial: zoom only, never rotate
+                }
+            } else if (e.deltaY < 0) {
+                zoomInY(BUTTON_ZOOM_IN_FACTOR_SLOW);
+                if (!radialDisplay()) {
+                    zoomInX(BUTTON_ZOOM_IN_FACTOR_SLOW);
+                }
+            }
+            e.preventDefault();
+        }, {passive: false});
+        }
+
+        // --------------------------------------------------------------
+        // Functions to make GUI elements
+        // --------------------------------------------------------------
+
+        function makeProgramDesc() {
+            let h = "";
+            h = h.concat('<div class=' + PROG_NAME + '>');
+            h = h.concat('<button type="button" class="' + PROGNAMELINK + '" title="About ' + NAME + '">' + NAME + ' ' + VERSION + '</button>');
+            h = h.concat('</div>');
+            return h;
+        }
+
+        // The tree's name and description (when present). Both can be very
+        // long: they are clamped to a few lines (never widening the panel --
+        // overflow-wrap breaks even unbroken strings), with the full text in a
+        // tooltip; clicking the block toggles the clamp.
+        // The tree's name and description (when present) as a DOM block, or null
+        // when there is nothing to show. Built with textContent -- no HTML string,
+        // so tree-file text needs no escaping here. Both can be very long, so CSS
+        // clamps each to a few lines; the caller (enableTreeDescExpand) adds the
+        // click/keyboard expand affordance only when the text actually overflows.
+        function makeTreeDesc() {
+            let name = _treeData.name ? String(_treeData.name).trim() : '';
+            let desc = _treeData.description ? String(_treeData.description).trim() : '';
+            if (!name && !desc) {
+                return null;
+            }
+            let fieldset = document.createElement('fieldset');
+            let block = document.createElement('div');
+            block.className = TREE_DESC;
+            let tooltip = '';
+            if (name) {
+                let nameEl = document.createElement('div');
+                nameEl.className = 'aptx-tree-name';
+                nameEl.textContent = name;
+                block.appendChild(nameEl);
+                tooltip = 'Name: ' + name;
+            }
+            if (desc) {
+                let descEl = document.createElement('div');
+                descEl.className = 'aptx-tree-descr';
+                descEl.textContent = desc;
+                block.appendChild(descEl);
+                tooltip += (tooltip ? '\n\n' : '') + 'Description: ' + desc;
+            }
+            block.title = tooltip;
+            fieldset.appendChild(block);
+            return fieldset;
+        }
+
+        // Make the tree name/description block a keyboard-accessible
+        // expand/collapse control, but only while its text is actually clamped
+        // (otherwise the pointer cursor + click would be a misleading no-op).
+        // Clamp state is re-evaluated whenever the block's size changes -- the
+        // panel only reaches its final width after construction, and it can
+        // change again on window resize -- but never while expanded, since
+        // unclamped text would read as "fits".
+        function enableTreeDescExpand(block) {
+            if (!block) {
+                return;
+            }
+            let toggle = function () {
+                if (!block.classList.contains('aptx-clampable')) {
+                    return; // nothing is clamped -> not an interactive control
+                }
+                let expanded = block.classList.toggle('aptx-expanded');
+                block.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            };
+            block.addEventListener('click', toggle);
+            block.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                    e.preventDefault();
+                    toggle();
+                }
+            });
+            let evaluate = function () {
+                if (block.classList.contains('aptx-expanded')) {
+                    return;
+                }
+                let clamped = false;
+                let parts = block.querySelectorAll('.aptx-tree-name, .aptx-tree-descr');
+                for (let i = 0; i < parts.length; ++i) {
+                    if (parts[i].scrollHeight > parts[i].clientHeight + 1) {
+                        clamped = true;
+                        break;
+                    }
+                }
+                if (clamped) {
+                    block.classList.add('aptx-clampable');
+                    block.setAttribute('role', 'button');
+                    block.setAttribute('tabindex', '0');
+                    if (!block.hasAttribute('aria-expanded')) {
+                        block.setAttribute('aria-expanded', 'false');
+                    }
+                } else {
+                    block.classList.remove('aptx-clampable');
+                    block.removeAttribute('role');
+                    block.removeAttribute('tabindex');
+                    block.removeAttribute('aria-expanded');
+                }
+            };
+            // Evaluate now (reading scrollHeight forces the pending layout, so
+            // this is correct as soon as the block has its final width) and again
+            // on every later size change (window resize).
+            evaluate();
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(evaluate).observe(block);
+            }
+        }
+
+        function makePhylogramControl() {
+            let radioGroup = 'phylogram_control_radio';
+            let h = "";
+            h = h.concat('<fieldset>');
+            h = h.concat('<div class="aptx-modebar">');
+            // the LAYOUT row sits ON TOP of the display-type row, as on the
+            // desktop
+            let layoutGroup = 'layout_control_radio';
+            h = h.concat('<div class="aptx-segmented">');
+            h = h.concat(makeSegment(makeGlyph('rectangular'), LAYOUT_RECT_BUTTON, layoutGroup, 'rectangular, root at left'));
+            h = h.concat(makeSegment(makeGlyph('circular'), LAYOUT_CIRC_BUTTON, layoutGroup, 'circular'));
+            h = h.concat(makeSegment(makeGlyph('unrooted'), LAYOUT_UNROOTED_BUTTON, layoutGroup, 'unrooted (equal-angle)'));
+            h = h.concat('</div>');
+            h = h.concat('<div class="' + PHYLOGRAM_CLADOGRAM_CONTROLGROUP + ' aptx-segmented">');
+            h = h.concat(makeSegment(makeGlyph('phylogram'), PHYLOGRAM_BUTTON, radioGroup, 'phylogram display (uses branch length values)'));
+            h = h.concat(makeSegment(makeGlyph('aligned_phylogram'), PHYLOGRAM_ALIGNED_BUTTON, radioGroup, 'phylogram display (uses branch length values) with aligned labels'));
+            h = h.concat(makeSegment(makeGlyph('cladogram'), CLADOGRAM_BUTTON, radioGroup, ' cladogram display (ignores branch length values)'));
+            h = h.concat('</div>');
+            h = h.concat('</div>');
+            h = h.concat('</fieldset>');
+            return h;
+        }
+
+        // One segment of the segmented display-type control. `content` is either
+        // plain text or a glyph from makeGlyph.
+        function makeSegment(content, id, radioGroup, tooltip) {
+            return '<label class="aptx-seg" title="' + tooltip + '"><input type="radio" name="' + radioGroup + '" id="' + id + '">' + content + '</label>';
+        }
+
+        function makeIdForCustomCheckboxButton(key) {
+            return key + '__cb';
+        }
+
+        function makeDisplayControl() {
+            let labels = [];
+            let nodes = [];
+            let opts = [];
+
+            // --- Labels: what text/data is drawn on the tree ---
+            if (_basicTreeProperties.nodeNames) {
+                labels.push(makeCheckboxItem('Node Name', NODE_NAME_CB, 'to show/hide node names (node names usually are the untyped labels found in New Hampshire/Newick formatted trees)'));
+            }
+            if (_basicTreeProperties.taxonomies) {
+                labels.push(makeCheckboxItem('Taxonomy', TAXONOMY_CB, 'to show/hide node taxonomic information'));
+            }
+            if (_basicTreeProperties.sequences) {
+                labels.push(makeCheckboxItem('Sequence', SEQUENCE_CB, 'to show/hide node sequence information'));
+            }
+            if (_nodeLabels) {
+                for (const [key, value] of Object.entries(_nodeLabels)) {
+                    if (value.label && value.propertyRef && value.description) {
+                        const cb_id = makeIdForCustomCheckboxButton(key);
+                        if (value.showButton === true) {
+                            labels.push(makeCheckboxItem(value.label, cb_id, value.description));
+                        }
+                        value.cb_id = cb_id;
+                    }
+                }
+            }
+            if (_basicTreeProperties.confidences) {
+                labels.push(makeCheckboxItem('Confidence', CONFIDENCE_VALUES_CB, 'to show/hide confidence values'));
+            }
+            if (_basicTreeProperties.branchLengths) {
+                labels.push(makeCheckboxItem('Branch Length', BRANCH_LENGTH_VALUES_CB, 'to show/hide branch length values'));
+            }
+            {
+                labels.push(makeCheckboxItem('Ext. Labels', EXTERNAL_LABEL_CB, 'to show/hide external node labels'));
+            }
+            if (_basicTreeProperties.internalNodeData) {
+                labels.push(makeCheckboxItem('Int. Labels', INTERNAL_LABEL_CB, 'to show/hide internal node labels'));
+            }
+
+            // --- Nodes & branches: shapes, events, colors, visualizations ---
+            if (_basicTreeProperties.nodeEvents) {
+                nodes.push(makeCheckboxItem('Node Events', NODE_EVENTS_CB, 'to show speciations and duplications as colored nodes (e.g. speciations green, duplications red)'));
+            }
+            if (_basicTreeProperties.branchEvents) {
+                nodes.push(makeCheckboxItem('Branch Events', BRANCH_EVENTS_CB, 'to show/hide branch events (e.g. mutations)'));
+            }
+
+            // --- Options ---
+            // Both are always offered. They do nothing on a tree that needs
+            // neither, but a control that comes and goes between trees is worse
+            // than one that is simply there.
+            // "Auto-hide Labels" matches the desktop, which renamed the historical
+            // "Dyna Hide" because that named the mechanism rather than what the user
+            // sees. The _state.dynahide field keeps its name internally.
+            opts.push(makeCheckboxItem('Auto-hide Labels', DYNAHIDE_CB, 'automatically hide external labels when the tree is too dense for them to be readable', true));
+            opts.push(makeCheckboxItem('Short Names', SHORTEN_NODE_NAME_CB, 'to shorten long node names'));
+            if (_basicTreeProperties.confidences) {
+                opts.push(makeCheckboxItem('Support Dots', SUPPORT_DOTS_CB, 'to mark every branch with support of at least ' + _settings.supportDotMinimum + '% with a dot at its midpoint'));
+            }
+            // Styles and visualizations sit here too, so the Nodes group only
+            // appears at all on a tree carrying node/branch events
+            if (_basicTreeProperties.branchColors || (_vis && _vis.hasStyles)) { // only when the tree carries either
+                opts.push(makeCheckboxItem('Visual Styles', VISUAL_STYLES_CB, 'to use visual styles (node and font colors, shapes) and branch colors, if present in the tree file'));
+            }
+            if (hasColorVisualizations()) {
+                opts.push(makeCheckboxItem('Visualizations', VIS_CB, 'to show or hide the Color and Shape visualizations chosen above'));
+            }
+            // The alignment track and time axis are display overlays, not
+            // labels -- they live here. So do the comparative genome
+            // overlays, which exist only when the embedder passed data.
+            if (_basicTreeProperties.alignedMolSeqs && _basicTreeProperties.maxMolSeqLength > 0) {
+                opts.push(makeCheckboxItem('Alignment', MSA_CB, 'to show/hide the sequence alignment beside the tree (rectangular layout only)'));
+            }
+            if (_genomeOverlay) {
+                opts.push(makeCheckboxItem('Genome Tracks', GENOME_TRACKS_CB, 'to show/hide the per-tip genome structure tracks beside the tree (rectangular layout only)'));
+                opts.push(makeCheckboxItem('Genus Bands', GENUS_BANDS_CB, 'to show/hide the per-tip genus color bands behind the tree'));
+                if (_genomeOverlay.links.length > 0) {
+                    opts.push(makeCheckboxItem('Homology Links', HOMOLOGY_LINKS_CB, 'to show/hide the homology ribbons between the genome tracks'));
+                }
+                if (_genomeOverlay.hasIdent && _genomeOverlay.links.length > 0) {
+                    opts.push(makeCheckboxItem('Identity %', HOMOLOGY_IDENT_CB, 'to label each homology ribbon with its protein identity percentage (clinker style)'));
+                }
+            }
+            if (_timeInfo && _timeInfo.type) {
+                opts.push(makeCheckboxItem('Time Axis', TIME_AXIS_CB, 'to show/hide the '
+                    + (_timeInfo.type === 'geologic' ? 'geologic (ICS) time axis' : 'calendar time axis')
+                    + ' and node-age bars (phylogram, rectangular layout only)'));
+                opts.push(makeCheckboxItem('Time Grid', TIME_GRID_CB, 'to show/hide vertical grid lines at the '
+                    + (_timeInfo.type === 'geologic' ? 'geologic interval boundaries' : 'calendar year ticks')));
+            }
+
+            let h = '<fieldset><legend>Display Data</legend>';
+            h = h.concat(makeCheckboxGroup('Labels', labels));
+            h = h.concat(makeCheckboxGroup('Nodes', nodes));
+            h = h.concat(makeCheckboxGroup('Options', opts));
+            h = h.concat('</fieldset>');
+            return h;
+        }
+
+        function makeZoomControl() {
+            // The middle row keeps the desktop's left-to-right order: X-,
+            // expand vertically, fit, fit width, X+ (with the X, expand and
+            // fit-width buttons repurposed in the circular layout, see
+            // syncZoomRowButtons). The Y buttons span the whole row.
+            let h = "";
+            h = h.concat('<fieldset>');
+            h = h.concat('<legend>Zoom</legend>');
+            h = h.concat('<div class="aptx-zoomgrid">');
+            h = h.concat(makeButton('Y+', ZOOM_IN_Y, 'zoom in vertically (or Shift+mousewheel)'));
+            h = h.concat('<div class="aptx-zoomrow">');
+            h = h.concat(makeGlyphButton('rotate_ccw', ZOOM_OUT_X, ''));
+            h = h.concat(makeGlyphButton('expand_vertical', ZOOM_TO_EXPAND_Y, 'fit and center tree, expand vertically'));
+            h = h.concat(makeGlyphButton('fit_all', ZOOM_TO_FIT, 'fit and center tree display (Home or Esc for an almost complete reset)'));
+            h = h.concat(makeGlyphButton('fit_width', FIT_WIDTH_BUTTON, ''));
+            h = h.concat(makeGlyphButton('rotate_cw', ZOOM_IN_X, ''));
+            h = h.concat('</div>');
+            h = h.concat(makeButton('Y-', ZOOM_OUT_Y, 'zoom out vertically (or Shift+mousewheel)'));
+            h = h.concat('</div>');
+            // the tool buttons share the Zoom section rather than paying for
+            // a fieldset of their own
+            h = h.concat('<div class="aptx-toolrow">');
+            h = h.concat(makeGlyphButton('ladderize_asc', LADDERIZE_BUTTON, 'ladderize all'));
+            h = h.concat(makeGlyphButton('whole_tree', RETURN_TO_SUPERTREE_BUTTON, 'return all the way to the complete tree (if in a sub-tree)'));
+            h = h.concat(makeGlyphButton('up_one_level', RETURN_TO_SUPERTREE_BUTTON_BY_ONE, 'move up by one level towards the complete tree (if in a sub-tree)'));
+            h = h.concat(makeGlyphButton('midpoint', MIDPOINT_ROOT_BUTTON, 'midpoint re-root'));
+            h = h.concat('</div>');
+            h = h.concat('</fieldset>');
+            return h;
+        }
+
+        function makeDownloadSection() {
+            let h = "";
+            h = h.concat('<form action="#">');
+            h = h.concat('<fieldset>');
+            h = h.concat('<input type="button" value="Download" name="' + DOWNLOAD_BUTTON + '" title="download/export tree in a selected format" id="' + DOWNLOAD_BUTTON + '">');
+            //h = h.concat('<br>');
+            h = h.concat('<select name="' + EXPORT_FORMAT_SELECT + '" id="' + EXPORT_FORMAT_SELECT + '">');
+            if (pngExportAvailable()) {
+                h = h.concat('<option value="' + PNG_EXPORT_FORMAT + '">' + PNG_EXPORT_FORMAT + '</option>');
+            }
+            if (pdfExportAvailable()) {
+                h = h.concat('<option value="' + PDF_EXPORT_FORMAT + '">' + PDF_EXPORT_FORMAT + '</option>');
+            }
+            h = h.concat('<option value="' + SVG_EXPORT_FORMAT + '">' + SVG_EXPORT_FORMAT + '</option>');
+            h = h.concat('<option value="' + PHYLOXML_EXPORT_FORMAT + '">' + PHYLOXML_EXPORT_FORMAT + '</option>');
+            h = h.concat('<option value="' + NH_EXPORT_FORMAT + '">' + NH_EXPORT_FORMAT + '</option>');
+            h = h.concat('<option value="' + NEXUS_EXPORT_FORMAT + '">' + NEXUS_EXPORT_FORMAT + '</option>');
+            // only when there is something to write: a tip carrying a
+            // molecular sequence, aligned or not (same gate as the node
+            // menu's Fasta entries) -- on any other tree the download would
+            // just be an empty file
+            if (_basicTreeProperties.maxMolSeqLength > 0) {
+                h = h.concat('<option value="' + FASTA_EXPORT_FORMAT + '">' + FASTA_EXPORT_FORMAT + '</option>');
+            }
+            h = h.concat('</select>');
+            h = h.concat('</fieldset>');
+            h = h.concat('</form>');
+            return h;
+        }
+
+        function makeSliders() {
+            let h = "";
+            h = h.concat('<fieldset>');
+            h = h.concat('<legend>Sizes</legend>');
+            h = h.concat(makeSlider('Font', FONT_SIZE_SLIDER, 'font size, for all labels'));
+            h = h.concat(makeSlider('Node', NODE_SIZE_SLIDER, 'node shape size'));
+            h = h.concat(makeSlider('Branch', BRANCH_WIDTH_SLIDER, 'branch line width'));
+            h = h.concat('</fieldset>');
+            return h;
+        }
+
+        // --------------------------------------------------------------
+        // Functions to make search-related elements
+        // --------------------------------------------------------------
+        function makeSearchBoxes() {
+            let h = "";
+            h = h.concat('<fieldset>');
+            h = h.concat('<legend>Search</legend>');
+            h = h.concat(makeSearchBox('Search A', 0));
+            // Search B starts hidden, one click away: the second box (and the
+            // Combine control it brings) is rarely needed, and the panel is
+            // long enough without it
+            h = h.concat('<button type="button" class="aptx-linkbtn" id="' + SEARCH_B_TOGGLE
+                + '" title="add a second search box, combinable with the first">+ Search B</button>');
+            h = h.concat('<div id="' + SEARCH_B_WRAP + '" style="display:none">');
+            h = h.concat(makeSearchBox('Search B', 1));
+            h = h.concat('</div>');
+            h = h.concat('<div class="aptx-searchnav" id="' + SEARCH_NAV_ROW + '" style="display:none">');
+            h = h.concat('<button type="button" class="aptx-gbtn" id="' + SEARCH_NAV_PREV
+                + '" title="center the previous search hit">&#9664;</button>');
+            h = h.concat('<span id="' + SEARCH_NAV_LABEL + '" title="position among the search hits"></span>');
+            h = h.concat('<button type="button" class="aptx-gbtn" id="' + SEARCH_NAV_NEXT
+                + '" title="center the next search hit">&#9654;</button>');
+            h = h.concat('</div>');
+            h = h.concat('<div class="aptx-combine" id="' + SEARCH_COMBINE_ROW + '" style="display:none">');
+            h = h.concat('<label class="aptx-field-label" for="' + SEARCH_COMBINE_SELECT + '">Combine A &amp; B</label>');
+            h = h.concat('<select id="' + SEARCH_COMBINE_SELECT + '" name="' + SEARCH_COMBINE_SELECT + '" title="how to combine the two searches">');
+            h = h.concat('<option value="independent">independent</option>');
+            h = h.concat('<option value="and">A AND B</option>');
+            h = h.concat('<option value="or">A OR B</option>');
+            h = h.concat('</select>');
+            h = h.concat('</div>');
+            h = h.concat(makeSearchControlsCompact());
+            h = h.concat('</fieldset>');
+            return h;
+        }
+
+        function makeSearchBox(label, idx) {
+            let valTip = "enter text to search for -- ',' means OR, '+' means AND; pick the field and match mode from the menus above";
+            let fsel = idx === 0 ? SEARCH_FIELD_SELECT_0 : SEARCH_FIELD_SELECT_1;
+            let msel = idx === 0 ? SEARCH_MODE_SELECT_0 : SEARCH_MODE_SELECT_1;
+            let val = idx === 0 ? SEARCH_FIELD_0 : SEARCH_FIELD_1;
+            let val2 = idx === 0 ? SEARCH_VALUE2_0 : SEARCH_VALUE2_1;
+            let reset = idx === 0 ? RESET_SEARCH_A_BTN : RESET_SEARCH_B_BTN;
+            let resetTip = idx === 0 ? RESET_SEARCH_A_BTN_TOOLTIP : RESET_SEARCH_B_BTN_TOOLTIP;
+            let dl = idx === 0 ? SEARCH_DATALIST_0 : SEARCH_DATALIST_1;
+            let h = "";
+            h = h.concat('<label class="aptx-field-label" for="' + val + '">' + label + '</label>');
+            h = h.concat('<div class="aptx-search-menus">');
+            h = h.concat('<select class="aptx-search-field" name="' + fsel + '" id="' + fsel + '" title="the field to search in"></select>');
+            h = h.concat('<select class="aptx-search-mode" name="' + msel + '" id="' + msel + '" title="how to match"></select>');
+            h = h.concat('</div>');
+            h = h.concat('<div class="aptx-search-row">');
+            h = h.concat('<input class="aptx-search-value" autocomplete="off" title="' + valTip + '" type="text" name="' + val + '" id="' + val + '">');
+            h = h.concat('<input class="aptx-search-value2" style="display:none" title="upper bound of the range" type="text" name="' + val2 + '" id="' + val2 + '">');
+            h = h.concat(makeButton('R', reset, resetTip));
+            h = h.concat('</div>');
+            h = h.concat('<datalist id="' + dl + '"></datalist>');
+            return h;
+        }
+
+        function makeSearchControlsCompact() {
+            let h = "";
+            h = h.concat('<div class="' + SEARCH_OPTIONS_GROUP + '">');
+            h = h.concat(makeCheckboxItem('Match case', SEARCH_OPTIONS_CASE_SENSITIVE_CB, 'search in a case-sensitive manner'));
+            h = h.concat(makeCheckboxItem('Inverse', SEARCH_OPTIONS_NEGATE_RES_CB, 'select the nodes that do NOT match'));
+            h = h.concat('</div>');
+            return h;
+        }
+
+
+        // The visualization menus used to live in a second, free-floating panel
+        // on the right. They belong with every other control, and above Display
+        // Data, which is where the desktop puts them.
+        function insertVisualizationControls(panel) {
+            if (_settings.enableVisualizations) {
+                panel.insertAdjacentHTML('beforeend', makeVisualControls());
+            }
+        }
+
+        // --------------------------------------------------------------
+        // Functions to make visualization controls
+        // --------------------------------------------------------------
+        // A menu whose only entry would be "default" offers nothing to choose, so
+        // it is not shown; if neither has anything, the whole section goes.
+        function makeVisualControls() {
+            if (!hasColorVisualizations() && !hasShapeVisualizations()) {
+                return '';
+            }
+            let h = "";
+            h = h.concat('<form action="#">');
+            h = h.concat('<fieldset>');
+            h = h.concat('<legend>Visualizations</legend>');
+            if (hasColorVisualizations()) {
+                h = h.concat(makeSelectMenu('Color by:', '<br>', LABEL_COLOR_SELECT_MENU, 'colorize the node label and the node itself according to a property'));
+                h = h.concat('<br>');
+                h = h.concat('<br>');
+            }
+            if (hasShapeVisualizations()) {
+                h = h.concat(makeSelectMenu('Shape:', '<br>', NODE_SHAPE_SELECT_MENU, 'change the node shape according to a property'));
+                h = h.concat('<br>');
+            }
+            h = h.concat('</fieldset>');
+            h = h.concat('</form>');
+            return h;
+        }
+
+
+        // --------------------------------------------------------------
+        // Functions to make individual GUI components
+        // --------------------------------------------------------------
+        function makeButton(label, id, tooltip) {
+            return '<input type="button" value="' + label + '" name="' + id + '" id="' + id + '" title="' + tooltip + '">';
+        }
+
+        // A button carrying one of the drawn glyphs instead of a letter. A real
+        // <button> (not <input type=button>, which cannot contain an <svg>).
+        function makeGlyphButton(glyph, id, tooltip) {
+            return '<button type="button" class="aptx-gbtn" name="' + id + '" id="' + id + '" title="' + tooltip + '">'
+                + makeGlyph(glyph) + '</button>';
+        }
+
+        // A checkbox + label item, used by the Display Data grid and the inline search-option row.
+        // `wide` makes the item span both columns of the checkbox grid, for a
+        // label too long to fit one column without being ellipsized.
+        function makeCheckboxItem(label, id, tooltip, wide) {
+            return '<label class="aptx-check' + (wide ? ' aptx-check-wide' : '') + '" title="' + tooltip + '"><input type="checkbox" name="' + id + '" id="' + id + '"><span>' + label + '</span></label>';
+        }
+
+        // A titled 2-column group of checkbox items; empty groups render nothing.
+        function makeCheckboxGroup(name, items) {
+            if (items.length === 0) {
+                return '';
+            }
+            return '<div class="aptx-subhead">' + name + '</div><div class="aptx-checkgrid">' + items.join('') + '</div>';
+        }
+
+        function makeSelectMenu(label, sep, id, tooltip) {
+            return '<label for="' + id + '" title="' + tooltip + '">' + label + '</label>' + sep + '<select name="' + id + '" id="' + id + '"></select>';
+        }
+
+        function makeSlider(label, id, tooltip) {
+            let input = '<input type="range" class="' + SLIDER_CLASS + '" name="' + id + '" id="' + id + '">';
+            if (label) {
+                return '<div class="aptx-slider-row"><label for="' + id + '"'
+                    + (tooltip ? ' title="' + tooltip + '"' : '') + '>' + label + '</label>' + input + '</div>';
+            }
+            return input;
+        }
+
+    } // function createGui()
+
+    function initializeGui(skipBackground) {
+
+        setDisplayTypeButtons();
+        syncZoomRowButtons();
+
+        setCheckboxValue(NODE_NAME_CB, _state.showNodeName);
+        setCheckboxValue(TAXONOMY_CB, _state.showTaxonomy);
+        setCheckboxValue(SEQUENCE_CB, _state.showSequence)
+        setCheckboxValue(CONFIDENCE_VALUES_CB, _state.showConfidenceValues);
+        setCheckboxValue(SUPPORT_DOTS_CB, _state.showSupportDots);
+        setCheckboxValue(BRANCH_LENGTH_VALUES_CB, _state.showBranchLengthValues);
+        setCheckboxValue(NODE_EVENTS_CB, _state.showNodeEvents);
+        setCheckboxValue(BRANCH_EVENTS_CB, _state.showBranchEvents);
+        setCheckboxValue(INTERNAL_LABEL_CB, _state.showInternalLabels);
+        setCheckboxValue(EXTERNAL_LABEL_CB, _state.showExternalLabels);
+        setCheckboxValue(VISUAL_STYLES_CB, _state.useVisualStyles);
+        setCheckboxValue(VIS_CB, _state.showVisualizations);
+        setCheckboxValue(DYNAHIDE_CB, _state.dynahide);
+        setCheckboxValue(MSA_CB, _state.showMsa);
+        setCheckboxValue(GENOME_TRACKS_CB, _state.showGenomeTracks);
+        setCheckboxValue(GENUS_BANDS_CB, _state.showGenusBands);
+        setCheckboxValue(HOMOLOGY_LINKS_CB, _state.showHomologyLinks);
+        setCheckboxValue(HOMOLOGY_IDENT_CB, _state.showHomologyIdents);
+        setCheckboxValue(TIME_AXIS_CB, _state.showTimeAxis);
+        setCheckboxValue(TIME_GRID_CB, _state.timeAxisGrid);
+        setCheckboxValue(SHORTEN_NODE_NAME_CB, _state.shortenNodeNames);
+        populateVisualizationMenus();
+        initializeSearchOptions();
+        // only at launch: the background rect must go in UNDER the tree, and
+        // a panel rebuilt later (setGenomeOverlay) would append it on top
+        if (skipBackground !== true) {
+            makeBackground();
+        }
+    }
+
+    function makeBackground() {
+        _baseSvg.append('rect')
+            .attr('width', '100%')
+            .attr('height', '100%')
+            .style('opacity', 1)
+            .attr('class', BASE_BACKGROUND)
+            .attr('fill', _state.backgroundColorDefault);
+    }
+
+
+    // Fills the Color and Shape menus from the current candidates and points
+    // them at the current choices. Called at launch and again after a
+    // permanent tree edit changes what there is to offer.
+    function populateVisualizationMenus() {
+        if (!_vis) {
+            return;
+        }
+        let colorMenu = byId(LABEL_COLOR_SELECT_MENU);
+        if (colorMenu) {
+            colorMenu.innerHTML = '';
+            addOption(LABEL_COLOR_SELECT_MENU, DEFAULT, 'default');
+            _vis.candidates.forEach(function (c) {
+                addOption(LABEL_COLOR_SELECT_MENU, c.id, c.label);
+            });
+            setSelectMenuValue(LABEL_COLOR_SELECT_MENU, _vis.colorId || DEFAULT);
+        }
+        let shapeMenu = byId(NODE_SHAPE_SELECT_MENU);
+        if (shapeMenu) {
+            shapeMenu.innerHTML = '';
+            addOption(NODE_SHAPE_SELECT_MENU, DEFAULT, 'default');
+            _vis.candidates.forEach(function (c) {
+                if (c.shape) {
+                    addOption(NODE_SHAPE_SELECT_MENU, c.id, c.label);
+                }
+            });
+            setSelectMenuValue(NODE_SHAPE_SELECT_MENU, _vis.shapeId || DEFAULT);
+        }
+    }
+
+        function initializeSearchOptions() {
+        _state.searchNegateResult = false;
+        setCheckboxValue(SEARCH_OPTIONS_CASE_SENSITIVE_CB, _state.searchIsCaseSensitive);
+        setCheckboxValue(SEARCH_OPTIONS_NEGATE_RES_CB, _state.searchNegateResult);
+
+        if (_state.searchAinitialValue) {
+            setValue(SEARCH_FIELD_0, _state.searchAinitialValue);
+        }
+        if (_state.searchBinitialValue) {
+            setValue(SEARCH_FIELD_1, _state.searchBinitialValue);
+            revealSearchB();
+        }
+    }
+
+
+    // alternateIfUnchanged is what makes repeated presses of the ladderize
+    // button alternate: a pass that changes nothing means the subtree was
+    // already ladderized that way (forester.ladderize does the actual
+    // per-node sort -- any child count, not just 2), so it flips and runs
+    // again. That is right for a button and wrong for anything that wants a
+    // definite result -- with it on, ladderizing a tree that is already
+    // ladderized REVERSES it, so the outcome depends on the order the tree
+    // happened to arrive in.
+    function ladderizeSubtree(n, largestFirst, alternateIfUnchanged) {
+        let changed = forester.ladderize(n, largestFirst);
+        if (alternateIfUnchanged && !changed) {
+            forester.ladderize(n, !largestFirst);
+        }
+    }
+
+    function setDisplayTypeButtons() {
+        setRadioButtonValue(PHYLOGRAM_BUTTON, _state.phylogram && !_state.alignPhylogram);
+        setRadioButtonValue(CLADOGRAM_BUTTON, !_state.phylogram && !_state.alignPhylogram);
+        setRadioButtonValue(PHYLOGRAM_ALIGNED_BUTTON, _state.alignPhylogram && _state.phylogram);
+        setCheckboxValue(LAYOUT_CIRC_BUTTON, _state.circularDisplay);
+        setCheckboxValue(LAYOUT_UNROOTED_BUTTON, _state.unrootedDisplay);
+        setCheckboxValue(LAYOUT_RECT_BUTTON, !radialDisplay());
+        if (!_basicTreeProperties.branchLengths) {
+            disableCheckbox('#' + PHYLOGRAM_BUTTON);
+            disableCheckbox('#' + PHYLOGRAM_ALIGNED_BUTTON);
+        }
+    }
+
+
+    function updateButtonEnabledState() {
+        syncZoomRowButtons(); // layout- and tree-dependent disables track every render
+        if (_in_subtree) {
+            enableButton(byId(RETURN_TO_SUPERTREE_BUTTON_BY_ONE));
+            enableButton(byId(RETURN_TO_SUPERTREE_BUTTON));
+        } else {
+            disableButton(byId(RETURN_TO_SUPERTREE_BUTTON_BY_ONE));
+            disableButton(byId(RETURN_TO_SUPERTREE_BUTTON));
+        }
+
+        if (!_in_subtree && ((_treeData.rerootable === undefined) || (_treeData.rerootable === true))) {
+            enableButton(byId(MIDPOINT_ROOT_BUTTON));
+        } else {
+            disableButton(byId(MIDPOINT_ROOT_BUTTON));
+        }
+        let b;
+        if (_foundNodes0 && !_searchBox0Empty) {
+            b = byId(RESET_SEARCH_A_BTN);
+            if (b) {
+                b.disabled = false;
+                if (_foundNodes0.size < 1) {
+                    b.style.background = '';
+                    b.style.color = '';
+                } else {
+                    b.style.background = _state.found0ColorDefault;
+                    b.style.color = WHITE;
+                }
+                let nd0 = _foundNodes0.size === 1 ? 'node' : 'nodes';
+                b.title = 'found ' + _foundNodes0.size + ' ' + nd0 + ' [click to ' + RESET_SEARCH_A_BTN_TOOLTIP + ']';
+            }
+        } else {
+            b = byId(RESET_SEARCH_A_BTN);
+            if (b) {
+                b.disabled = true;
+                b.style.background = '';
+                b.style.color = '';
+                b.title = RESET_SEARCH_A_BTN_TOOLTIP;
+            }
+        }
+
+        if (_foundNodes1 && !_searchBox1Empty) {
+            b = byId(RESET_SEARCH_B_BTN);
+            if (b) {
+                b.disabled = false;
+                if (_foundNodes1.size < 1) {
+                    b.style.background = '';
+                    b.style.color = '';
+                } else {
+                    b.style.background = _state.found1ColorDefault;
+                    b.style.color = WHITE;
+                }
+                let nd1 = _foundNodes1.size === 1 ? 'node' : 'nodes';
+                b.title = 'found ' + _foundNodes1.size + ' ' + nd1 + ' [click to ' + RESET_SEARCH_B_BTN_TOOLTIP + ']';
+            }
+        } else {
+            b = byId(RESET_SEARCH_B_BTN);
+            if (b) {
+                b.disabled = true;
+                b.style.background = '';
+                b.style.color = '';
+                b.title = RESET_SEARCH_B_BTN_TOOLTIP;
+            }
+        }
+    }
+
+
+    function disableCheckbox(cb) {
+        if (cb) {
+            let el = document.querySelector(cb);
+            if (el) {
+                el.disabled = true;
+            }
+        }
+    }
+
+    function disableButton(b) {
+        if (b) {
+            b.disabled = true;
+            b.style.background = '';
+        }
+    }
+
+    function enableButton(b) {
+        if (b) {
+            b.disabled = false;
+            b.style.background = '';
+        }
+    }
+
+    // The tree's own <svg>. Deliberately NOT container.querySelector('svg'):
+    // the control panel is inside the tree container and every one of its glyph
+    // icons is an <svg> too, so that picked whichever came first in the DOM --
+    // a 14x14 icon -- and exported that instead of the tree.
+    function treeSvgElement() {
+        return _baseSvg ? _baseSvg.node() : null;
+    }
+
+    // An export is always light, whatever the screen is set to: a dark PNG or
+    // SVG is wrong on paper, in a slide and in a paper figure, and it is the
+    // file that outlives the session. Only the four theme colours are swapped,
+    // and only by exact value, so search hits, selections and every colour
+    // visualization come through the export untouched.
+    //
+    // Done on the serialized COPY rather than by repainting the live tree: the
+    // display never flickers, and there is no waiting on a redraw to finish
+    // before serializing.
+    const EXPORT_COLOR_SWAPS = [
+        [BACKGROUND_COLOR_DARK, BACKGROUND_COLOR_FOR_PRINT_EXPORT_DEFAULT],
+        // the light ground is faintly grey on screen; on white paper the node
+        // dots filled with it would show up as smudges, so it goes white too
+        [BACKGROUND_COLOR_DEFAULT, BACKGROUND_COLOR_FOR_PRINT_EXPORT_DEFAULT],
+        [LABEL_COLOR_DARK, LABEL_COLOR_DEFAULT],
+        [BRANCH_COLOR_DARK, BRANCH_COLOR_DEFAULT]
+    ];
+
+    // d3 writes colours through the CSSOM, which normalizes them to rgb(), but
+    // anything set as a plain attribute keeps the hex it was given -- so both
+    // spellings have to be matched.
+    function colorSpellings(hex) {
+        let c = d3.color(hex);
+        return c ? [hex, hex.toUpperCase(), c.formatRgb()] : [hex];
+    }
+
+    function toLightExport(svgText) {
+        EXPORT_COLOR_SWAPS.forEach(function (pair) {
+            let to = pair[1];
+            colorSpellings(pair[0]).forEach(function (from) {
+                svgText = svgText.split(from).join(to);
+            });
+        });
+        return svgText;
+    }
+
+    function getTreeAsSvg() {
+        let svg = treeSvgElement();
+        if (!svg) {
+            return null;
+        }
+        let svgTree = null;
+        if (typeof window.XMLSerializer !== 'undefined') {
+            // Serialize a COPY with the overview taken out of it: the overview is
+            // an on-screen navigation aid, not part of the tree, and working on a
+            // copy leaves the live display untouched.
+            let copy = svg.cloneNode(true);
+            let overview = copy.querySelector('.aptx-overview');
+            if (overview) {
+                overview.remove();
+            }
+            // the halo discs' translucency and pulse live in page CSS the
+            // export cannot carry -- serialized as-is they become solid blobs
+            copy.querySelectorAll('circle.foundHalo').forEach(function (h) {
+                h.remove();
+            });
+            let glow = copy.querySelector('.aptx-hoverglow');
+            if (glow) {
+                glow.remove();
+            }
+            svgTree = toLightExport((new XMLSerializer()).serializeToString(copy));
+        } else if (typeof svg.xml !== 'undefined') {
+            svgTree = svg.xml;
+        }
+        return svgTree;
+    }
+
+    function downloadTree(format) {
+        if (format === PNG_EXPORT_FORMAT) {
+            changeBaseBackgoundColor(_state.backgroundColorForPrintExportDefault);
+            downloadAsPng();
+            changeBaseBackgoundColor(_state.backgroundColorDefault);
+        } else if (format === SVG_EXPORT_FORMAT) {
+            changeBaseBackgoundColor(_state.backgroundColorForPrintExportDefault);
+            downloadAsSVG();
+            changeBaseBackgoundColor(_state.backgroundColorDefault);
+        } else if (format === NH_EXPORT_FORMAT) {
+            downloadAsNH();
+        } else if (format === NEXUS_EXPORT_FORMAT) {
+            downloadAsNexus();
+        } else if (format === PHYLOXML_EXPORT_FORMAT) {
+            downloadAsPhyloXml();
+        } else if (format === PDF_EXPORT_FORMAT) {
+            changeBaseBackgoundColor(_state.backgroundColorForPrintExportDefault);
+            downloadAsPdf();
+            changeBaseBackgoundColor(_state.backgroundColorDefault);
+        } else if (format === FASTA_EXPORT_FORMAT) {
+            downloadAsFastaAll();
+        }
+    }
+
+    /**
+     * Saves a Blob to a file using native browser APIs (an <a download> link
+     * pointing at an object URL). This replaces the former FileSaver.js
+     * dependency; it is intentionally named `saveAs` so every existing call
+     * site keeps working unchanged. If a global saveAs (e.g. a page still
+     * loading FileSaver.js) is present it is left untouched — this local
+     * definition simply shadows it within the library.
+     *
+     * @param blob - the Blob to save
+     * @param filename - the suggested file name for the download
+     */
+    function saveAs(blob, filename) {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        // Revoke on a later tick so the download has time to start.
+        setTimeout(function () {
+            window.URL.revokeObjectURL(url);
+        }, 1000);
+    }
+
+    function downloadAsPhyloXml() {
+        let x = phyloXml.toPhyloXML(_root, 9);
+        saveAs(new Blob([x], {type: "application/xml"}), _state.nameForPhyloXmlDownload);
+    }
+
+    function downloadAsNH() {
+        // Newick cannot carry those characters unescaped, so replacing them is
+        // not a preference: writing them out produces a file that will not parse
+        // back in.
+        let nh = forester.toNewHampshire(_root, 9, true, _settings.nhExportWriteConfidences);
+        saveAs(new Blob([nh], {type: "application/txt"}), _state.nameForNhDownload);
+    }
+
+    function downloadAsNexus() {
+        // taxa and trees blocks as on the desktop, plus a characters block
+        // when the tips carry an alignment -- carrying tree and alignment
+        // in one file is what Nexus is for
+        let nex = forester.toNexus(_root, 9, _settings.nhExportWriteConfidences);
+        saveAs(new Blob([nex], {type: "application/txt"}), _state.nameForNexusDownload);
+    }
+
+    function downloadAsSVG() {
+        let svg = getTreeAsSvg();
+        saveAs(new Blob([decodeURIComponent(encodeURIComponent(svg))], {type: "application/svg+xml"}), _state.nameForSvgDownload);
+    }
+
+    function downloadAsFastaAll() {
+        let fasta_text = forester.getMolecularSequencesAsFasta(_root, '\n');
+        saveAs(new Blob([fasta_text], {type: "application/txt"}), _state.nameForFastaDownload);
+    }
+
+    // Vector PDF via the OPTIONAL page-level libraries jsPDF and svg2pdf.js
+    // (the PDF entry only appears in the format menu when both are loaded --
+    // see the docs pages for the script tags). The input is the same cleaned,
+    // light-theme SVG the SVG download saves, so the graphic exports always
+    // agree; the PDF page is sized to the drawing, and the text stays real,
+    // selectable text.
+    function pdfExportAvailable() {
+        return !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API
+            && window.jspdf.jsPDF.API.svg);
+    }
+
+    function downloadAsPdf() {
+        if (!pdfExportAvailable()) {
+            console.error(ERROR + 'PDF export needs the optional jspdf and svg2pdf.js libraries on the page');
+            return;
+        }
+        let svg = getTreeAsSvg();
+        let el = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+        // the full-canvas background rect is sized in percentages, which
+        // svg2pdf renders literally (a dark 100pt square at the origin); the
+        // PDF page is white anyway, so the rect is simply dropped
+        let bg = el.querySelector('rect.' + BASE_BACKGROUND);
+        if (bg) {
+            bg.remove();
+        }
+        // svg2pdf resolves styles through getComputedStyle, which needs the
+        // element rendered (off-screen is fine; display:none is not)
+        let holder = document.createElement('div');
+        holder.style.position = 'fixed';
+        holder.style.left = '-100000px';
+        holder.style.top = '0';
+        holder.appendChild(el);
+        document.body.appendChild(holder);
+        let svgEl = treeSvgElement();
+        let w = (svgEl && svgEl.width.baseVal.value) || _displayWidth;
+        let h = (svgEl && svgEl.height.baseVal.value) || _displayHeight;
+        let pdf = new window.jspdf.jsPDF({
+            orientation: w >= h ? 'landscape' : 'portrait',
+            unit: 'pt',
+            format: [w, h],
+            compress: true
+        });
+        pdf.svg(el, {x: 0, y: 0, width: w, height: h}).then(function () {
+            pdf.save(_state.nameForPdfDownload);
+            holder.remove();
+        }, function (err) {
+            holder.remove();
+            console.error(ERROR + 'PDF export failed: ' + err);
+        });
+    }
+
+    // Raster PNG via the OPTIONAL page-level library canvg (v4+, window.Canvg
+    // -- canvg 4.x dropped the classic-script global build, so like
+    // jsPDF/svg2pdf.js the embedder loads and bridges it themselves; see the
+    // docs pages). The PNG entry only appears in the format menu when it is
+    // present.
+    function pngExportAvailable() {
+        return !!(window.Canvg && window.Canvg.fromString);
+    }
+
+    function downloadAsPng() {
+        if (!pngExportAvailable()) {
+            console.error(ERROR + 'PNG export needs the optional canvg library on the page');
+            return;
+        }
+        let svg = getTreeAsSvg();
+        // Render onto an up-scaled canvas so the exported PNG is high-resolution
+        // rather than 1:1 with the on-screen SVG. Scale is configurable via
+        // _settings.pngExportScale (default 4x).
+        let svgEl = treeSvgElement();
+        let scale = _settings.pngExportScale > 0 ? _settings.pngExportScale : 4;
+        let w = (svgEl && svgEl.width.baseVal.value) || _displayWidth;
+        let h = (svgEl && svgEl.height.baseVal.value) || _displayHeight;
+        let canvas = document.createElement('canvas');
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        let ctx = canvas.getContext('2d');
+        // The up-scaling is done on the CONTEXT, not through canvg's own
+        // scaleWidth/scaleHeight: canvg 4's scaling pipeline mis-scales (a
+        // requested 4x came out at 2.5x, leaving unpainted margins -- and any
+        // unpainted pixel is transparent, which most viewers show dark). The
+        // white pre-fill closes that hole for good: every pixel is opaque
+        // background before canvg draws a thing. ignoreDimensions keeps canvg
+        // from resizing the canvas to the SVG's size (which would erase both
+        // the transform and the fill); ignoreClear keeps it from clearing the
+        // fill back to transparent. Content outside the on-screen viewport
+        // falls outside the canvas and is cropped, so the export shows
+        // exactly the visible view. v4's render() is async (v1's canvg()
+        // call drew synchronously, so toBlob could follow on the next line).
+        ctx.fillStyle = _state.backgroundColorForPrintExportDefault;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.scale(scale, scale);
+        let v = window.Canvg.fromString(ctx, svg);
+        v.render({ignoreDimensions: true, ignoreClear: true}).then(function () {
+            canvas.toBlob(function (blob) {
+                saveAs(blob, _state.nameForPngDownload);
+            });
+        }, function (err) {
+            console.error(ERROR + 'PNG export failed: ' + err);
+        });
+    }
+
+
+// --------------------------------------------------------------
+// Returning selected/found nodes to another application
+// --------------------------------------------------------------
+
+
+    archaeopteryx.getSelectedNodes = function () {
+        return Array.from(_selectedNodes);
+    };
+
+
+// --------------------------------------------------------------
+// Convenience methods for loading tree on HTML page
+// --------------------------------------------------------------
+
+    /**
+     * Convenience method for loading tree on HTML page
+     *
+     * @param location
+     * @param data
+     * @param newHamphshireConfidenceValuesInBrackets
+     * @param newHamphshireConfidenceValuesAsInternalNames
+     * @returns {*}
+     */
+    archaeopteryx.parseTree = function (location, data, newHamphshireConfidenceValuesInBrackets, newHamphshireConfidenceValuesAsInternalNames) {
+        if (newHamphshireConfidenceValuesInBrackets === undefined) {
+            newHamphshireConfidenceValuesInBrackets = true;
+        }
+        if (newHamphshireConfidenceValuesAsInternalNames === undefined) {
+            newHamphshireConfidenceValuesAsInternalNames = false;
+        }
+        let tree;
+        let loc = location ? String(location).toLowerCase() : '';
+        // Nexus announces itself with "#NEXUS" on the first line, so the
+        // content decides; the filename alone is enough too.
+        if ((forester.isString(data) && /^\s*#nexus\b/i.test(data))
+            || /\.(nex|nexus)$/.test(loc)) {
+            tree = archaeopteryx.parseNexus(data, newHamphshireConfidenceValuesInBrackets, newHamphshireConfidenceValuesAsInternalNames);
+        } else if ((forester.isString(data) && /^\s*\{/.test(data)) || /\.json$/.test(loc)) {
+            tree = archaeopteryx.parseAuspiceJson(data);
+        } else if ((forester.isString(data) && /^\s*</.test(data))
+            || loc.substr(-3, 3) === 'xml') {
+            // No other supported format can start with '<', so content alone
+            // is enough -- pasted phyloXML has no filename to go by.
+            tree = archaeopteryx.parsePhyloXML(data);
+        } else {
+            tree = archaeopteryx.parseNewHampshire(data, newHamphshireConfidenceValuesInBrackets, newHamphshireConfidenceValuesAsInternalNames);
+        }
+        return tree;
+    };
+
+    // Parse-and-launch in one step: fetch the file's content yourself (the
+    // library does no networking), hand the text here. fileName is used only
+    // to pick the parser (its extension; the content is sniffed too).
+    // Returns the same viewer handle launch() returns.
+    archaeopteryx.launchArchaeopteryx = function (container, fileName, data, config) {
+        if (arguments.length > 4) {
+            throw new Error(ERROR + 'launchArchaeopteryx() takes exactly (container, fileName,'
+                + ' data, config); the old trailing arguments were removed. The separate settings'
+                + ' bag and "nodeVisualizations" are gone (see launch()), and the two New Hampshire'
+                + ' parse options moved into the config as "nhConfidenceValuesInBrackets" /'
+                + ' "nhConfidenceValuesAsInternalNames".');
+        }
+        let c = config || {};
+        let tree;
+        try {
+            tree = archaeopteryx.parseTree(fileName, data,
+                c.nhConfidenceValuesInBrackets, c.nhConfidenceValuesAsInternalNames);
+        } catch (e) {
+            // Worth catching only to say that it was the parse, not the launch,
+            // that failed -- a malformed tree file rather than a bug in here.
+            // The original is kept as the cause so the stack is not lost.
+            // (forester's Newick parser throws plain strings, so e.message
+            // alone would read as "undefined".)
+            let msg = (e && e.message) ? e.message : String(e);
+            throw new Error(ERROR + 'could not parse tree: ' + msg, {cause: e});
+        }
+        // launch() already reports its own failures well enough; wrapping them
+        // added nothing but a prefix, and swallowing them left the caller with
+        // a blank page and no way to find out why.
+        return archaeopteryx.launch(container, tree, config);
+    };
+
+
+// --------------------------------------------------------------
+// For exporting
+// --------------------------------------------------------------
+    return archaeopteryx;
+});

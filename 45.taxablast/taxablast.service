@@ -1,0 +1,28 @@
+[Unit]
+Description=Plant Virus DB - ICTV TaxaBLAST service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/plant_virus_db/taxablast
+Environment=TAXABLAST_DATA=/opt/plant_virus_db/taxablast_data
+# 后端：local = 本地 Podman 镜像；ictv = 转发 ICTV 公共服务（无需镜像）
+Environment=TAXABLAST_BACKEND=local
+Environment=TAXABLAST_IMAGE=docker.1panel.live/curtish/ictv_taxablast:VMR_MSL41.v1.20260320.exemplar_only2.c8f06da
+Environment=TAXABLAST_RUNTIME=podman
+# 提交到 ICTV 的最小间隔（秒），避免给公共服务器造成压力
+Environment=TAXABLAST_ICTV_MIN_INTERVAL=5
+# 4 核机器：容器最多 3 核，给 nginx / 其他服务留余量
+Environment=TAXABLAST_CPUS=3
+Environment=TAXABLAST_MEMORY=6g
+Environment=TAXABLAST_TIMEOUT=1800
+# 单 worker + 多线程：任务队列在进程内，不能开多 worker
+ExecStart=/opt/plant_virus_db/taxablast/venv/bin/gunicorn -w 1 --threads 8 \
+    --timeout 3600 --graceful-timeout 30 -b 127.0.0.1:5031 app:app
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/var/log/taxablast.log
+StandardError=append:/var/log/taxablast.log
+
+[Install]
+WantedBy=multi-user.target
