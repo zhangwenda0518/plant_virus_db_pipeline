@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+*{box-sizing:border-box} html,body{margin:0;padding:0;background:#fff}
+body{font-family:'Segoe UI',Arial,sans-serif;color:#142f42}
+.fig{width:1600px;height:1000px;padding:58px 66px 48px;background:linear-gradient(180deg,#fbfefd 0%,#ffffff 56%)}
+.kicker{font-size:18px;letter-spacing:.12em;font-weight:750;color:#087463;text-transform:uppercase;border-bottom:2px solid #b9d9d2;padding-bottom:18px;display:flex;justify-content:space-between}
+h1{font-size:44px;line-height:1.12;margin:24px 0 30px;max-width:1420px;color:#123747;letter-spacing:-.02em}
+.footer{position:absolute;left:66px;right:66px;bottom:36px;border-top:2px solid #b9d9d2;padding-top:14px;display:flex;justify-content:space-between;color:#087463;font-size:16px;font-weight:700}
+.small{font-size:18px;color:#526b76;line-height:1.35}
+.card{background:#fff;border:2px solid #b9d9d2;border-radius:18px;padding:20px 22px;box-shadow:0 7px 24px rgba(18,55,71,.07)}
+.card h3{font-size:23px;margin:0 0 12px;color:#14394a}.card p,.card li{font-size:19px;line-height:1.36;margin:0}
+.badge{display:inline-block;padding:4px 11px;border-radius:999px;font-size:15px;font-weight:750;background:#e8f5f2;color:#087463;margin-bottom:10px}
+.teal{background:#eef9f6;border-color:#7ac2b5}.blue{background:#eef6fb;border-color:#8dbbd6}.amber{background:#fff8ea;border-color:#e2b15b}.rose{background:#fff1ef;border-color:#df9a8e}
+.arrow{display:flex;align-items:center;justify-content:center;font-size:46px;color:#75afa5;font-weight:400}
+.flex{display:flex;align-items:stretch}.col{flex:1;display:flex;flex-direction:column;gap:14px}.mid{display:flex;align-items:center;min-height:450px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#0b8b78;margin-right:9px}.dot.b{background:#2e83b7}.dot.a{background:#cf8a2b}.dot.r{background:#bf5b4d}
+ul{margin:0;padding-left:25px}li{margin:7px 0}
+</style></head><body>
+<div class="fig" id="fig4" style="position:relative">
+  <div class="kicker"><span>PVDP · MANUSCRIPT FIGURE 4</span><span>DRAFT · 20 DEC 2026</span></div>
+  <h1>Validation is reported by component and by claim</h1>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;height:610px">
+    <div class="card teal"><div class="badge">DATA &amp; RELEASE</div><h3>Checks belong to a fixed edition</h3><ul><li>File digests and inventory fields</li><li>Record-to-metadata consistency</li><li>Mapping and audit alignment</li><li>Release gate: unresolved exceptions stay on hold</li></ul><p class="small" style="margin-top:12px">A continuously updated service is not itself a frozen manuscript snapshot.</p></div>
+    <div class="card blue"><div class="badge">KNOWLEDGE QA · ARCHIVED INTERNAL PAIR</div><h3>594 paired questions</h3><ul><li>Full-credit automatic score: 432/594 → 474/594</li><li>+7.07 percentage points; McNemar p = 1.73 × 10⁻⁵</li><li>68 improved, 26 regressed</li><li>Citation-anchor matches: 569/594 → 566/594</li></ul><p class="small" style="margin-top:10px">Machine-generated and machine-scored within one model family; not independent expert accuracy.</p></div>
+    <div class="card amber"><div class="badge">RETRIEVAL &amp; ENGINEERING</div><h3>Component-scoped checks</h3><ul><li>Retrieval: 558 top-ten hits / 596 archived queries</li><li>Agent: 155-case functional smoke test</li><li>Browser, render, API/MCP and documentation checks</li></ul><p class="small" style="margin-top:10px">Different corpus versions and interface logs do not establish comparative accuracy or user benefit.</p></div>
+    <div class="card rose"><div class="badge">PROSPECTIVE INDEPENDENT EVALUATION</div><h3>Reported only after real returns</h3><ul><li>Independent expert scoring</li><li>User task comparison</li><li>Human–agent evaluation</li></ul><p class="small" style="margin-top:12px">No completed independent result is asserted in this draft. Protocol, recruitment and complete returns govern what can be claimed.</p></div>
+  </div>
+  <div class="footer"><span>Evidence boundary: public reachability, internal automation and independent validation answer different questions.</span><span>4 / 4</span></div>
+</div>
+</body></html>

@@ -216,7 +216,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                               previous_version=_read_previous_version(out))
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".tmp%d" % os.getpid())
-    tmp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     os.replace(tmp, out)
     print("wrote %s: %d files, %d bytes, version %s at %s" % (
         out, manifest["file_count"], manifest["total_bytes"],

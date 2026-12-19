@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+*{box-sizing:border-box} html,body{margin:0;padding:0;background:#fff}
+body{font-family:'Segoe UI',Arial,sans-serif;color:#142f42}
+.fig{width:1600px;height:1000px;padding:58px 66px 48px;background:linear-gradient(180deg,#fbfefd 0%,#ffffff 56%)}
+.kicker{font-size:18px;letter-spacing:.12em;font-weight:750;color:#087463;text-transform:uppercase;border-bottom:2px solid #b9d9d2;padding-bottom:18px;display:flex;justify-content:space-between}
+h1{font-size:44px;line-height:1.12;margin:24px 0 30px;max-width:1420px;color:#123747;letter-spacing:-.02em}
+.footer{position:absolute;left:66px;right:66px;bottom:36px;border-top:2px solid #b9d9d2;padding-top:14px;display:flex;justify-content:space-between;color:#087463;font-size:16px;font-weight:700}
+.small{font-size:18px;color:#526b76;line-height:1.35}
+.card{background:#fff;border:2px solid #b9d9d2;border-radius:18px;padding:20px 22px;box-shadow:0 7px 24px rgba(18,55,71,.07)}
+.card h3{font-size:23px;margin:0 0 12px;color:#14394a}.card p,.card li{font-size:19px;line-height:1.36;margin:0}
+.badge{display:inline-block;padding:4px 11px;border-radius:999px;font-size:15px;font-weight:750;background:#e8f5f2;color:#087463;margin-bottom:10px}
+.teal{background:#eef9f6;border-color:#7ac2b5}.blue{background:#eef6fb;border-color:#8dbbd6}.amber{background:#fff8ea;border-color:#e2b15b}.rose{background:#fff1ef;border-color:#df9a8e}
+.arrow{display:flex;align-items:center;justify-content:center;font-size:46px;color:#75afa5;font-weight:400}
+.flex{display:flex;align-items:stretch}.col{flex:1;display:flex;flex-direction:column;gap:14px}.mid{display:flex;align-items:center;min-height:450px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#0b8b78;margin-right:9px}.dot.b{background:#2e83b7}.dot.a{background:#cf8a2b}.dot.r{background:#bf5b4d}
+ul{margin:0;padding-left:25px}li{margin:7px 0}
+</style></head><body>
+<div class="fig" id="fig3" style="position:relative">
+  <div class="kicker"><span>PVDP · MANUSCRIPT FIGURE 3</span><span>DRAFT · 20 DEC 2026</span></div>
+  <h1>Layer definition is part of the data-management method</h1>
+  <div class="flex" style="gap:22px;height:610px">
+    <div class="col" style="width:24%">
+      <div class="badge">INGEST</div>
+      <div class="card blue"><h3>Public sources</h3><p>Archives, taxonomy, host links, disease/control and literature</p></div>
+      <div class="card"><h3>Source-native fields</h3><p>Accessions, names, dates, associations, citations and source links</p></div>
+    </div>
+    <div class="arrow" style="width:48px">→</div>
+    <div class="col" style="width:28%">
+      <div class="badge">RECONCILE</div>
+      <div class="card teal"><h3>Identity &amp; nomenclature</h3><p>Shared keys connect records; aliases and unresolved mappings are recorded explicitly</p></div>
+      <div class="card amber"><h3>Unit &amp; scope rules</h3><p>An accession, a taxon, a literature link and a disease record remain distinct objects</p></div>
+      <div class="card rose"><h3>Missingness</h3><p>No record = not present at this layer; not a negative biological finding</p></div>
+    </div>
+    <div class="arrow" style="width:48px">→</div>
+    <div class="col" style="width:34%">
+      <div class="badge">LAYERED OUTPUTS</div>
+      <div class="card teal"><h3><span class="dot"></span>Archival layer</h3><p>Source-facing records for traceability</p></div>
+      <div class="card blue" style="margin-top:12px"><h3><span class="dot b"></span>Reference collection</h3><p>Reduced redundancy for reusable reference records</p></div>
+      <div class="card amber" style="margin-top:12px"><h3><span class="dot a"></span>Species-representative layer</h3><p>Compact entry point for profiles and summaries</p></div>
+      <div class="card" style="margin-top:12px"><h3>Virus profile</h3><p>Links the layers and source-specific context without collapsing their units</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>Counting rule: report each layer with its own unit and date. Published fixed editions are separated from the live service.</span><span>3 / 4</span></div>
+</div>
+</body></html>

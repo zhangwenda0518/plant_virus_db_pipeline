@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+*{box-sizing:border-box} html,body{margin:0;padding:0;background:#fff}
+body{font-family:'Segoe UI',Arial,sans-serif;color:#142f42}
+.fig{width:1600px;height:1000px;padding:58px 66px 48px;background:linear-gradient(180deg,#fbfefd 0%,#ffffff 56%)}
+.kicker{font-size:18px;letter-spacing:.12em;font-weight:750;color:#087463;text-transform:uppercase;border-bottom:2px solid #b9d9d2;padding-bottom:18px;display:flex;justify-content:space-between}
+h1{font-size:44px;line-height:1.12;margin:24px 0 30px;max-width:1420px;color:#123747;letter-spacing:-.02em}
+.footer{position:absolute;left:66px;right:66px;bottom:36px;border-top:2px solid #b9d9d2;padding-top:14px;display:flex;justify-content:space-between;color:#087463;font-size:16px;font-weight:700}
+.small{font-size:18px;color:#526b76;line-height:1.35}
+.card{background:#fff;border:2px solid #b9d9d2;border-radius:18px;padding:20px 22px;box-shadow:0 7px 24px rgba(18,55,71,.07)}
+.card h3{font-size:23px;margin:0 0 12px;color:#14394a}.card p,.card li{font-size:19px;line-height:1.36;margin:0}
+.badge{display:inline-block;padding:4px 11px;border-radius:999px;font-size:15px;font-weight:750;background:#e8f5f2;color:#087463;margin-bottom:10px}
+.teal{background:#eef9f6;border-color:#7ac2b5}.blue{background:#eef6fb;border-color:#8dbbd6}.amber{background:#fff8ea;border-color:#e2b15b}.rose{background:#fff1ef;border-color:#df9a8e}
+.arrow{display:flex;align-items:center;justify-content:center;font-size:46px;color:#75afa5;font-weight:400}
+.flex{display:flex;align-items:stretch}.col{flex:1;display:flex;flex-direction:column;gap:14px}.mid{display:flex;align-items:center;min-height:450px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#0b8b78;margin-right:9px}.dot.b{background:#2e83b7}.dot.a{background:#cf8a2b}.dot.r{background:#bf5b4d}
+ul{margin:0;padding-left:25px}li{margin:7px 0}
+</style></head><body>
+<div class="fig" id="fig2" style="position:relative">
+  <div class="kicker"><span>PVDP · MANUSCRIPT FIGURE 2</span><span>DRAFT · 20 DEC 2026</span></div>
+  <h1>A report distinguishes what was computed from what was retrieved</h1>
+  <div class="flex" style="gap:18px;height:610px">
+    <div class="col" style="width:23%">
+      <div class="badge">1 · USER INPUT</div>
+      <div class="card blue"><h3>Record + task</h3><p>Nucleotide or related data</p><ul><li>Input record</li><li>Selected workflow</li><li>Visible parameters</li></ul></div>
+      <div class="small" style="margin-top:10px">Public demo inputs are separate from private tasks.</div>
+    </div>
+    <div class="arrow" style="width:42px">→</div>
+    <div class="col" style="width:24%">
+      <div class="badge">2 · ANALYSIS</div>
+      <div class="card teal"><h3>Browser workbench</h3><p>Identification, consensus, classification, annotation, comparative or structural analysis</p></div>
+      <div class="small" style="margin-top:10px">Reused algorithms are named as such; the report exposes available tool context.</div>
+    </div>
+    <div class="arrow" style="width:42px">→</div>
+    <div class="col" style="width:32%">
+      <div class="badge">3 · EVIDENCE-AWARE REPORT</div>
+      <div class="card blue"><h3>Computed from input</h3><p>Matches, predictions, figures and fields produced in this task</p></div>
+      <div class="card teal" style="margin-top:12px"><h3>Retrieved from PVDP</h3><p>Catalogue records, virus profiles and linked context</p></div>
+      <div class="card amber" style="margin-top:12px"><h3>Source &amp; limitation panel</h3><p>Dates, missing coverage, definitions and cited publications where available</p></div>
+    </div>
+    <div class="arrow" style="width:42px">→</div>
+    <div class="col" style="width:22%">
+      <div class="badge">4 · USE</div>
+      <div class="card rose"><h3>Inspect &amp; reuse</h3><ul><li>Filter and sort results</li><li>Open source/context links</li><li>Download documented tables</li><li>Interpret with limits visible</li></ul></div>
+    </div>
+  </div>
+  <div class="footer"><span>Interpretation rule: a match or linked publication does not automatically validate every field or the user's sample.</span><span>2 / 4</span></div>
+</div>
+</body></html>

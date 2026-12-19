@@ -1,0 +1,5 @@
+# Data Availability Statement — internal draft
+
+PVDP is publicly accessible at https://plantvirusdb.top/. The source code, deployment configuration, documentation, component licences and third-party notice inventory are maintained in the public repository at https://github.com/zhangwenda0518/plant_virus_db_pipeline. Curated project layers are released under the licence terms stated in the repository and website; third-party data and software remain subject to their original terms. Completed public examples and output-format documentation are available at https://plantvirusdb.top/examples/ and https://plantvirusdb.top/help/output-formats.html.
+
+This draft is not submission-ready until the authors add the archived full-platform software release identifier and the DOI of the final audited fixed database edition. Quantitative results must cite that database edition rather than the continuously updated production service. Candidate editions that fail release checks are not cited as released data.
