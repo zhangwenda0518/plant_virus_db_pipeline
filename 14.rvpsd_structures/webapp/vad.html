@@ -75,7 +75,7 @@
     <div id="toolbar">
       <label>蛋白：</label>
       <select id="protSel" disabled><option>请先选择物种</option></select>
-      <button id="dimerBtn" title="VAD 同源二聚体模型（A/B 两链）" disabled>同源二聚体</button>
+      <button id="dimerBtn" title="VAD 同源二聚体模型（A/B 两链）" data-i18n-title="VAD homodimer model (chains A/B)|VAD 同源二聚体模型（A/B 两链）" disabled data-i18n="Homodimer|同源二聚体">同源二聚体</button>
       <span id="infoLine">左侧选择一个物种开始浏览</span>
     </div>
     <div id="viewer"><div class="placeholder" id="ph">未加载结构</div></div>
@@ -92,6 +92,10 @@
 <script src="./vendor/3Dmol-min.js"></script>
 <script src="./vendor/pdbe-molstar-plugin-3.11.0.js"></script>
 <script>
+function stT(en, zh) {
+  try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
+  try { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? zh : en; } catch (e) { return en; }
+}
 const DATA_URL = './data/vad_index.json';
 const MONO_BASE = './structures_vad/';
 const DIMER_BASE = './structures_vad_dimers/';
@@ -105,7 +109,7 @@ function waitPlugin(instance, timeoutMs = 10000) {
     const t0 = Date.now();
     (function poll() {
       if (instance && instance.plugin) return resolve(instance.plugin);
-      if (Date.now() - t0 > timeoutMs) return reject(new Error('viewer 初始化超时'));
+      if (Date.now() - t0 > timeoutMs) return reject(new Error(stT('Viewer initialization timed out', 'viewer 初始化超时')));
       setTimeout(poll, 100);
     })();
   });
@@ -131,8 +135,8 @@ async function loadMolstar(container, pdbUrl) {
 
 function cladeTag(sp) {
   return sp.clade === 'algae'
-    ? '<span class="tag tag-algae">绿藻病毒</span>'
-    : '<span class="tag tag-land">陆生植物病毒</span>';
+    ? '<span class="tag tag-algae">' + stT('Algal virus', '绿藻病毒') + '</span>'
+    : '<span class="tag tag-land">' + stT('Terrestrial plant virus', '陆生植物病毒') + '</span>';
 }
 
 function selectSpecies(sp) {
@@ -147,7 +151,7 @@ function selectSpecies(sp) {
   for (const p of sorted) {
     const o = document.createElement('option');
     o.value = p.acc;
-    o.textContent = (p.overlap ? '[RVPSD对照] ' : '') +
+    o.textContent = (p.overlap ? stT('[RVPSD counterpart] ', '[RVPSD对照] ') : '') +
       `${p.acc} · ${p.product || 'protein'} · pLDDT ${p.plddt ?? '—'}`;
     sel.appendChild(o);
   }
@@ -168,31 +172,31 @@ async function loadProtein(p) {
   const cls = plddtCls(p.plddt);
   let cmp = '';
   if (p.overlap && p.rvpsd_plddt != null && p.plddt != null) {
-    const better = p.plddt > p.rvpsd_plddt + 0.5 ? 'VAD 更优'
-                 : p.plddt < p.rvpsd_plddt - 0.5 ? 'RVPSD 更优' : '相当';
-    cmp = ` · <span title="同序列蛋白在本地 RVPSD 库中的对应条目">RVPSD 对照</span>: ` +
+    const better = p.plddt > p.rvpsd_plddt + 0.5 ? stT('VAD better', 'VAD 更优')
+                 : p.plddt < p.rvpsd_plddt - 0.5 ? stT('RVPSD better', 'RVPSD 更优') : stT('comparable', '相当');
+    cmp = ` · <span title="${stT('Corresponding entry of the same-sequence protein in the local RVPSD library', '同序列蛋白在本地 RVPSD 库中的对应条目')}">${stT('RVPSD counterpart', 'RVPSD 对照')}</span>: ` +
           `<a href="https://www.ncbi.nlm.nih.gov/protein/${p.rvpsd_acc}" target="_blank">${p.rvpsd_acc}</a>` +
-          ` (pLDDT ${p.rvpsd_plddt}，<b style="color:${p.plddt >= p.rvpsd_plddt ? '#157a3a' : '#b03a2e'}">${better}</b>)`;
+          ` (pLDDT ${p.rvpsd_plddt}, <b style="color:${p.plddt >= p.rvpsd_plddt ? '#157a3a' : '#b03a2e'}">${better}</b>)`;
   }
   $('#infoLine').innerHTML =
     `<b>${current.name}</b> — ${p.product || 'protein'}` +
-    (p.overlap ? ' <span class="tag tag-land">RVPSD 已有·VAD 对照版</span>' : '') +
+    (p.overlap ? ' <span class="tag tag-land">' + stT('RVPSD present · VAD counterpart version', 'RVPSD 已有·VAD 对照版') + '</span>' : '') +
     ` · <a href="https://www.ncbi.nlm.nih.gov/protein/${p.acc}" target="_blank">NCBI ${p.acc}</a>` +
-    ` · 平均 pLDDT: <span class="${cls}">${p.plddt ?? '—'}</span>` +
+    ` · ${stT('Mean pLDDT: ', '平均 pLDDT: ')}<span class="${cls}">${p.plddt ?? '—'}</span>` +
     cmp +
-    ` · 宿主: ${(p.host || '').replace(/_/g, ' ')}` +
+    ` · ${stT('host: ', '宿主: ')}${(p.host || '').replace(/_/g, ' ')}` +
     (p.seq_len ? ` · ${p.seq_len} aa` : '') +
-    ' · <span id="modeLine">加载中…</span>';
+    ' · <span id="modeLine">' + stT('Loading…', '加载中…') + '</span>';
 
   const container = $('#viewer');
-  container.innerHTML = '<div class="placeholder">结构加载中…</div>';
+  container.innerHTML = '<div class="placeholder">' + stT('Loading structure…', '结构加载中…') + '</div>';
   const url = (showDimer ? DIMER_BASE + 'dimer_' : MONO_BASE) + encodeURIComponent(p.acc) + '.pdb';
   try {
     await loadMolstar(container, url);
     const ml = document.getElementById('modeLine');
-    if (ml) ml.textContent = showDimer ? 'Molstar · 同源二聚体 A/B' : 'Molstar · 全原子单体';
+    if (ml) ml.textContent = showDimer ? stT('Molstar · homodimer A/B', 'Molstar · 同源二聚体 A/B') : stT('Molstar · full-atom monomer', 'Molstar · 全原子单体');
   } catch (err) {
-    container.innerHTML = '<div class="placeholder">结构加载失败：' +
+    container.innerHTML = '<div class="placeholder">' + stT('Structure load failed: ', '结构加载失败：') +
       String(err && err.message || err) + '</div>';
   }
 }
@@ -209,11 +213,11 @@ function renderList(keyword) {
     d.className = 'spItem' + (current && current.key === sp.key ? ' active' : '');
     d.dataset.acc = sp.key;
     d.innerHTML = `<div class="nm">${sp.name}</div>
-      <div class="meta">${cladeTag(sp)}<span class="cnt">${sp.proteins.length} 蛋白</span></div>`;
+      <div class="meta">${cladeTag(sp)}<span class="cnt">${sp.proteins.length} ${stT('proteins', '蛋白')}</span></div>`;
     d.addEventListener('click', () => selectSpecies(sp));
     frag.appendChild(d);
   }
-  if (!items.length) list.innerHTML = '<div style="padding:14px;font-size:12px;color:#7a8699">无匹配物种</div>';
+  if (!items.length) list.innerHTML = '<div style="padding:14px;font-size:12px;color:#7a8699">' + stT('No matching species', '无匹配物种') + '</div>';
   list.appendChild(frag);
 }
 
@@ -227,7 +231,7 @@ $('#dimerBtn').addEventListener('click', () => {
 
 fetch(DATA_URL).then(r => r.json()).then(idx => {
   INDEX = idx;
-  $('#statLine').textContent = `${idx.count_species} 个病毒种 · ${idx.count_proteins} 个蛋白结构（缺失补充 + RVPSD 对照版）`;
+  $('#statLine').textContent = `${idx.count_species}${stT(' virus species · ', ' 个病毒种 · ')}${idx.count_proteins}${stT(' protein structures (gap supplement + RVPSD comparison version)', ' 个蛋白结构（缺失补充 + RVPSD 对照版）')}`;
   renderList('');
   $('#search').addEventListener('input', (e) => renderList(e.target.value));
   $('#protSel').addEventListener('change', (e) => {

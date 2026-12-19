@@ -429,7 +429,7 @@ def test_research_page_is_self_contained(client):
     page = resp.get_data(as_text=True)
 
     assert resp.status_code == 200
-    assert "/lib/site-nav.js?v=7" in page
+    assert "/lib/site-nav.js?v=14" in page
     assert "http://39.106.101.94/knowledge/research" in page
     assert "Research Report" in page and "深度研究报告" in page
     assert 'id="topic"' in page

@@ -2,7 +2,7 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<title>3D 查看器 · 植物病毒蛋白结构模块</title>
+<title data-i18n="3D viewer · Plant virus protein structure module|3D 查看器 · 植物病毒蛋白结构模块">3D 查看器 · 植物病毒蛋白结构模块</title>
 <style>
  body{font-family:"Microsoft YaHei",sans-serif;margin:0;background:#111;color:#eee}
  #top{padding:10px 16px;background:#1a3c6e;display:flex;gap:14px;align-items:center}
@@ -17,9 +17,9 @@
 <body>
 <script src="/lib/site-nav.js?v=7"></script>
 <div id="top">
- <a href="index.html">← 总览</a><b id="title"></b>
+ <a href="index.html" data-i18n="← Overview|← 总览">← 总览</a><b id="title"></b>
  <span id="srcs"></span>
- <span style="margin-left:auto;font-size:12px;color:#9db4d8">3Dmol.js · 滚轮缩放 / 左键旋转 / 右键平移</span>
+ <span style="margin-left:auto;font-size:12px;color:#9db4d8" data-i18n="3Dmol.js · wheel to zoom / left-drag to rotate / right-drag to pan|3Dmol.js · 滚轮缩放 / 左键旋转 / 右键平移">3Dmol.js · 滚轮缩放 / 左键旋转 / 右键平移</span>
 </div>
 <div id="viewer"></div>
 <div id="info"></div>
@@ -34,21 +34,26 @@ document.getElementById('title').textContent = acc;
 let availability = {};
 loadJSON(['data/proteins.json']).then(([list])=>{
   const r = list.find(x=>x.a===acc);
-  if(!r){ document.getElementById('info').textContent='未知 accession'; return; }
+  if(!r){ document.getElementById('info').textContent=(function(){try{return (localStorage.getItem('pvdb_lang')||'en')==='zh'?'未知 accession':'Unknown accession';}catch(e){return 'Unknown accession';}})(); return; }
   availability = {
     pdb: r.p ? {label:'PDB '+r.p.split(';')[0], url:'../structures_pdb/'+r.p.split(';')[0]+'.cif'} : null,
+    self:r.sf? {label:'SELF 自折叠', url:'../structures_selffold/'+r.sf} : null,
+    af3: r.a3? {label:'AF3', url:'../structures_af3/'+r.a3} : null,
+    esm: r.es? {label:'ESMFold2', url:'../structures_esmfold2/'+r.es} : null,
+    hom: r.hm? {label:'同源模型', url:'../structures_homology/'+r.hm} : null,
     af:  r.af? {label:'AFDB 预测', url:'../structures_alphafold/'+r.af} : null,
-    self:r.sf? {label:'自建折叠', url:'../structures_selffold/'+r.sf} : null,
     rv:  r.rv? {label:'RVPSD', url:'../structures_fullatom/'+encodeURIComponent(r.rv.replace(/\.pdb$/,''))+'.pdb'} : null,
   };
   const preferred = qs.get('src') && availability[qs.get('src')] ? qs.get('src')
-                  : (availability.pdb?'pdb':(availability.self?'self':(availability.af?'af':(availability.rv?'rv':null))));
+                  : (availability.pdb?'pdb':(availability.self?'self':(availability.af3?'af3'
+                    :(availability.esm?'esm':(availability.hom?'hom':(availability.af?'af'
+                    :(availability.rv?'rv':null)))))));
   const bar = document.getElementById('srcs');
   bar.innerHTML = Object.entries(availability).map(([k,v])=>
     `<button data-k="${k}" class="${k===preferred?'on':''}" ${v?'':'disabled'}>${v?v.label:'—'}</button>`).join(' ');
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>load(b.dataset.k));
   document.getElementById('info').innerHTML =
-    `${esc(r.o)}<br>长度 ${r.L} · 来源: ${r.s.join(', ')||'无'}<br>BFVD 簇: ${esc(r.bf||'-')}`;
+    `${esc(r.o)}<br>长度 ${r.L} · 来源: ${r.s.join(', ')||'无'}<br>pLDDT: ${esc(r.pl||'-')}`;
   if(preferred) load(preferred);
   else document.getElementById('info').innerHTML += '<br><b>该蛋白本地无结构文件</b>';
 });
@@ -60,11 +65,20 @@ function load(kind){
   const box = document.getElementById('viewer');
   box.innerHTML = '';
   viewer = $3Dmol.createViewer(box, {backgroundColor:'#111111'});
-  fetch(v.url).then(r=>{ if(!r.ok) throw new Error(r.status); return r.text(); }).then(text=>{
-    const fmt = v.url.endsWith('.pdb') ? 'pdb' : 'cif';
+  fetch(v.url).then(async r=>{
+    if(!r.ok) throw new Error(r.status);
+    const buf = await r.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    if(u8[0]===0x1f && u8[1]===0x8b){ // 服务器直接返回 .gz 字节，需前端解压
+      const ds = new DecompressionStream('gzip');
+      return await new Response(new Response(buf).body.pipeThrough(ds)).text();
+    }
+    return new TextDecoder().decode(u8);
+  }).then(text=>{
+    const fmt = v.url.replace(/\.gz$/,'').endsWith('.pdb') ? 'pdb' : 'cif';
     viewer.addModel(text, fmt);
     viewer.setStyle({}, {cartoon:{color:'spectrum'}});
-    if(kind==='af'||kind==='self'||kind==='rv'){ // 预测模型按 pLDDT(B因子) 四段着色
+    if(['self','af3','esm','af','rv'].includes(kind)){ // 预测模型按 pLDDT(B因子) 着色
       viewer.setStyle({}, {cartoon:{colorscheme:{prop:'b', gradient:'roygb', min:50, max:90}}});
     }
     viewer.zoomTo(); viewer.render(); viewer.zoom(1.2);

@@ -144,6 +144,10 @@ def init_db():
     # Legacy-schema upgrade: pre-existing viruses tables may predate the
     # genus/species columns (CREATE TABLE IF NOT EXISTS does not alter them).
     _ensure_columns(db, "viruses", {"genus": "TEXT DEFAULT ''", "species": "TEXT DEFAULT ''"})
+    # Older / slim mirnas tables may lack host-plant taxonomy columns used by
+    # /api/mirna_families and /api/mirna_genera; add them so the UI loads.
+    _ensure_columns(db, "mirnas", {"plant_family": "TEXT DEFAULT ''",
+                                   "plant_genus": "TEXT DEFAULT ''"})
     
     # Load data if empty
     if db.execute("SELECT COUNT(*) FROM mirnas").fetchone()[0] == 0 and MIRNA_FILE.exists():

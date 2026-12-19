@@ -28,7 +28,9 @@ def import_predictions():
     db = sqlite3.connect(str(DB_PATH))
     db.execute("PRAGMA journal_mode=WAL")
 
-    # Drop old v7 table if exists, create new
+    # The legacy DB exposes predictions_v7 as a VIEW over the 92-row
+    # predictions table.  Drop the view first, then create the real table.
+    db.execute("DROP VIEW IF EXISTS predictions_v7")
     db.execute("DROP TABLE IF EXISTS predictions_v7")
 
     # Map Python types to SQLite

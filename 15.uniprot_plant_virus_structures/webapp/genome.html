@@ -1,8 +1,19 @@
 <!DOCTYPE html>
-<html lang="zh"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="refresh" content="0;url=../rvpsd.html">
-<title>已并入 3D 结构库</title></head>
+<title data-i18n="Moved to the 3D Structure Library|已并入 3D 结构库">Moved to the 3D Structure Library</title></head>
 <body style="font-family:sans-serif;padding:40px">
-本页已并入 <a href="../rvpsd.html">3D 结构库统一浏览器</a>（含 AF3 / Modeller / RVPSD 全部来源，可按来源筛选）。正在跳转…
+<p id="msg"></p>
+<script>
+(function () {
+  var zh = false;
+  try { zh = (localStorage.getItem('pvdb_lang') || 'en') === 'zh'; } catch (e) {}
+  document.documentElement.lang = zh ? 'zh' : 'en';
+  document.title = zh ? '已并入 3D 结构库' : 'Moved to the 3D Structure Library';
+  document.getElementById('msg').innerHTML = zh
+    ? '本页已并入 <a href="../rvpsd.html">3D 结构库统一浏览器</a>（含 AF3 / Modeller / RVPSD 全部来源，可按来源筛选）。正在跳转…'
+    : 'This page has been merged into the <a href="../rvpsd.html">unified 3D Structure Library browser</a> (all sources: AF3 / Modeller / RVPSD, filterable by source). Redirecting…';
+})();
+</script>
 <script src="/lib/ai-assistant.js?v=13" data-context="structures" defer></script>
 </body></html>

@@ -1,0 +1,1141 @@
+{
+  "internal_only": true,
+  "do_not_share_with_raters": true,
+  "status": "sampling kit only; no human ratings have been collected",
+  "protocol_alignment": "publication/webserver-study/Study_protocol.md section B and expert.html: 150 paired items, two independent experts, five dimensions (Correctness, Completeness, Support, Citation, Uncertainty) scored 0/1/2 or N/A, blinded to configuration names, reference answers, prior scores, and internal IDs.",
+  "sampling": {
+    "frame_file": "6.knowledge_rag/eval/eval_dataset_v1_clean.jsonl",
+    "frame_n": 594,
+    "sample_size": 150,
+    "seed": 20261217,
+    "method": "Hamilton/largest-remainder quotas from frame source counts; within each source sorted IDs, random.Random(seed).sample(quota); combine in SOURCE_ORDER; shuffle for case order; balanced 75/75 blind A/B side assignment shuffled with same RNG.",
+    "source_order": [
+      "CountryRegs",
+      "DPV",
+      "ICTV",
+      "Papers"
+    ],
+    "source_counts_frame": {
+      "CountryRegs": 183,
+      "DPV": 127,
+      "ICTV": 144,
+      "Papers": 140
+    },
+    "source_quotas": {
+      "CountryRegs": 46,
+      "DPV": 32,
+      "ICTV": 37,
+      "Papers": 35
+    },
+    "source_counts_sample": {
+      "CountryRegs": 46,
+      "DPV": 32,
+      "ICTV": 37,
+      "Papers": 35
+    },
+    "baseline_on_A": 75,
+    "baseline_on_B": 75,
+    "later_on_A": 75,
+    "later_on_B": 75
+  },
+  "rubric_dimensions": [
+    "Correctness",
+    "Completeness",
+    "Support",
+    "Citation",
+    "Uncertainty"
+  ],
+  "allowed_scores": {
+    "2": "full",
+    "1": "partial",
+    "0": "none",
+    "-1": "N/A (cannot assess)"
+  },
+  "excluded_from_reviewer_file": [
+    "reference answer (gold)",
+    "archived correctness / grounded / hallucination labels",
+    "judge reason",
+    "configuration names / old-new labels",
+    "source stratum",
+    "internal question ID",
+    "source excerpts"
+  ],
+  "inputs": {
+    "old_run": {
+      "path": "6.knowledge_rag/eval/e2e_rag_v1_fusion_prod_594.jsonl",
+      "sha256": "6814c60d4fe692803ab6efe23db4bee63cf18114ea6dbbaadb4846bcf792762d",
+      "bytes": 3282830,
+      "records": 594
+    },
+    "new_run": {
+      "path": "6.knowledge_rag/eval/e2e_rag_v1_full594_prod.jsonl",
+      "sha256": "a2414133634d4b6af0396188c113dd99f87590bb07a246180ae29d6e0782eb6c",
+      "bytes": 7744104,
+      "records": 594
+    },
+    "clean_questions": {
+      "path": "6.knowledge_rag/eval/eval_dataset_v1_clean.jsonl",
+      "sha256": "1f154ce937c9d690ce7c5c950d5599d17afd98e4f6daba679b27f8f2ae58bf48",
+      "bytes": 2027429,
+      "records": 594
+    }
+  },
+  "outputs": {
+    "human_review_sample_150.jsonl": {
+      "sha256": "60da2aca8c57df7857f8616b3ced61b502cef6a4cd3ddb5382052c4b23160783",
+      "lines": 150
+    }
+  },
+  "cases": [
+    {
+      "case_id": "HR-001",
+      "id": "_52h4_rCXchy",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-002",
+      "id": "Vl4J1Gd9gmP4",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-003",
+      "id": "k2kHH2aq1pW0",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-004",
+      "id": "3EhYx4A-CCXY",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-005",
+      "id": "cYvOnuZLYZaA",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-006",
+      "id": "B258784RZW5z",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-007",
+      "id": "21RdOUF0Bt_l",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-008",
+      "id": "asLJErvQ3XqB",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-009",
+      "id": "j41SCOF9Tlgu",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-010",
+      "id": "FnkJ1VL-mNI-",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-011",
+      "id": "6BHduv-KEIgo",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-012",
+      "id": "tu6NTFPk5fep",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-013",
+      "id": "9C4IPy4X9FyE",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-014",
+      "id": "96ptcD4tnNLU",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-015",
+      "id": "tIPLklIfsJjC",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-016",
+      "id": "DI1eT1NIl8x7",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-017",
+      "id": "R93-eg93p7J_",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-018",
+      "id": "mM69gjIQ9uNO",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-019",
+      "id": "_MivMf4xI1b4",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-020",
+      "id": "Fhm98bkh4_TA",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-021",
+      "id": "IS1evTkWpwmv",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-022",
+      "id": "3T92EGTlAvNd",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-023",
+      "id": "dPzBWByOBVf-",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-024",
+      "id": "OFSwK1gVSfzp",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-025",
+      "id": "p-Z9n9wSuxQi",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-026",
+      "id": "IYdXZQ4wvW1g",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-027",
+      "id": "EcOzAc1Qca_1",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-028",
+      "id": "2pUixiW9pvzu",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-029",
+      "id": "zAMTJ0fWxoi9",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-030",
+      "id": "MGwY5Eng5o6T",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-031",
+      "id": "MlnrutiHsBSO",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-032",
+      "id": "tAdXNWOTWY0l",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-033",
+      "id": "SOK_NX-qtNMf",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-034",
+      "id": "UHSl0RS-KnGh",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-035",
+      "id": "K4XEYDFiKHS-",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-036",
+      "id": "R0h6NXFgjdaV",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-037",
+      "id": "2RLGXbIrCn3a",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-038",
+      "id": "nyyraYlpcFn_",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-039",
+      "id": "wpaMZB9yWuuJ",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-040",
+      "id": "3BpIqXhx1RVX",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-041",
+      "id": "VQwuiqcTDMEg",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-042",
+      "id": "I6755270NUR4",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-043",
+      "id": "1mvaoTALXoxY",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-044",
+      "id": "4Fe284OfuaM9",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-045",
+      "id": "jV8f7nKaxg9x",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-046",
+      "id": "wEgZzeU1n4kO",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-047",
+      "id": "V6hF1epolq6Q",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-048",
+      "id": "WO3XUGVg7gkN",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-049",
+      "id": "oFbuJAaFSAqk",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-050",
+      "id": "0Ayaf80rWMiy",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-051",
+      "id": "Y9s72psO7KLV",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-052",
+      "id": "8j0Lcaq9ACP7",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-053",
+      "id": "Chpj3Isu1QV-",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-054",
+      "id": "Ts0H0oM6pTeD",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-055",
+      "id": "Vvrrr0GYwrP1",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-056",
+      "id": "OMw_PUvm77jO",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-057",
+      "id": "gN7hVmrTWf6w",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-058",
+      "id": "6Cm4GaPHy9Z8",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-059",
+      "id": "wP6pPNndbI9-",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-060",
+      "id": "cVvbzV0uUWpl",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-061",
+      "id": "Au0swzL4ObF3",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-062",
+      "id": "K_-uEUnmvNyL",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-063",
+      "id": "f77bO-POICUp",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-064",
+      "id": "zGthO9dmOf2l",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-065",
+      "id": "yXf-50LZfA9S",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-066",
+      "id": "qr-wCtrQ_lvx",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-067",
+      "id": "OGKWGjPxnhmT",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-068",
+      "id": "fTVfH2Es8kZ_",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-069",
+      "id": "4iqFqkV6yAjU",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-070",
+      "id": "ARCI6btXHz65",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-071",
+      "id": "Z-S48kCPuwWd",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-072",
+      "id": "GK-3PYNl7hdw",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-073",
+      "id": "Yq-JDWTAHYj6",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-074",
+      "id": "gvsyuwP7GY9P",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-075",
+      "id": "M4jXh5e5dkzU",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-076",
+      "id": "J2arFA2VW-mu",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-077",
+      "id": "dNZLpVvT0GvU",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-078",
+      "id": "92dHf3LiSRJq",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-079",
+      "id": "FXdwZMVORdT4",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-080",
+      "id": "LU7Vk91H_JJK",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-081",
+      "id": "fnIQ_Ffz4FoC",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-082",
+      "id": "WKJVduhcWluH",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-083",
+      "id": "f7XlKgHpSMWT",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-084",
+      "id": "j-GbK9gBFe-l",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-085",
+      "id": "wLsZmNhsbcyk",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-086",
+      "id": "Gy1LOjOz5OCm",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-087",
+      "id": "tsESwgR6XA2N",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-088",
+      "id": "YJZ3VydthuuD",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-089",
+      "id": "Wo4sB3XESf6e",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-090",
+      "id": "m3DI1AHdQ_vi",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-091",
+      "id": "HZ2mSA0K0fja",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-092",
+      "id": "pk-72fZU-Zln",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-093",
+      "id": "PzK1sVQxTnOH",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-094",
+      "id": "28S2bcR5hJcw",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-095",
+      "id": "3wdQFhhfKu2f",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-096",
+      "id": "Kc8rSoCYTC-S",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-097",
+      "id": "yicPRHJ7plxj",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-098",
+      "id": "jULmap5HYtwP",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-099",
+      "id": "qjfshw64vIJU",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-100",
+      "id": "j_mzAPEonTBL",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-101",
+      "id": "DidA4FLzIar5",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-102",
+      "id": "JtOFN7aYd9lg",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-103",
+      "id": "hB39ifRGnDW7",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-104",
+      "id": "kEzVlCluHl5b",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-105",
+      "id": "UlrtzjJ-MDIc",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-106",
+      "id": "XOnWiwxlmNaN",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-107",
+      "id": "OdvDFrkpgZ3U",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-108",
+      "id": "V6G7VdfMTDg7",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-109",
+      "id": "7NnUWa0ajt0i",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-110",
+      "id": "M_IrvWQRcBNs",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-111",
+      "id": "SWw6EAzNpFsX",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-112",
+      "id": "2kT58Kxx-Qby",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-113",
+      "id": "goeovn3VNcVH",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-114",
+      "id": "KLRTpKTKLC_e",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-115",
+      "id": "IF4hlcFKsnWM",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-116",
+      "id": "t9ot8N43yHTw",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-117",
+      "id": "_KKVtrqjb_1r",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-118",
+      "id": "OvEatBgPoLWs",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-119",
+      "id": "OtWmFKd_iTdo",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-120",
+      "id": "UqDTWqguF7fu",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-121",
+      "id": "wpp6UDJzZZRk",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-122",
+      "id": "R6RwfOOnfxpJ",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-123",
+      "id": "Lg3PEY2P33ah",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-124",
+      "id": "ShXW_WpX8h-w",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-125",
+      "id": "Gk12vCB8tDjf",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-126",
+      "id": "k5Ima-4Bqy9W",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-127",
+      "id": "LWFxf8c2IaoY",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-128",
+      "id": "Pn4bwYjyWRjX",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-129",
+      "id": "lCpTVR6lTV5-",
+      "source": "DPV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-130",
+      "id": "8FIK9y-GDsXa",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-131",
+      "id": "7oiVh5e8ahms",
+      "source": "Papers",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-132",
+      "id": "Tj4_eHQYcd_d",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-133",
+      "id": "1ah3ds5hQ5Uu",
+      "source": "DPV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-134",
+      "id": "-RgAf_juWa5O",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-135",
+      "id": "TTaIs0k1lvgm",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-136",
+      "id": "LoMhHTTxzOLS",
+      "source": "Papers",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-137",
+      "id": "Q8VhIH8oRDtV",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-138",
+      "id": "4TvGa9u1X1sw",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-139",
+      "id": "HODP6e5K_brv",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-140",
+      "id": "yf5DlrvhTNAt",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-141",
+      "id": "Y7t3CAkdwHzW",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-142",
+      "id": "A8xJ-m10rvrq",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-143",
+      "id": "D9HKr1zFiRgv",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-144",
+      "id": "cqznuDghHs3X",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-145",
+      "id": "mhLeWImfEWbt",
+      "source": "CountryRegs",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-146",
+      "id": "U5e7Ck33CEIW",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    },
+    {
+      "case_id": "HR-147",
+      "id": "Je2Iw4QmYlWK",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-148",
+      "id": "T7SR6ocen6qt",
+      "source": "ICTV",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-149",
+      "id": "-5MWh0LeD3-c",
+      "source": "CountryRegs",
+      "baseline_side": "B",
+      "later_side": "A"
+    },
+    {
+      "case_id": "HR-150",
+      "id": "CUnVGRH0opx0",
+      "source": "ICTV",
+      "baseline_side": "A",
+      "later_side": "B"
+    }
+  ]
+}

@@ -8,18 +8,69 @@
 import io
 import os
 import re
+import sys
 import tempfile
 import threading
 import zipfile
 from pathlib import Path
 
-from flask import Flask, jsonify, request, render_template
+from flask import Flask, g, jsonify, request, render_template
 from werkzeug.utils import secure_filename
+
+sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
 
 import foldcore as fc
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024 * 1024  # 2GB 上传上限
+pvdb_sso.install_identity(app)
+
+SSO_DAILY_JOBS = int(os.environ.get("PVDB_FOLDWEB_DAILY_JOBS", "20"))
+
+
+def _sso_uid():
+    user = pvdb_sso.current_user(request)
+    return user.get("uid") if user else ""
+
+
+def _sso_owner():
+    """SSO uid when signed in, otherwise the shared pvdb_guest id."""
+    return getattr(g, "pvdb_owner", "") or _sso_uid()
+
+
+def _job_owner_fields(job):
+    if not job:
+        return "", ""
+    keys = job.keys() if hasattr(job, "keys") else ()
+    owner = job["owner"] if "owner" in keys else ""
+    user_id = job["user_id"] if "user_id" in keys else ""
+    return owner or "", user_id or ""
+
+
+def _can_read_job(job):
+    """Fold job reads are capability links: knowing the job ID is enough."""
+    return bool(job)
+
+
+def _can_manage_job(job):
+    """Retry/delete stay limited to the submitting browser or claimed account."""
+    if not job:
+        return False
+    owner, user_id = _job_owner_fields(job)
+    return pvdb_sso.can_manage_job(request, owner, user_id)
+
+
+def _quota_gate():
+    user = pvdb_sso.current_user(request)
+    if not user:
+        return None
+    ok, used = pvdb_sso.quota_consume(str(fc.DB_PATH), "foldweb",
+                                      user["uid"], SSO_DAILY_JOBS)
+    if not ok:
+        return jsonify({"error": "daily fold-job limit reached for this account",
+                        "used": used, "limit": SSO_DAILY_JOBS}), 429
+    return None
 
 ACCESSION_RE = re.compile(
     r"[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}){1,2}[0-9]")
@@ -42,12 +93,23 @@ def api_jobs():
         limit = min(max(int(request.args.get("limit", 100)), 1), 500)
     except ValueError:
         limit = 100
-    return jsonify([{k: r[k] for k in JOBS_FIELDS} for r in fc.list_jobs(limit)])
+    rows = fc.list_jobs(limit, owner=_sso_owner(), user_id=_sso_uid())
+    return jsonify([{k: r[k] for k in JOBS_FIELDS} for r in rows])
+
+
+@app.route("/api/job/<int:job_id>", methods=["GET"])
+def api_job(job_id):
+    job = fc.get_job(job_id)
+    if not job or not _can_read_job(job):
+        return jsonify({"error": "not found"}), 404
+    return jsonify({k: job[k] for k in JOBS_FIELDS if k in job.keys()})
 
 
 @app.route("/api/job/<int:job_id>/log")
 def api_job_log(job_id):
     job = fc.get_job(job_id)
+    if job and not _can_read_job(job):
+        return jsonify({"error": "forbidden"}), 403
     if not job or not job["log_path"] or not Path(job["log_path"]).exists():
         return jsonify({"log": "(no log)", "status": job["status"] if job else None}), 200
     text = Path(job["log_path"]).read_text(encoding="utf-8", errors="ignore")
@@ -56,6 +118,12 @@ def api_job_log(job_id):
 
 @app.route("/api/job/<int:job_id>/retry", methods=["POST"])
 def api_job_retry(job_id):
+    denied = _quota_gate()
+    if denied:
+        return denied
+    job = fc.get_job(job_id)
+    if job and not _can_manage_job(job):
+        return jsonify({"error": "forbidden"}), 403
     new_id, err = fc.retry_job(job_id)
     if err:
         return jsonify({"error": err}), 400
@@ -64,6 +132,9 @@ def api_job_retry(job_id):
 
 @app.route("/api/job/<int:job_id>", methods=["DELETE"])
 def api_job_delete(job_id):
+    job = fc.get_job(job_id)
+    if job and not _can_manage_job(job):
+        return jsonify({"error": "forbidden"}), 403
     err = fc.delete_job(job_id)
     if err:
         return jsonify({"error": err}), 400
@@ -72,6 +143,9 @@ def api_job_delete(job_id):
 
 @app.route("/api/job/new", methods=["POST"])
 def api_job_new():
+    denied = _quota_gate()
+    if denied:
+        return denied
     d = request.get_json(silent=True) or {}
     raw = d.get("accessions", "")
     if isinstance(raw, (list, tuple)):    # 容错：数组也收（API 调用方常见形状），join 成文本
@@ -79,13 +153,13 @@ def api_job_new():
     accs = [a.strip().upper() for a in re.split(r"[\s,;]+", str(raw)) if a.strip()]
     accs = list(dict.fromkeys(accs))
     if not accs:
-        return jsonify({"error": "accessions 为空"}), 400
+        return jsonify({"error": "No accessions provided｜accessions 为空"}), 400
     if len(accs) > 20000:
-        return jsonify({"error": f"单任务最多 20,000 条（收到 {len(accs)}），请分批"}), 400
+        return jsonify({"error": f"At most 20,000 accessions per job (got {len(accs)}); please split｜单任务最多 20,000 条（收到 {len(accs)}），请分批"}), 400
     bad = [a for a in accs if not ACCESSION_RE.fullmatch(a)]
     if bad:
-        return jsonify({"error": f"非 UniProt accession 格式: {bad[:5]}"}), 400
-    job_id = fc.create_job("predict", {"accessions": accs})
+        return jsonify({"error": f"Invalid UniProt accession format: {bad[:5]}｜非 UniProt accession 格式: {bad[:5]}"}), 400
+    job_id = fc.create_job("predict", {"accessions": accs}, user_id=_sso_uid(), owner=_sso_owner())
     return jsonify({"job_id": job_id, "n": len(accs)})
 
 
@@ -102,25 +176,31 @@ def _save_upload(file_storage, prefix, accept_suffixes):
 
 @app.route("/api/job/upload_fasta", methods=["POST"])
 def api_upload_fasta():
+    denied = _quota_gate()
+    if denied:
+        return denied
     f = request.files.get("file")
     if not f or not f.filename:
         return jsonify({"error": "no file"}), 400
     tmp = _save_upload(f, "foldweb_upload_", (".fa", ".fasta", ".txt"))
     if not tmp:
-        return jsonify({"error": "需要 .fa/.fasta/.txt 文件"}), 400
-    job_id = fc.create_job("predict", {"fasta_path": str(tmp)})
+        return jsonify({"error": "A .fa/.fasta/.txt file is required｜需要 .fa/.fasta/.txt 文件"}), 400
+    job_id = fc.create_job("predict", {"fasta_path": str(tmp)}, user_id=_sso_uid(), owner=_sso_owner())
     return jsonify({"job_id": job_id})
 
 
 @app.route("/api/job/upload_results", methods=["POST"])
 def api_upload_results():
+    denied = _quota_gate()
+    if denied:
+        return denied
     f = request.files.get("file")
     if not f or not secure_filename(f.filename or "").lower().endswith(".zip"):
-        return jsonify({"error": "需要 .zip（ColabFold 输出目录打包）"}), 400
+        return jsonify({"error": "A .zip archive is required (zip the ColabFold output directory)｜需要 .zip（ColabFold 输出目录打包）"}), 400
     tmp = _save_upload(f, "foldweb_results_", (".zip",))
     if not tmp:
-        return jsonify({"error": "需要 .zip（ColabFold 输出目录打包）"}), 400
-    job_id = fc.create_job("ingest_zip", {"zip_path": str(tmp)})
+        return jsonify({"error": "A .zip archive is required (zip the ColabFold output directory)｜需要 .zip（ColabFold 输出目录打包）"}), 400
+    job_id = fc.create_job("ingest_zip", {"zip_path": str(tmp)}, user_id=_sso_uid(), owner=_sso_owner())
     return jsonify({"job_id": job_id})
 
 

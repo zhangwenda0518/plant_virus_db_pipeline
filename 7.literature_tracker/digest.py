@@ -7,7 +7,7 @@ from collections import defaultdict, Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import PAPERS_JSON, WEB_DATA_DIR
-from summarize_papers import summarize_digest
+from summarize_papers import summarize_digest, translate_digest
 import os as _os
 
 WEEKLY_DIR = WEB_DATA_DIR / "weekly"
@@ -79,10 +79,12 @@ def _merge_index(index_path: Path, new_rows: list, key: str) -> list:
     return out
 
 
-def build_weekly(weeks_back: int = 8, use_ai: bool = True, since: str = "2024-01-01"):
+def build_weekly(weeks_back: int = 8, use_ai: bool = True, since: str = "2024-01-01",
+                 use_ai_en: bool = True):
     """Build weekly digests. Only weeks on/after `since` (default 2024-01-01) get weekly digests.
 
     weeks_back: for incremental runs, limit to recent N weeks (0 = all weeks since `since`).
+    use_ai_en: also write `ai_summary_en` (English translation of the Chinese digest).
     """
     os.makedirs(WEEKLY_DIR, exist_ok=True)
     papers = load_master()
@@ -138,12 +140,19 @@ def build_weekly(weeks_back: int = 8, use_ai: bool = True, since: str = "2024-01
                 cat_counts[c] += 1
 
         ai_summary = ""
+        ai_summary_en = ""
         if use_ai:
             print(f"  {wk}: {len(wp)} papers, generating AI digest...")
             ai_summary = summarize_digest(wp, period="周",
                 model=_os.environ.get("LLM_MODEL","gpt-4o-mini"),
                 base_url=_os.environ.get("LLM_BASE_URL",""),
                 api_key=_os.environ.get("LLM_API_KEY",""))
+            if ai_summary and use_ai_en:
+                print(f"  {wk}: translating digest to English...")
+                ai_summary_en = translate_digest(ai_summary,
+                    model=_os.environ.get("LLM_MODEL","gpt-4o-mini"),
+                    base_url=_os.environ.get("LLM_BASE_URL",""),
+                    api_key=_os.environ.get("LLM_API_KEY",""))
 
         digest = {
             "week": wk,
@@ -153,6 +162,7 @@ def build_weekly(weeks_back: int = 8, use_ai: bool = True, since: str = "2024-01
             "total_new": len(wp),
             "by_category": dict(cat_counts.most_common()),
             "ai_summary": ai_summary,
+            "ai_summary_en": ai_summary_en,
             "top_papers": _top_papers(wp, 10),
         }
         with open(WEEKLY_DIR / f"{wk}.json", "w", encoding="utf-8") as f:
@@ -169,7 +179,8 @@ def build_weekly(weeks_back: int = 8, use_ai: bool = True, since: str = "2024-01
           f"{len(index)} entries")
 
 
-def build_monthly(start: str = "2020-01", end: str = None, use_ai: bool = True):
+def build_monthly(start: str = "2020-01", end: str = None, use_ai: bool = True,
+                  use_ai_en: bool = True):
     """Build monthly digests for each month in range that has papers."""
     os.makedirs(MONTHLY_DIR, exist_ok=True)
     papers = load_master()
@@ -200,12 +211,19 @@ def build_monthly(start: str = "2020-01", end: str = None, use_ai: bool = True):
                     cat_counts[c] += 1
 
             ai_summary = ""
+            ai_summary_en = ""
             if use_ai:
                 print(f"  {mkey}: {len(mp)} papers, generating AI digest...")
                 ai_summary = summarize_digest(mp, period="月",
                     model=_os.environ.get("LLM_MODEL","gpt-4o-mini"),
                     base_url=_os.environ.get("LLM_BASE_URL",""),
                     api_key=_os.environ.get("LLM_API_KEY",""))
+                if ai_summary and use_ai_en:
+                    print(f"  {mkey}: translating digest to English...")
+                    ai_summary_en = translate_digest(ai_summary,
+                        model=_os.environ.get("LLM_MODEL","gpt-4o-mini"),
+                        base_url=_os.environ.get("LLM_BASE_URL",""),
+                        api_key=_os.environ.get("LLM_API_KEY",""))
 
             digest = {
                 "month": mkey,
@@ -213,6 +231,7 @@ def build_monthly(start: str = "2020-01", end: str = None, use_ai: bool = True):
                 "total": len(mp),
                 "by_category": dict(cat_counts.most_common()),
                 "ai_summary": ai_summary,
+                "ai_summary_en": ai_summary_en,
                 "top_papers": _top_papers(mp, 12),
             }
             with open(MONTHLY_DIR / f"{mkey}.json", "w", encoding="utf-8") as f:
@@ -238,12 +257,16 @@ def main():
     p.add_argument("--start", default="2020-01", help="Monthly start YYYY-MM")
     p.add_argument("--end", default=None, help="Monthly end YYYY-MM")
     p.add_argument("--no-ai", action="store_true", help="Skip AI narrative summary")
+    p.add_argument("--no-en", action="store_true",
+                   help="Skip the English translation (ai_summary_en) of the AI summary")
     args = p.parse_args()
 
     if args.mode == "weekly":
-        build_weekly(args.weeks_back, use_ai=not args.no_ai, since=args.since)
+        build_weekly(args.weeks_back, use_ai=not args.no_ai, since=args.since,
+                     use_ai_en=not args.no_en)
     else:
-        build_monthly(args.start, args.end, use_ai=not args.no_ai)
+        build_monthly(args.start, args.end, use_ai=not args.no_ai,
+                      use_ai_en=not args.no_en)
 
 
 if __name__ == "__main__":

@@ -116,7 +116,7 @@ footer a{color:var(--blue2)}
 <div class="hero">
   <div class="eyebrow">Literature Mining &amp; Tracking</div>
   <h1>Plant Virus <span class="gold">Literature</span> Hub</h1>
-  <p>Automated weekly tracking across 9 virus categories (incl. new virus discovery) + manual search over PubMed / bioRxiv / Crossref / OpenAlex + AI-generated Chinese summaries and trend analysis.</p>
+  <p>Automated weekly tracking across 9 virus categories (incl. new virus discovery) + manual search over PubMed / bioRxiv / Crossref / OpenAlex + bilingual (English/Chinese) AI summaries and trend analysis.</p>
 </div>
 
 <div class="wrap">
@@ -239,8 +239,8 @@ footer a{color:var(--blue2)}
       <div>
         <div class="field"><label>Keywords (PubMed syntax)</label><textarea id="mq" rows="2" placeholder="e.g. tomato yellow leaf curl virus AND resistance">plant virus[Title/Abstract]</textarea></div>
         <div class="row row2">
-          <div class="field"><label>Date From</label><input type="date" id="mdFrom"></div>
-          <div class="field"><label>Date To</label><input type="date" id="mdTo"></div>
+          <div class="field"><label data-i18n="Date From|起始日期">Date From</label><input type="text" id="mdFrom" inputmode="numeric" autocomplete="off" placeholder="YYYY-MM-DD" pattern="\d{4}-\d{2}-\d{2}"></div>
+          <div class="field"><label data-i18n="Date To|结束日期">Date To</label><input type="text" id="mdTo" inputmode="numeric" autocomplete="off" placeholder="YYYY-MM-DD" pattern="\d{4}-\d{2}-\d{2}"></div>
         </div>
         <div class="field"><label>Max Results</label><select id="mMax"><option>25</option><option selected>50</option><option>100</option></select></div>
         <div class="field"><label>Data Sources</label>
@@ -490,7 +490,7 @@ async function summarizeSearchPaper(id,btnEl){
   try{
     let r=await fetch('/literature/api/summarize/paper',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({title:p.title,abstract:p.abstract,pmid:p.pmid||''})
+      body:JSON.stringify({title:p.title,abstract:p.abstract,pmid:p.pmid||'',lang:curLang()})
     });
     let d=await r.json();
     if(d.success){
@@ -632,7 +632,7 @@ async function summarizePaper(pmid,btnEl){
   try{
     let r=await fetch('/literature/api/summarize/paper',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({title:paper.title,abstract:paper.abstract,pmid:pmid})
+      body:JSON.stringify({title:paper.title,abstract:paper.abstract,pmid:pmid,lang:curLang()})
     });
     let d=await r.json();
     if(d.success){
@@ -653,10 +653,11 @@ async function summarizeDigest(period,papersList,targetElId){
   try{
     let r=await fetch('/literature/api/summarize/digest',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({papers:papersList,period:period})
+      body:JSON.stringify({papers:papersList,period:period,lang:curLang()})
     });
     let d=await r.json();
-    if(d.success)el.innerHTML='<div class="ai-card"><div class="ai-row"><span class="ai-label">AI '+period+'\u7efc\u8ff0</span><span>'+esc(d.result)+'</span></div></div>';
+    let label=curLang()==='zh'?('AI '+period+'\u7efc\u8ff0'):'AI Digest';
+    if(d.success)el.innerHTML='<div class="ai-card"><div class="ai-row"><span class="ai-label">'+label+'</span><span>'+esc(d.result)+'</span></div></div>';
     else el.innerHTML='<div style="color:var(--ink3);font-size:12px">Error: '+esc(d.error||'unknown')+'</div>';
   }catch(e){el.innerHTML='<div style="color:red;font-size:12px">Error: '+esc(e.message)+'</div>'}
 }
@@ -669,7 +670,7 @@ function summarizeMTD(elId,ym){
   summarizeDigest('月',wp.slice(0,60),elId);
 }
 
-let _weeklyIdx=[], _weeklyCards={}, _weeklyActiveYear='';
+let _weeklyIdx=[], _weeklyCards={}, _weeklyActiveYear='', _monthActive='';
 async function loadWeekly(){
   let c=document.getElementById('weeklyContent');
   try{
@@ -729,7 +730,7 @@ async function loadSingleWeek(wk){
   let card='<div class=\"wk-card\" style=\"border:1px solid var(--rule);border-radius:var(--r2);padding:16px;margin-bottom:14px\">';
   card+='<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:8px\"><strong style=\"color:var(--blue)\">Week '+esc(d.week)+'</strong><span style=\"font-size:11px;color:var(--ink3)\">'+esc(d.start)+' ~ '+esc(d.end)+' &middot; '+esc(d.total_new)+' papers</span><button class=\"ai-digest-btn\" data-digest-wtd=\"'+esc(d.start)+'|'+esc(d.end)+'\" data-target=\"wdDigestAI\">AI Digest</button></div>';
   card+='<div id=\"wdDigestAI\" style=\"margin-bottom:4px\"></div>';
-  if(d.ai_summary)card+='<div class=\"ai-card\"><div class=\"ai-row\"><span class=\"ai-label\">AI Summary</span><span>'+esc(d.ai_summary)+'</span></div></div>';
+  if(d.ai_summary||d.ai_summary_en)card+='<div class=\"ai-card\"><div class=\"ai-row\"><span class=\"ai-label\">AI Summary</span><span>'+esc(digestText(d))+'</span></div></div>';
   card+='<div style=\"margin:8px 0\">'+cats+'</div>';
   card+='<div style=\"font-size:13px\">'+tops+'</div></div>';
   let el=document.getElementById('singleWeekCard');
@@ -772,6 +773,7 @@ function renderMonthGrid(){
 }
 async function loadMonth(mk){
   let info=_monthIndex[mk];if(!info)return;
+  _monthActive=mk;
   let d=await(await fetch('data/monthly/'+info.file)).json();
   document.getElementById('monthDigestCard').style.display='block';
   document.getElementById('monthDigestTitle').innerHTML='<span class="section-num">'+esc(mk.substring(5))+'</span>'+esc(mk)+' · '+esc(d.total)+' papers <button class="ai-digest-btn" style="float:right;margin-top:-2px" data-digest-mtd="'+esc(mk)+'" data-target="monthDigestAI">AI Digest</button>';
@@ -789,7 +791,7 @@ async function loadMonth(mk){
     return t;
   }).join('');
   let h='<div id=\"monthDigestAI\"></div>';
-  if(d.ai_summary)h+='<div class=\"ai-card\"><div class=\"ai-row\"><span class=\"ai-label\">AI Monthly Summary</span><span>'+esc(d.ai_summary)+'</span></div></div>';
+  if(d.ai_summary||d.ai_summary_en)h+='<div class=\"ai-card\"><div class=\"ai-row\"><span class=\"ai-label\">AI Monthly Summary</span><span>'+esc(digestText(d))+'</span></div></div>';
   h+='<div style=\"margin:10px 0\">'+cats+'</div>';
   h+='<div style=\"font-size:13px\">'+tops+'</div>';
   document.getElementById('monthDigestContent').innerHTML=h;
@@ -945,13 +947,26 @@ function filterByJournal(journal){
   window.scrollTo(0,200);
 }
 
-const AI_FIELDS=[['virus_name','Virus'],['overview','Overview'],['host_plant','Host'],['symptoms','Symptoms'],['vector','Vector'],['location','地点'],['methods','方法'],['results','Results'],['discussion','讨论'],['is_review','Type']];
+// Current UI language: shared pvdb_lang (same key as the rest of the site).
+function curLang(){
+  try{
+    if(window.PVDB_i18n&&PVDB_i18n.lang)return PVDB_i18n.lang();
+    return (localStorage.getItem('pvdb_lang')||'en')==='zh'?'zh':'en';
+  }catch(e){return 'en'}
+}
+// Narrative digests carry both languages; pick by UI language, fall back to
+// whichever exists (older digests are Chinese-only until backfilled).
+function digestText(d){
+  if(!d)return '';
+  return curLang()==='zh'?(d.ai_summary||d.ai_summary_en||''):(d.ai_summary_en||d.ai_summary||'');
+}
+const AI_FIELDS=[['virus_name','Virus'],['overview','Overview'],['host_plant','Host'],['symptoms','Symptoms'],['vector','Vector'],['location','Location'],['methods','Methods'],['results','Results'],['discussion','Discussion'],['is_review','Type']];
 function aiCard(p){
   let rows='';
   for(let [k,label] of AI_FIELDS){
-    let v=p[k];if(v&&v!=='Not Mentioned'&&v!=='δ�ἰ')rows+='<div class="ai-row"><span class="ai-label">'+label+'</span><span>'+esc(v)+'</span></div>';
+    let v=p[k];if(v&&v!=='Not Mentioned'&&v!=='未提及')rows+='<div class="ai-row"><span class="ai-label">'+label+'</span><span>'+esc(v)+'</span></div>';
   }
-  if(!rows&&p.overview&&p.overview!=='Not Mentioned'&&p.overview!=='δ�ἰ')rows+='<div class="ai-row"><span class="ai-label">Overview</span><span>'+esc(p.overview)+'</span></div>';
+  if(!rows&&p.overview&&p.overview!=='Not Mentioned'&&p.overview!=='未提及')rows+='<div class="ai-row"><span class="ai-label">Overview</span><span>'+esc(p.overview)+'</span></div>';
   return rows?'<div class="ai-card">'+rows+'</div>':'';
 }
 // Escape for BOTH text nodes and quoted attribute values: the DOM-div trick
@@ -985,6 +1000,15 @@ document.addEventListener('click',function(ev){
   if((el=t.closest('[data-wt-toggle]'))){toggleWTCard(el.getAttribute('data-wt-toggle'));return}
   if((el=t.closest('[data-scroll-year]'))){scrollToYear(el.getAttribute('data-scroll-year'));return}
   if((el=t.closest('[data-week-year]'))){loadWeekYear(el.getAttribute('data-week-year'));return}
+});
+
+// Re-render language-dependent AI narratives when the site language toggles.
+document.addEventListener('pvdb:langchange',function(){
+  try{
+    if(_weeklyActiveWeek&&document.getElementById('singleWeekCard'))loadSingleWeek(_weeklyActiveWeek);
+    let mc=document.getElementById('monthDigestCard');
+    if(_monthActive&&mc&&mc.style.display!=='none')loadMonth(_monthActive);
+  }catch(e){}
 });
 
 // Init Excel book

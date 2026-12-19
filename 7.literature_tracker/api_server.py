@@ -8,9 +8,13 @@ from flask import Flask, request, jsonify, render_template_string
 
 BASE = Path(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, str(BASE))
+sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
 DATA_FILE = Path(os.environ.get("PAPERS_JSON", str(BASE / "data" / "papers.json")))
 app = Flask(__name__, static_folder=str(BASE / "web"), static_url_path="/literature/static")
-from summarize_papers import SYSTEM_PROMPT, DIGEST_PROMPT, _llm_call, _parse_json_lenient, summarize_digest
+pvdb_sso.install_identity(app, whoami_path="/literature/whoami")
+from summarize_papers import (SYSTEM_PROMPT, SYSTEM_PROMPT_EN, DIGEST_PROMPT,
+                              _llm_call, _parse_json_lenient, summarize_digest)
 
 # ── Security / limits (audit S3 + D4, 2026-10-03) ──
 # Shared-secret auth for the LLM endpoints. 2026-11-23 review fix: when the
@@ -26,6 +30,21 @@ MAX_BODY_CHARS = 32_000
 MAX_CONTENT_LENGTH = MAX_BODY_CHARS * 4  # bytes; UTF-8 is at most 4 bytes/char
 DEFAULT_LIMIT = 100
 MAX_LIMIT = 1000
+
+SSO_QUOTA_DB = str(BASE / "_sso.sqlite")
+SSO_DAILY_SUMMARIES = int(os.environ.get("PVDB_LITERATURE_DAILY_JOBS", "50"))
+
+
+def _sso_quota_gate():
+    user = pvdb_sso.current_user(request)
+    if not user:
+        return None
+    ok, used = pvdb_sso.quota_consume(SSO_QUOTA_DB, "literature",
+                                      user["uid"], SSO_DAILY_SUMMARIES)
+    if not ok:
+        return jsonify({"error": "daily summary limit reached for this account",
+                        "used": used, "limit": SSO_DAILY_SUMMARIES}), 429
+    return None
 
 app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH
 
@@ -63,6 +82,9 @@ def require_api_token(fn):
                 app.logger.warning("403 %s from %s (bad/missing X-API-Token)",
                                    request.path, request.remote_addr)
                 return jsonify({"error": "Forbidden"}), 403
+        denied = _sso_quota_gate()
+        if denied:
+            return denied
         return fn(*args, **kwargs)
     return wrapper
 
@@ -157,7 +179,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 footer{background:#1a5276;color:rgba(255,255,255,.7);text-align:center;padding:14px;margin-top:40px;font-size:12px}
 footer a{color:rgba(255,255,255,.9)}
 </style></head><body>
-<script src="/lib/site-nav.js?v=7"></script>
+<script src="/lib/site-nav.js?v=14"></script>
 
 <div class="hero"><h1>Plant Virus Literature Tracker</h1><p>Auto-tracking recent plant virus papers from PubMed &middot; Updated daily</p></div>
 <div class="main">
@@ -353,7 +375,10 @@ def api_summarize_paper():
     if not title and not abstract:
         return jsonify({"error": "No title or abstract provided"}), 400
 
-    model = data.get("model") or os.environ.get("LLM_MODEL", "deepseek-v4-flash")
+    lang = str(data.get("lang", "zh") or "zh").lower()
+    system_prompt = SYSTEM_PROMPT_EN if lang.startswith("en") else SYSTEM_PROMPT
+
+    model = data.get("model") or os.environ.get("LLM_MODEL", "deepseek-chat")
     base_url = str(data.get("base_url") or os.environ.get(
         "LLM_BASE_URL", "https://api.deepseek.com/v1")).strip()
     if not _is_allowed_base_url(base_url):
@@ -365,9 +390,11 @@ def api_summarize_paper():
         return jsonify({"error": "AI summarization is not configured on this server"}), 500
 
     user_msg = f"标题: {title}\n\n摘要: {abstract}"
+    if lang.startswith("en"):
+        user_msg = f"Title: {title}\n\nAbstract: {abstract}"
     try:
         content = _llm_call(
-            [{"role": "system", "content": SYSTEM_PROMPT},
+            [{"role": "system", "content": system_prompt},
              {"role": "user", "content": user_msg}],
             model, base_url, api_key, max_tokens=600,
         )
@@ -391,10 +418,11 @@ def api_summarize_digest():
         return err
     papers = data.get("papers", [])
     period = str(data.get("period", "周"))[:16]
+    lang = str(data.get("lang", "zh") or "zh").lower()
     if not papers or not isinstance(papers, list):
         return jsonify({"error": "No papers provided"}), 400
 
-    model = data.get("model") or os.environ.get("LLM_MODEL", "deepseek-v4-flash")
+    model = data.get("model") or os.environ.get("LLM_MODEL", "deepseek-chat")
     base_url = str(data.get("base_url") or os.environ.get(
         "LLM_BASE_URL", "https://api.deepseek.com/v1")).strip()
     if not _is_allowed_base_url(base_url):
@@ -405,7 +433,8 @@ def api_summarize_digest():
 
     try:
         result = summarize_digest(papers, period=period, model=model,
-                                  base_url=base_url, api_key=api_key)
+                                  base_url=base_url, api_key=api_key,
+                                  lang="en" if lang.startswith("en") else "zh")
         return jsonify({"success": True, "result": result})
     except Exception:
         app.logger.exception("summarize/digest failed (%d papers)", len(papers))

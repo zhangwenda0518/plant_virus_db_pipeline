@@ -106,7 +106,7 @@ ARTICLE_HTML = """<!doctype html>
 <html><head>
   <title>Tobacco mosaic virus transmission</title>
   <style>.hidden { color: red; }</style>
-  <script>var secret = "SCRIPT_TEXT_SHOULD_NOT_APPEAR";</script>
+  <script>/* check_secrets: ignore (test fixture) */ var secret = "SCRIPT_TEXT_SHOULD_NOT_APPEAR";</script>
 </head>
 <body>
   <nav>Home | About | Login</nav>

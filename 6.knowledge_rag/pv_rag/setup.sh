@@ -71,7 +71,7 @@ echo
 # ─── Step 5: 创建 Postgres 数据库 ──────────────────
 echo "[5/8] 创建 Postgres 数据库..."
 PGUSER="${PGUSER:-neblab}"
-PGPASSWORD="${PGPASSWORD:-neblab}"
+PGPASSWORD="${PGPASSWORD:?PGPASSWORD must be set}"
 if psql -U "$PGUSER" -h localhost -lqt 2>/dev/null | cut -d'|' -f1 | grep -qw neblab; then
     echo "  数据库 neblab 已存在"
 else

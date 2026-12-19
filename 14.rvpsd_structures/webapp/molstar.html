@@ -1,13 +1,23 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="refresh" content="0; url=./rvpsd.html">
-<title>跳转中…</title>
+<title data-i18n="Redirecting…|跳转中…">Redirecting…</title>
 </head>
 <body>
-<p style="font-family:sans-serif;padding:2em">完整复刻版已升级为主页面，正在跳转到 <a href="./rvpsd.html">rvpsd.html</a> …
-<br>轻量版（3Dmol 骨架查看器）保留在 <a href="./lite.html">lite.html</a>。</p>
+<p id="msg" style="font-family:sans-serif;padding:2em"></p>
+<script>
+(function () {
+  var zh = false;
+  try { zh = (localStorage.getItem('pvdb_lang') || 'en') === 'zh'; } catch (e) {}
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  document.title = zh ? '跳转中…' : 'Redirecting…';
+  document.getElementById('msg').innerHTML = zh
+    ? '完整复刻版已升级为主页面，正在跳转到 <a href="./rvpsd.html">rvpsd.html</a> …<br>轻量版（3Dmol 骨架查看器）保留在 <a href="./lite.html">lite.html</a>。'
+    : 'The full version has been promoted to the main page; redirecting to <a href="./rvpsd.html">rvpsd.html</a> …<br>The lightweight 3Dmol backbone viewer is kept at <a href="./lite.html">lite.html</a>.';
+})();
+</script>
 <script src="/lib/ai-assistant.js?v=13" data-context="structures" defer></script>
 </body>
 </html>

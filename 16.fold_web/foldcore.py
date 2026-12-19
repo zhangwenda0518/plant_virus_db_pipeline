@@ -22,6 +22,13 @@ import tempfile
 import threading
 import time
 import zipfile
+import sys as _sys
+_sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
+try:
+    import pvdb_jobs
+except Exception:  # pragma: no cover
+    pvdb_jobs = None
 from datetime import datetime
 from pathlib import Path
 
@@ -61,6 +68,8 @@ CREATE TABLE IF NOT EXISTS jobs(
   kind TEXT,             -- predict | ingest_zip
   status TEXT,           -- queued | collecting | running | ingesting | done | error
   params TEXT,           -- JSON
+  user_id TEXT DEFAULT '',
+  owner TEXT DEFAULT '',  -- pvdb_guest id (or SSO uid for account jobs)
   progress INTEGER DEFAULT 0,
   total INTEGER DEFAULT 0,
   message TEXT DEFAULT '',
@@ -76,22 +85,46 @@ def db():
     conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute(DDL)
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(jobs)")]
+    if "user_id" not in cols:
+        conn.execute("ALTER TABLE jobs ADD COLUMN user_id TEXT DEFAULT ''")
+    if "owner" not in cols:
+        conn.execute("ALTER TABLE jobs ADD COLUMN owner TEXT DEFAULT ''")
     return conn
 
 
-def create_job(kind, params):
+def create_job(kind, params, user_id="", owner=""):
     with db() as conn:
         cur = conn.execute(
-            "INSERT INTO jobs(kind,status,params,progress,total,message,created) "
-            "VALUES(?,?,?,0,0,'',?)",
-            (kind, "queued", json.dumps(params, ensure_ascii=False), datetime.now().isoformat(timespec="seconds")))
-        return cur.lastrowid
+            "INSERT INTO jobs(kind,status,params,user_id,owner,progress,total,message,created) "
+            "VALUES(?,?,?,?,?,0,0,'',?)",
+            (kind, "queued", json.dumps(params, ensure_ascii=False), user_id or "",
+             owner or user_id or "", datetime.now().isoformat(timespec="seconds")))
+        job_id = cur.lastrowid
+    if pvdb_jobs is not None:
+        try:
+            pvdb_jobs.register_job(
+                "fold", str(job_id), owner=owner or user_id or "",
+                user_uid=user_id or "",
+                title="%s #%s" % (kind, job_id), status="queued",
+                url="/foldweb/?job=%s" % job_id, public=False, meta={"kind": kind})
+        except Exception:
+            pass
+    return job_id
 
 
 def update_job(job_id, **kw):
     with db() as conn:
         sets = ", ".join(f"{k}=?" for k in kw)
         conn.execute(f"UPDATE jobs SET {sets} WHERE id=?", (*kw.values(), job_id))
+    if pvdb_jobs is not None and ("status" in kw or "message" in kw):
+        try:
+            pvdb_jobs.update_job(
+                "fold", str(job_id),
+                status=kw.get("status") if "status" in kw else None,
+                message=kw.get("message") if "message" in kw else None)
+        except Exception:
+            pass
 
 
 def get_job(job_id):
@@ -99,8 +132,15 @@ def get_job(job_id):
         return conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
 
 
-def list_jobs(limit=100):
+def list_jobs(limit=100, owner="", user_id=""):
+    """Recent jobs, restricted to the current browser/account when given."""
+    owner = (owner or "").strip()
+    user_id = (user_id or "").strip()
     with db() as conn:
+        if owner or user_id:
+            return conn.execute(
+                "SELECT * FROM jobs WHERE owner=? OR user_id=? ORDER BY id DESC LIMIT ?",
+                (owner, user_id, limit)).fetchall()
         return conn.execute("SELECT * FROM jobs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
 
 
@@ -161,9 +201,21 @@ def job_logger(log_path):
     return log
 
 
+def _job_workdir(job_id, owner=""):
+    """Per-user layout: JOBS_DIR/<owner>/jobNNNN."""
+    return JOBS_DIR / pvdb_sso.owner_dir_name(owner) / ("job%04d" % int(job_id))
+
+
+def _job_owner(job_id):
+    row = get_job(job_id)
+    if row is None:
+        return ""
+    return row["owner"] if "owner" in row.keys() else ""
+
+
 def run_collect_predict(job_id, params):
     """任务类型 predict：params.accessions 列表 或 params.fasta 上传文件路径。"""
-    workdir = JOBS_DIR / f"job{job_id:04d}"
+    workdir = _job_workdir(job_id, _job_owner(job_id))
     (workdir / "input").mkdir(parents=True, exist_ok=True)
     (workdir / "output").mkdir(parents=True, exist_ok=True)
     log_path = workdir / "runner.log"
@@ -215,22 +267,22 @@ def check_zip_safe(zpath):
     with zipfile.ZipFile(zpath) as z:
         infos = z.infolist()
         if len(infos) > ZIP_MAX_MEMBERS:
-            raise ValueError(f"zip 成员数 {len(infos)} 超上限 {ZIP_MAX_MEMBERS}")
+            raise ValueError(f"zip member count {len(infos)} exceeds the limit {ZIP_MAX_MEMBERS}｜zip 成员数 {len(infos)} 超上限 {ZIP_MAX_MEMBERS}")
         total = 0
         for zi in infos:
             total += zi.file_size
             if total > ZIP_MAX_BYTES:
-                raise ValueError(f"zip 解压总量超 {ZIP_MAX_BYTES // 1024 ** 3} GB 上限")
+                raise ValueError(f"zip uncompressed size exceeds {ZIP_MAX_BYTES // 1024 ** 3} GB｜zip 解压总量超 {ZIP_MAX_BYTES // 1024 ** 3} GB 上限")
             name = zi.filename.replace("\\", "/")
             parts = name.split("/")
             if name.startswith("/") or ".." in parts or (len(parts[0]) == 2 and parts[0][1] == ":"):
-                raise ValueError(f"非法 zip 成员路径: {zi.filename!r}")
+                raise ValueError(f"Invalid zip member path: {zi.filename!r}｜非法 zip 成员路径: {zi.filename!r}")
 
 
 def run_ingest_zip(job_id, params):
     """任务类型 ingest_zip：手动上传 colabfold 结果 ZIP（或目录内直接挑文件）。"""
     zpath = Path(params["zip_path"])
-    workdir = JOBS_DIR / f"job{job_id:04d}"
+    workdir = _job_workdir(job_id, _job_owner(job_id))
     workdir.mkdir(parents=True, exist_ok=True)
     outdir = workdir / "output"
     outdir.mkdir(exist_ok=True)
@@ -369,8 +421,11 @@ def retry_job(job_id):
     if not job:
         return None, "job not found"
     if job["status"] != "error":
-        return None, f"仅失败任务可重试（当前 {job['status']}）"
-    return create_job(job["kind"], json.loads(job["params"])), None
+        return None, f"Only failed jobs can be retried (current: {job['status']})｜仅失败任务可重试（当前 {job['status']}）"
+    return create_job(
+        job["kind"], json.loads(job["params"]),
+        user_id=job["user_id"] if "user_id" in job.keys() else "",
+        owner=job["owner"] if "owner" in job.keys() else ""), None
 
 
 def delete_job(job_id):
@@ -379,9 +434,14 @@ def delete_job(job_id):
     if not job:
         return "job not found"
     if job["status"] not in ("done", "error"):
-        return f"任务仍在 {job['status']}，仅完成/失败任务可删除"
+        return f"Job is still {job['status']}; only completed/failed jobs can be deleted｜任务仍在 {job['status']}，仅完成/失败任务可删除"
     with db() as conn:
         conn.execute("DELETE FROM jobs WHERE id=?", (job_id,))
+    if pvdb_jobs is not None:
+        try:
+            pvdb_jobs.remove_job("fold", str(job_id))
+        except Exception:
+            pass
     return None
 
 
@@ -399,12 +459,14 @@ class Worker(threading.Thread):
                 time.sleep(3)
                 continue
             try:
-                if row["kind"] == "predict":
-                    run_collect_predict(row["id"], json.loads(row["params"]))
-                elif row["kind"] == "ingest_zip":
-                    run_ingest_zip(row["id"], json.loads(row["params"]))
-                else:
-                    update_job(row["id"], status="error", message=f"unknown kind {row['kind']}")
+                owner = row["user_id"] if "user_id" in row.keys() else ""
+                with pvdb_sso.job_lease("foldweb", owner or ""):
+                    if row["kind"] == "predict":
+                        run_collect_predict(row["id"], json.loads(row["params"]))
+                    elif row["kind"] == "ingest_zip":
+                        run_ingest_zip(row["id"], json.loads(row["params"]))
+                    else:
+                        update_job(row["id"], status="error", message=f"unknown kind {row['kind']}")
             except Exception as e:  # 队列worker永不因单任务异常退出
                 update_job(row["id"], status="error",
                            message=f"{type(e).__name__}: {e}", finished=now())

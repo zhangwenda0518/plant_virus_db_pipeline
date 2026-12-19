@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import threading
@@ -46,6 +47,9 @@ def log(msg: str) -> None:
 
 
 def api_key() -> str:
+    env_key = (os.environ.get("AI_API_KEY") or os.environ.get("DEEPSEEK_API_KEY") or "").strip()
+    if env_key:
+        return env_key
     src = ROOT / "21.symptom_harvest" / "harvest_symptoms.py"
     m = re.search(r"DEFAULT_KEY\s*=\s*['\"]([^'\"]+)",
                   src.read_text(encoding="utf-8", errors="replace"))

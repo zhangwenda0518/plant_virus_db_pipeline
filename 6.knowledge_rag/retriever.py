@@ -53,6 +53,10 @@ try:
 except ValueError:
     KB_DOC_MAX_CHARS = 60000
 
+# 2026-12-14 UX retrieval pass (taxon context + junk-section filters).
+# Set KB_UX_RETRIEVAL=0 to fall back to the previous ranking for A/B checks.
+_UX_RETRIEVAL = os.environ.get("KB_UX_RETRIEVAL", "1") not in ("0", "false", "False")
+
 # ---- tokenisation ----------------------------------------------------------
 
 STOPWORDS = set("""
@@ -67,6 +71,10 @@ itself once only other same s t don now get got give given
 """.split())
 
 TOKEN_RE = re.compile(r"[a-z0-9]{2,}")
+# CNKI 中文文献进库后，语料不再纯英文：unicode61/FTS5 会把整句中文当一个
+# token，BM25 的 [a-z0-9] 更是直接丢掉。这里用「汉字二元组」做索引与查询，
+# 英文语料不受影响（无 CJK 段），中文查询也不必依赖 ZH_TERM_MAP 才能命中。
+CJK_RE = re.compile(r"[\u4e00-\u9fff]+")
 
 # zh -> en term map for query expansion (corpus is English)
 ZH_TERM_MAP = {
@@ -100,8 +108,21 @@ ZH_TERM_MAP = {
 }
 
 
+def _cjk_tokens(text):
+    """汉字二元组：'烟草花叶病毒' -> 烟草/草花/花叶/叶病/病毒。"""
+    out = []
+    for seg in CJK_RE.findall(text):
+        if len(seg) == 1:
+            out.append(seg)
+        else:
+            out.extend(seg[i:i + 2] for i in range(len(seg) - 1))
+    return out
+
+
 def _tokens(text):
-    return [w for w in TOKEN_RE.findall(text.lower()) if w not in STOPWORDS]
+    text = text.lower()
+    return ([w for w in TOKEN_RE.findall(text) if w not in STOPWORDS]
+            + _cjk_tokens(text))
 
 
 def _zh_segments(text):
@@ -174,8 +195,9 @@ def identity_answer(lang="en"):
                 "引用的回答。我不使用检索片段之外的知识作答。")
     return ("I am the plant virus knowledge-base assistant. I retrieve from ICTV "
             "taxonomy reports, DPV virus descriptions, ViroidDB records, paper "
-            "abstracts and antiviral-compound profiles, then answer from the "
-            "retrieved passages with [N] citations — not from outside knowledge.")
+            "abstracts (PubMed/Crossref/OpenAlex and CNKI), and antiviral-compound "
+            "profiles, then answer from the retrieved passages with [N] citations "
+            "— not from outside knowledge.")
 
 
 def format_kb_stats(stats, lang="en"):
@@ -187,7 +209,8 @@ def format_kb_stats(stats, lang="en"):
         lines = [f"知识库当前收录 {total} 条文档，切分为 {passages} 个检索段落："]
         labels = {"ICTV": "ICTV 分类报告", "DPV": "DPV 病毒描述",
                   "ViroidDB": "ViroidDB 类病毒记录", "Papers": "文献摘要",
-                  "Antivirals": "抗病毒化合物", "CountryRegs": "国家检疫法规文件"}
+                  "CNKI": "CNKI 中文文献", "Antivirals": "抗病毒化合物",
+                  "CountryRegs": "国家检疫法规文件"}
         for src, n in sorted(sources.items(), key=lambda kv: -kv[1]):
             lines.append(f"- {labels.get(src, src)}：{n} 条")
         lines.append("以上数字来自服务端实时统计，不是生成模型的估计值。")
@@ -196,6 +219,7 @@ def format_kb_stats(stats, lang="en"):
                  f"{passages} retrieval passages:"]
         labels = {"ICTV": "ICTV taxonomy reports", "DPV": "DPV virus descriptions",
                   "ViroidDB": "ViroidDB viroid records", "Papers": "paper abstracts",
+                  "CNKI": "CNKI Chinese-language papers",
                   "Antivirals": "antiviral compounds", "CountryRegs": "national quarantine regulations"}
         for src, n in sorted(sources.items(), key=lambda kv: -kv[1]):
             lines.append(f"- {labels.get(src, src)}: {n}")
@@ -267,11 +291,15 @@ def _split_passages_with_sections(text, max_len=1100):
     passages = []
     cur = ""
     cur_section = ""
+    taxon = ""          # current Genus/Species block, kept beside the leaf section
 
     def _flush():
         nonlocal cur
         if cur:
-            passages.append({"text": cur, "section": cur_section})
+            rec = {"text": cur, "section": cur_section}
+            if taxon:
+                rec["taxon"] = taxon
+            passages.append(rec)
             cur = ""
 
     for p in paras:
@@ -279,7 +307,18 @@ def _split_passages_with_sections(text, max_len=1100):
         m = _HEADING_RE.match(first_line)
         if m:
             _flush()
+            # Keep the raw heading as the section label: eval anchors and
+            # Country/DPV document titles contain underscores and em dashes
+            # that must not be rewritten. Only the taxon context is cleaned.
             cur_section = m.group(2).strip()
+            if _UX_RETRIEVAL:
+                clean_heading = re.sub(r"[*_]", "", cur_section)
+                tm = re.match(r"^(Genus|Species|Family):\s*(.+)$", clean_heading, re.I)
+                if tm:
+                    kind = tm.group(1).capitalize()
+                    # Family headings reset the block; genus/species headings
+                    # open a new one so their subsections get a stable context.
+                    taxon = tm.group(2).strip() if kind in ("Genus", "Species") else ""
 
         if not cur:
             cur = p
@@ -289,7 +328,10 @@ def _split_passages_with_sections(text, max_len=1100):
             _flush()
             cur = p
         while len(cur) > max_len * 2:
-            passages.append({"text": cur[:max_len], "section": cur_section})
+            rec = {"text": cur[:max_len], "section": cur_section}
+            if taxon:
+                rec["taxon"] = taxon
+            passages.append(rec)
             cur = cur[max_len:]
     _flush()
     if passages:
@@ -327,6 +369,11 @@ class PlantVirusKnowledgeBase:
         self._load_papers(base)
         self._load_antivirals(base)
         self._load_country_regs(base / "databases" / "country_regs_md")
+        # 放最后：既有 passage rowid 不变，dense 索引可先不重建也不会串行；
+        # CNKI 在重建前只走 BM25，重建后自动进入 dense。
+        self._load_cnki(base)
+        # 同理放最后：只追加，不动已有 rowid。
+        self._load_virus_host(base)
         self._build_index()
         self._loaded = True
         self._stats_cache = None  # invalidate: counts changed
@@ -504,6 +551,102 @@ class PlantVirusKnowledgeBase:
             added += 1
         return added
 
+    @staticmethod
+    def _lit_key(rec: dict) -> str:
+        """文献去重键：DOI 优先，缺失时用归一化标题。"""
+        doi = (rec.get("doi") or "").strip().lower()
+        if doi:
+            return "doi:" + doi
+        title = re.sub(r"\W+", "", (rec.get("title") or "").lower())
+        return ("t:" + title) if title else ""
+
+    def _load_cnki(self, base: Path):
+        """加载 CNKI 中文文献层（默认只收能归属到植物病毒的记录）。
+
+        `docs/data/cnki_literature/cnki_records.json` 是 10 个主题词的题录
+        导出（5,651 条）；其中约 2,300 条是动物病毒/泛抗病毒综述。
+        `cnki_species_map.json` 给出 475 个植物病毒物种的匹配结果，作为
+        质量闸门后剩 3,071 条唯一映射记录，与 Papers 去重后 3,070 条入索引。
+        KB_CNKI_SCOPE=all 可改为全量。
+        """
+        if os.environ.get("KB_INCLUDE_CNKI", "1") == "0":
+            print("  CNKI: skipped (KB_INCLUDE_CNKI=0)")
+            return
+        rec_path = (base.parent / "docs" / "data" / "cnki_literature"
+                    / "cnki_records.json")
+        map_path = (base.parent / "docs" / "data" / "cnki_literature"
+                    / "cnki_species_map.json")
+        if not rec_path.exists():
+            print(f"  CNKI not found: {rec_path}")
+            return
+        try:
+            data = json.loads(rec_path.read_text(encoding="utf-8"))
+        except Exception as e:
+            print(f"  CNKI error: {e}")
+            return
+        records = data.get("records", []) if isinstance(data, dict) else data
+        if not isinstance(records, list):
+            print("  CNKI: unexpected records shape")
+            return
+
+        scope_all = os.environ.get("KB_CNKI_SCOPE", "mapped").lower() == "all"
+        key_names = {}
+        if not scope_all and map_path.exists():
+            try:
+                m = json.loads(map_path.read_text(encoding="utf-8"))
+                for v in m.values():
+                    if not isinstance(v, dict):
+                        continue
+                    name = (v.get("name") or "").strip()
+                    for r in v.get("records") or []:
+                        k = self._lit_key(r)
+                        if k and name:
+                            key_names.setdefault(k, set()).add(name)
+            except Exception as e:
+                print(f"  CNKI species map error: {e}")
+        if not scope_all and not key_names:
+            print("  CNKI: species map empty, fallback to all records")
+
+        seen = {k for k in (self._lit_key(d) for d in self._docs) if k}
+        n0 = len(self._docs)
+        for r in records:
+            if not isinstance(r, dict):
+                continue
+            key = self._lit_key(r)
+            if not key or key in seen:
+                continue
+            if key_names and key not in key_names:
+                continue
+            title = (r.get("title") or "").strip()
+            abstract = (r.get("abstract") or "").strip()
+            if not title and not abstract:
+                continue
+            meta = []
+            names = sorted(key_names.get(key, ()))
+            if names:
+                meta.append("Virus: " + "; ".join(names[:5]))
+            for field, label in (("journal", "Journal"), ("authors", "Authors"),
+                                 ("year", "Year"), ("keywords", "Keywords")):
+                val = str(r.get(field) or "").strip()
+                if val:
+                    meta.append(f"{label}: {val[:200]}")
+            doi = (r.get("doi") or "").strip()
+            url = (r.get("url") or "").strip()
+            if doi:
+                meta.append(f"CNKI DOI: {doi}")
+            if url:
+                meta.append(f"URL: {url}")
+            text = "\n".join(meta + ["", abstract or title])[:6000]
+            self._docs.append({
+                "source": "CNKI", "path": str(rec_path),
+                "title": (title or abstract[:80])[:140],
+                "summary": abstract[:200], "text": text, "type": "paper",
+                "doi": doi, "pmid": "", "year": str(r.get("year") or ""),
+            })
+            seen.add(key)
+        scope = "all" if (scope_all or not key_names) else "plant-virus mapped"
+        print(f"  CNKI: {len(self._docs) - n0} docs ({scope})")
+
     def _load_antivirals(self, base: Path):
         """加载抗病毒物质聚合文档（kg inhibited_by 三元组聚合，见 build_antivirals.py）。"""
         path = base.parent / "docs" / "data" / "antivirals.json"
@@ -533,6 +676,104 @@ class PlantVirusKnowledgeBase:
                 "summary": "", "text": "\n".join(lines)[:6000], "type": "antiviral",
             })
         print(f"  Antivirals: {len(self._docs) - n0} docs")
+
+    @staticmethod
+    def _vhd_name(block: str):
+        """从 "| Scientific Name |" 切出的一块里取名字（名字里可能嵌方括号）。"""
+        m = re.match(r"\s*(.*?)\s*\[TAX:", block, re.S)
+        if not m:
+            return None
+        name = re.sub(r"\]\(/virushostdb/\d+\)", "", m.group(1))
+        name = name.replace("[", "").replace("]", "").strip()
+        return name or None
+
+    @staticmethod
+    def _vhd_lineage(block: str):
+        m = re.search(r"Lineage \| ([^|]+)", block)
+        if not m:
+            return []
+        return [x.strip() for x in m.group(1).split(";") if x.strip()]
+
+    @classmethod
+    def _vhd_parse(cls, raw: str):
+        """Virus-Host DB 宿主页 -> {host, lineage, viruses[]}。"""
+        parts = raw.split("| Scientific Name |")
+        if len(parts) < 2:
+            return None
+        host = cls._vhd_name(parts[1])
+        if not host:
+            return None
+        viruses = []
+        for blk in parts[2:]:
+            nm = cls._vhd_name(blk)
+            if not nm:
+                continue
+            ref = re.search(r"RefSeq \| \[([A-Z]{2}\\_?\d+)\]", blk)
+            viruses.append({
+                "name": nm, "lineage": cls._vhd_lineage(blk),
+                "refseq": ref.group(1).replace("\\", "") if ref else "",
+            })
+        return {"host": host, "lineage": cls._vhd_lineage(parts[1]),
+                "viruses": viruses}
+
+    @staticmethod
+    def _vhd_render(d) -> str:
+        hl = [x for x in d["lineage"] if x not in ("cellular organisms", "Eukaryota")]
+        if "Viridiplantae" in hl:
+            hl = hl[hl.index("Viridiplantae"):]
+        tail = hl[-6:] if len(hl) > 6 else hl
+        # 77 个页面的“宿主”其实是病毒本身（卫星/依赖病毒关系）。叫它们 Host plant
+        # 会把“Tobacco ringspot virus 感染番茄”这种句子搞反，所以单独用中性措辞。
+        is_virus_host = bool(re.search(r"\bvirus\b|\bviroid\b|satellite",
+                                       d["host"], re.I))
+        if is_virus_host:
+            head = f"Virus-associated entry: {d['host']}."
+            label = "Associated viruses/agents"
+        else:
+            head = f"Host plant: {d['host']} ({'; '.join(tail)})."
+            label = "Known viruses"
+        lines = [head, f"{label} ({len(d['viruses'])}):"]
+        for v in d["viruses"]:
+            lin = [x for x in v["lineage"] if x != "Viruses"]
+            taxa = " / ".join(lin[-3:]) if lin else "unclassified"
+            ref = f" (RefSeq {v['refseq']})" if v["refseq"] else ""
+            lines.append(f"- {v['name']} — {taxa}{ref}")
+        return "\n".join(lines)
+
+    def _load_virus_host(self, base: Path):
+        """Virus-Host DB 宿主页（pv_rag/rag-db/kegg_rag.db/md），只收植物宿主。
+
+        目录名是 kegg_rag.db，内容其实是 Virus-Host DB 的宿主条目：每个宿主页
+        列出它已知的病毒，带 ICTV 谱系和 RefSeq。4,989 个宿主里 1,184 个是植物
+        （谱系含 Viridiplantae），其余是动物/微生物宿主，植物病毒问答用不上，一律
+        跳过。原文是 markdown 表格，这里解析成“宿主 + 已知病毒清单”的可读文本，
+        搜索宿主名或病毒名都能命中。
+        """
+        path = base / "pv_rag" / "rag-db" / "kegg_rag.db" / "md"
+        if not path.exists():
+            print(f"  VirusHostDB not found: {path}")
+            return
+        n0 = len(self._docs)
+        skipped = 0
+        for f in sorted(path.glob("*.md")):
+            raw = f.read_text(encoding="utf-8", errors="replace")
+            if "Viridiplantae" not in raw:
+                skipped += 1
+                continue
+            d = self._vhd_parse(raw)
+            if not d:
+                skipped += 1
+                continue
+            self._docs.append({
+                "source": "VirusHostDB", "path": str(f), "title": d["host"],
+                "summary": f"{len(d['viruses'])} known viruses",
+                "text": self._vhd_render(d),
+                "type": "virus_host" if not re.search(
+                    r"\bvirus\b|\bviroid\b|satellite", d["host"], re.I
+                ) else "virus_virus",
+            })
+        print(f"  VirusHostDB: {len(self._docs) - n0} plant-host docs "
+              f"({skipped} non-plant skipped)")
 
     @staticmethod
     def _viroid_text(item):
@@ -586,18 +827,55 @@ class PlantVirusKnowledgeBase:
 
         # passages
         for doc_id, doc in enumerate(self._docs):
+            seen = set()   # identical text can repeat once per ICTV chapter
             for p in _split_passages_with_sections(doc["text"]):
-                # DPV references/figure-caption/TOC sections are term-rich but
-                # content-free; they otherwise hijack the top retrieval slots.
-                if doc["source"] == "DPV" and (
-                        p["section"].startswith("References list")
-                        or p["section"].strip() in ("Figures", "Contents")):
-                    continue
+                section = p["section"]
+                taxon = p.get("taxon", "")
+                if _UX_RETRIEVAL:
+                    # DPV references/figure-caption/TOC sections are term-rich
+                    # but content-free; they hijack the top retrieval slots.
+                    if doc["source"] == "DPV" and (
+                            section.startswith("References list")
+                            or section.strip() in ("Figures", "Contents")):
+                        continue
+                    # ICTV files repeat a "#### ICTV Report" metadata block
+                    # before every genus chapter. It is title furniture
+                    # ("Book:", "Authors: <book>") and used to occupy most of
+                    # the top-k slots for any family query.
+                    if (doc["source"] == "ICTV" and section == "ICTV Report"
+                            and "Book:" in p["text"]):
+                        continue
+                    # Leading front matter is not section content.
+                    if (doc["source"] == "ICTV" and not section
+                            and "Source URL:" in p["text"]):
+                        continue
+                    # Taxonomy-only headings ("##### Genus: Potexvirus") are
+                    # labels, not content: every DPV species page carries one,
+                    # and they otherwise tie for the top slot on genus queries.
+                    if (doc["source"] in ("DPV", "ICTV")
+                            and re.match(r"^(Family|Genus|Species):",
+                                         section or "", re.I)):
+                        body = re.sub(r"^\s*#{1,6}\s*", "", p["text"].strip(), count=1)
+                        if len(body.strip()) < 40:
+                            continue
+                    key = (taxon, section,
+                           re.sub(r"\s+", " ", p["text"]).strip().lower())
+                    if key in seen:
+                        continue
+                    seen.add(key)
                 self._passages.append({
                     "doc_id": doc_id, "title": doc["title"],
                     "source": doc["source"], "text": p["text"],
-                    "section": p["section"],
+                    "section": section, "taxon": taxon,
                 })
+
+        # Taxon vocabulary for the plural bridge: only expand entity terms
+        # ("Potexvirus" -> "Potexviruses"), never ordinary question words.
+        self._taxa = {p.get("taxon", "").strip().lower()
+                      for p in self._passages if p.get("taxon")}
+        self._taxa.update(t for t in self._titles if t)
+        self._taxa.update((f.get("Genus") or "").strip().lower()
+                          for f in self._fields if f.get("Genus"))
 
         # BM25 statistics
         self._tf = [Counter(_tokens(p["text"])) for p in self._passages]
@@ -675,6 +953,12 @@ class PlantVirusKnowledgeBase:
 
         # title substring boost: 查询直接包含物种名
         ql = query.lower()
+        # Entity-only query normalisation: "Potexvirus", "Potexvirus genus",
+        # "Alphaflexiviridae taxonomy" qualify; topic/quarantine questions do
+        # not. Used to keep rank boosts from stealing CountryRegs queries.
+        qnorm = re.sub(r"\b(viruses|virus|genus|family|taxonomy|overview|profile)\b",
+                       " ", ql)
+        qnorm = re.sub(r"\s+", " ", qnorm).strip(" ?.,;:")
         title_hit = set()
         for i, title in enumerate(self._titles):
             if len(title) > 8 and title in ql:
@@ -700,6 +984,21 @@ class PlantVirusKnowledgeBase:
                 cand = self._prefix6.get(t[:6])
                 if cand:
                     q_tokens.add(cand)
+        # Plural bridge: ICTV prose says "Potexviruses have..." while a genus
+        # query is "Potexvirus"; without a stemmer that section scored zero and
+        # could never receive the taxon boost. Added after nt so evidence
+        # coverage still counts only the user's own terms.
+        if _UX_RETRIEVAL:
+            for t in tuple(q_tokens):
+                if len(t) >= 5 and t.isalpha() and qnorm == t and t in self._taxa:
+                    # Entity terms only: a query for "Potexvirus" must also hit
+                    # "Potexviruses" (no stemmer), but expanding every query
+                    # word shifts BM25 rankings on literature questions.
+                    if t.endswith("s"):
+                        q_tokens.add(t[:-1])
+                    q_tokens.add(t + "s")
+                    if t.endswith("virus"):
+                        q_tokens.add(t + "es")
         scores = defaultdict(float)
         coverage: dict[int, float] = {}
         for pid, tf in enumerate(tf_list):
@@ -716,6 +1015,40 @@ class PlantVirusKnowledgeBase:
                 s += 25.0
             if titles[doc_id] in boosted_titles:
                 s += 10.0
+            if _UX_RETRIEVAL and s > 0:
+                # ICTV concatenates family + genus chapters into one document,
+                # so a genus query has no title to match. Its sections carry a
+                # "Genus › Section" label; treat an exact taxon mention as an
+                # entity hit instead of returning unrelated DPV species.
+                passage = self._passages[pid]
+                sec = passage.get("section", "")
+                tx = passage.get("taxon", "")
+                taxon_hit = False
+                if tx:
+                    tp = tx.strip().lower()
+                    is_taxonomy_heading = bool(re.match(
+                        r"^(Family|Genus|Species):", sec or "", re.I))
+                    if len(tp) >= 5 and qnorm == tp and not is_taxonomy_heading:
+                        # A bare genus/family name must land on the ICTV
+                        # chapter, not on DPV species that merely mention the
+                        # taxon in a "Relationships" paragraph. Topic queries
+                        # ("... host range", "... quarantine") keep the
+                        # normal ranking.
+                        s += 40.0
+                        taxon_hit = True
+                if doc_id in title_hit or taxon_hit:
+                    # For an entity-name query, the chapter overview is more
+                    # useful than a term-rich table (unclassified-virus list,
+                    # relationships paragraph) in the same document. A family
+                    # query must not promote a genus sub-chapter's overview:
+                    # only family-level (no taxon) or matching-genus sections
+                    # qualify.
+                    leaf = sec.strip().lower()
+                    family_scope = (doc_id in title_hit and not tx
+                                    and qnorm == self._titles[doc_id])
+                    if (taxon_hit or family_scope) and leaf in (
+                            "summary", "distinguishing features", "taxonomy"):
+                        s += 25.0
             if s > 0:
                 scores[pid] = s
                 # Query-term coverage: the evidence gate uses this to tell
@@ -735,6 +1068,7 @@ class PlantVirusKnowledgeBase:
                 "title": p["title"],
                 "source": p["source"],
                 "section": p.get("section", ""),
+                "taxon": p.get("taxon", ""),
                 "text": p["text"][:1800],
                 "fields": self._fields[p["doc_id"]],
                 "score": round(score, 2),

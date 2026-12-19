@@ -74,6 +74,8 @@ KaTeX 公式（本地 /lib/katex/）、Mermaid 流程图（传播循环/工作�
 yun280 反向隧道已退役。
 
 596 题生产配置实测：**R@10 0.9513 / MRR 0.5361 / 0.93s 每题**
+> **2026-12-06 复核**：0.9513 是扩展前（CountryRegs 358）的检索指标，加语料后尚未重跑；端到端正确率/幻觉率若被引用，必须注明是 `deepseek-chat` 同模型自评（`eval/human_validation/annotation_kit.tsv` 人工列全空），不能当作独立验证。
+
 （CountryRegs 0.9674 · DPV 0.9141 · ICTV 0.9236 · Papers 0.9929）。
 比 BM25 基线 +10.4 点、比 ONNX 重排 +4.5 点；比文档里 0.9648 的参考值低 1.35 点，
 主因是 dense 索引仍建在 130,454 段 / DPV 363 的旧语料上，未覆盖新增 58 条 DPV。
@@ -105,6 +107,12 @@ yun280 反向隧道已退役。
 | ICTV 分类报告 | 病毒科/属官方分类学描述 | 192 (实测) |
 | DPV 数据库 | 植物病毒详细百科条目 | 363 (实测) |
 | ViroidDB | 类病毒综合信息 | 57 MB JSON |
+| Papers | PubMed / bioRxiv / Crossref / OpenAlex 摘要 | 36,813 |
+| CNKI 中文文献 | 中文题录+摘要；默认只收能映射到植物病毒的记录 | 3,070 / 5,651 |
+| Antivirals | 化合物–病毒聚合文档 | 1,670 |
+| CountryRegs | 国家检疫法规文件 | 926 |
+
+CNKI 开关：`KB_INCLUDE_CNKI=0` 关闭；`KB_CNKI_SCOPE=all` 改为全量 5,651 条（默认 `mapped`，用 `cnki_species_map.json` 过滤掉动物病毒/泛抗病毒综述）。中文检索走汉字二元组，不依赖 `ZH_TERM_MAP`。
 
 ## API 端点 (系统一, :5002)
 

@@ -9,7 +9,7 @@ BATCH_SIZE = int(os.environ.get("SUMM_BATCH", "500"))
 PAPERS = HERE / "data" / "papers.json"
 API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")  # 明文 key 已移除 (2026-10-03)
 BASE_URL = "https://api.deepseek.com/v1"
-MODEL = "deepseek-v4-flash"
+MODEL = "deepseek-chat"
 
 data = json.load(open(PAPERS, encoding="utf-8"))
 pending = sum(1 for p in data["papers"] if not p.get("ai_done"))

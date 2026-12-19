@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>PAmiRDB — Plant Antiviral miRNA Prediction Workbench</title>
+<title>PV-miRNA / PAmiRDB — Plant Antiviral miRNA Prediction Workbench</title>
+<meta name="description" content="PV-miRNA / PAmiRDB plant antiviral miRNA prediction workbench: select a miRNA from the database or paste a custom sequence, then predict binding sites on a plant virus genome.">
+<link rel="canonical" href="https://39.106.101.94/pamirdb/">
 <script src="/lib/echarts.min.js"></script>
 <style>
 /* ECharts containers */
@@ -17,20 +19,16 @@
   --text:#2c3e50;--r:8px;--sh:0 1px 4px rgba(0,0,0,.07)
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:13px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:13px;display:flex;flex-direction:column;height:100vh;height:100dvh}
 
-/* NAV */
-nav{background:linear-gradient(135deg,#1a3a5c,var(--green));color:#fff;height:46px;display:flex;align-items:center;padding:0 16px;gap:4px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.15)}
-nav .brand{font-weight:700;font-size:15px;margin-right:12px;letter-spacing:.5px}
-nav .brand span{color:#7dcea0}
-nav a{color:rgba(255,255,255,.75);text-decoration:none;padding:5px 11px;border-radius:4px;font-size:12px;transition:.15s}
-nav a:hover,nav a.on{color:#fff;background:rgba(255,255,255,.15)}
-nav .sep{color:rgba(255,255,255,.25);margin:0 2px;font-size:14px;user-select:none}
-nav .spacer{flex:1}
-nav .badge{background:rgba(255,255,255,.15);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px}
+/* PAGE HEAD (global nav injected by /lib/site-nav.js) */
+#pvdb-nav{flex:0 0 auto}
+.page-head{flex:0 0 auto;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--border);padding:8px 16px}
+.page-head h1{font-size:15px;font-weight:700;color:#1a3a5c;letter-spacing:.2px;line-height:1.35}
+.page-head .h1-sub{font-size:12px;font-weight:500;color:var(--gray);margin-left:4px}
 
 /* LAYOUT */
-.workbench{display:flex;height:calc(100vh - 46px);overflow:hidden}
+.workbench{display:flex;flex:1 1 auto;height:auto;min-height:0;overflow:hidden}
 .panel-l{width:380px;min-width:300px;flex-shrink:0;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--border);overflow:hidden}
 .panel-l-scroll{flex:1;overflow-y:auto;padding:14px}
 .panel-r{flex:1;overflow-y:auto;background:var(--bg);padding:16px}
@@ -185,32 +183,15 @@ textarea{font-family:Consolas,monospace;resize:vertical;min-height:46px}
 .exp-btn:hover{background:var(--green-l);border-color:var(--green);color:var(--green)}
 
 /* RESPONSIVE */
-@media(max-width:840px){.workbench{flex-direction:column}.panel-l{width:100%;min-width:0;max-height:55vh}.panel-r{border-top:1px solid var(--border)}}
+@media(max-width:840px){.workbench{flex-direction:column}.panel-l{width:100%;min-width:0;max-height:55vh}.panel-r{border-top:1px solid var(--border);min-height:0}.page-head{padding:6px 12px}.page-head h1{font-size:13.5px}.page-head .h1-sub{font-size:11px}}
 </style>
 </head>
 <body>
-<nav>
-  <a href="/" class="brand">Plant Virus DB</a>
-  <span class="sep">|</span>
-  <a href="/reference/">Reference</a>
-  <a href="/photos/">Photos</a>
-  <a href="/relations/#vector">Vector</a>
-  <a href="/eve/">TE & EVE</a>
-  <a href="/genes/">Genes</a>
-  <a href="/primers/">Primers</a>
-  <a href="/onekp/">OneKP</a>
-  <span class="sep">|</span>
-  <a href="/explorer/">Explorer</a>
-  <a href="/metabuli/">Metabuli</a>
-  <a href="/pamirdb/" class="on">PV-miRNA</a>
-  <span class="sep">|</span>
-  <a href="/literature/">Literature</a>
-  <a href="/knowledge/">Knowledge</a>
-  <a href="/resources.html">Resources</a>
-  <a href="/help/">Help</a>
-  <span class="spacer"></span>
-  <span class="badge" id="nav-stats">Loading...</span>
-</nav><div class="workbench">
+<script src="/lib/site-nav.js?v=14" data-footer="off"></script>
+<header class="page-head">
+  <h1>PV-miRNA / PAmiRDB <span class="h1-sub">— Plant Antiviral miRNA Prediction Workbench</span></h1>
+</header>
+<div class="workbench">
 
 <!-- ===== LEFT INPUT PANEL ===== -->
 <div class="panel-l">
@@ -423,7 +404,7 @@ textarea{font-family:Consolas,monospace;resize:vertical;min-height:46px}
 <!-- Empty state -->
 <div class="r-empty" id="r-empty">
   <div class="icon">🧬</div>
-  <p style="font-weight:600;margin-bottom:8px">PAmiRDB Prediction Workbench</p>
+  <p style="font-weight:600;margin-bottom:8px">PV-miRNA (PAmiRDB) Prediction Workbench</p>
   <p style="font-size:12px;margin-bottom:14px">Select a miRNA from the database (or paste custom), then paste the virus genome sequence and click <b>Run Analysis</b> for real-time binding site prediction.</p>
   <div style="font-size:11px;font-weight:600;color:#555;margin-bottom:8px;text-align:left">Try an example:</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
@@ -468,6 +449,8 @@ textarea{font-family:Consolas,monospace;resize:vertical;min-height:46px}
     <div class="export-row" style="margin-top:0">
       <button class="exp-btn" onclick="exportCSV()">⬇ CSV</button>
       <button class="exp-btn" onclick="exportJSON()">⬇ JSON</button>
+      <button class="exp-btn" onclick="exportEChartPNG('r-sankey-chart','pamirdb_sankey.png')">⬇ Sankey PNG</button>
+      <button class="exp-btn" onclick="exportEChartPNG('r-graph-chart','pamirdb_network.png')">⬇ Network PNG</button>
     </div>
   </div>
 
@@ -533,6 +516,8 @@ textarea{font-family:Consolas,monospace;resize:vertical;min-height:46px}
     <div class="detail-card">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
         <h3 style="font-size:13px;font-weight:700;flex:1" id="det-title">Detail</h3>
+        <button class="exp-btn" onclick="exportDetailImage('svg')" title="Download the current tab visualization as SVG">⬇ SVG</button>
+        <button class="exp-btn" onclick="exportDetailImage('png')" title="Download the current tab visualization as PNG">⬇ PNG</button>
         <button onclick="closeDetail()" style="border:none;background:none;font-size:18px;cursor:pointer;color:var(--gray)">✕</button>
       </div>
       <div class="score-grid" id="det-scores"></div>
@@ -577,15 +562,15 @@ var S = {
 //  INIT
 // =====================
 (function init(){
-  // Load stats
-  api('/pamirdb/api/stats').then(function(d){
-    document.getElementById('nav-stats').textContent =
-      (d.total_mirnas||0) + ' miRNAs · ' + (d.total_viruses||0) + ' viruses · ' + (d.total_predictions||0) + ' predictions';
-  }).catch(function(){
-    api('/api/stats').then(function(d){
-      document.getElementById('nav-stats').textContent =
-        (d.total_mirnas||0) + ' miRNAs · ' + (d.total_viruses||0) + ' viruses · ' + (d.total_predictions||0) + ' predictions';
-    }).catch(function(){});
+  // Load stats (show in the global site-nav badge; guarded for standalone/legacy markup)
+  function setStatsBadge(d){
+    var txt = (d.total_mirnas||0) + ' miRNAs · ' + (d.total_viruses||0) + ' viruses · ' + (d.total_predictions||0) + ' predictions';
+    var legacy = document.getElementById('nav-stats');
+    if (legacy) legacy.textContent = txt;
+    try { if (window.PVDB_nav && PVDB_nav.setBadge) PVDB_nav.setBadge(txt); } catch(e){}
+  }
+  api('/pamirdb/api/stats').then(setStatsBadge).catch(function(){
+    api('/api/stats').then(setStatsBadge).catch(function(){});
   });
 
   // Load plant families
@@ -1128,10 +1113,11 @@ var EXAMPLES = [
 
 function loadExample(idx){
   var ex = EXAMPLES[idx];
+  if(!ex) return;
   // Queue miRNAs with hardcoded sequences
   S.mirnaQueue = ex.mirnas.map(function(m){return {id:m.id, seq:m.seq};});
   renderQueue();
-  // Set virus
+  // Show placeholder while fetching real virus details (genes + sequence + genome_length)
   S.selectedViruses = [{id:ex.virus_id, name:ex.virus_name, family:ex.virus_family, seq:'', genes:[], genome_length:0}];
   renderVirusChips();
   S.virus = S.selectedViruses[0];
@@ -1149,27 +1135,7 @@ function loadExample(idx){
     checkReady();
     runSearch();
   }).catch(function(){
-    checkReady();
-    runSearch();
-  });  // Show placeholder while fetching virus detail
-  S.selectedViruses = [{id:ex.virus_id, name:ex.virus_name, family:ex.virus_family, seq:'', genes:[], genome_length:0}];
-  renderVirusChips();
-  S.virus = S.selectedViruses[0];
-  document.getElementById('virus-meta').innerHTML = '<b>'+ex.virus_name+'</b> &nbsp;|&nbsp; '+ex.virus_family+' &nbsp;<span style="color:var(--gray)">loading…</span>';
-  document.getElementById('virus-meta').style.display = '';
-  // Fetch real virus data (genes + sequence + genome_length) for position map
-  api('/pamirdb/api/virus/'+encodeURIComponent(ex.virus_id)).then(function(d){
-    var v = {id:d.virus_id, seq:d.sequence||'', name:d.name, family:d.family,
-             genus:d.genus||'', genes:d.genes||[], genome_length:d.genome_length||0};
-    S.selectedViruses = [v];
-    S.virus = v;
-    renderVirusChips();
-    document.getElementById('virus-meta').innerHTML =
-      '<b>'+d.name+'</b> &nbsp;|&nbsp; '+(d.family||'—')+(d.genus?' / '+d.genus:'')+' &nbsp;|&nbsp; '+d.genome_length+' bp';
-    checkReady();
-    runSearch();
-  }).catch(function(){
-    // fallback if API fails
+    // fallback if API fails: keep placeholder metadata and run scan
     checkReady();
     runSearch();
   });
@@ -2220,7 +2186,9 @@ function exportCSV(){
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'pamirdb_prediction.csv';
+  document.body.appendChild(a);
   a.click();
+  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(a.href); }, 200);
 }
 
 function exportJSON(){
@@ -2228,8 +2196,81 @@ function exportJSON(){
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'pamirdb_prediction.json';
+  document.body.appendChild(a);
   a.click();
+  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(a.href); }, 200);
+}
+
+function downloadDataUrl(name, dataUrl){
+  var a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 1000);
+}
+
+function exportEChartPNG(containerId, filename){
+  var el = document.getElementById(containerId);
+  if(!el || !window.echarts) return;
+  var inst = echarts.getInstanceByDom(el);
+  if(!inst) return;
+  try {
+    var url = inst.getDataURL({type:'png', pixelRatio:2, backgroundColor:'#ffffff'});
+    downloadDataUrl(filename, url);
+  } catch(e) { console.log('echarts export failed:', e); }
+}
+
+function _detailSvgMarkup(){
+  var pane = document.querySelector('#r-detail .tab-pane.on');
+  var svg = pane ? pane.querySelector('svg') : null;
+  if(!svg) return null;
+  var clone = svg.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  var vb = (svg.getAttribute('viewBox') || '').trim().split(/\s+/);
+  var w = parseFloat(svg.getAttribute('width')) || (vb.length === 4 ? parseFloat(vb[2]) : 0) || 860;
+  var h = parseFloat(svg.getAttribute('height')) || (vb.length === 4 ? parseFloat(vb[3]) : 0) || 420;
+  if(!clone.getAttribute('width')) clone.setAttribute('width', String(w));
+  if(!clone.getAttribute('height')) clone.setAttribute('height', String(h));
+  if(!clone.getAttribute('viewBox')) clone.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  return { markup: new XMLSerializer().serializeToString(clone), w: w, h: h };
+}
+
+function exportDetailImage(fmt){
+  var out = _detailSvgMarkup();
+  if(!out) return;
+  var pane = document.querySelector('#r-detail .tab-pane.on');
+  var tabName = (pane && pane.id) ? pane.id.replace(/^tab-/, '') : 'view';
+  var base = 'pamirdb_detail_' + (document.getElementById('det-title').textContent || 'view').replace(/[^A-Za-z0-9_.-]+/g, '_').slice(0, 48) + '_' + tabName;
+  if(fmt === 'svg'){
+    var blob = new Blob([out.markup], {type:'image/svg+xml;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = base + '.svg';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(a.href); }, 200);
+    return;
+  }
+  var svgBlob = new Blob([out.markup], {type:'image/svg+xml;charset=utf-8'});
+  var url = URL.createObjectURL(svgBlob);
+  var img = new Image();
+  img.onload = function(){
+    var scale = 2;
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(out.w * scale));
+    canvas.height = Math.max(1, Math.round(out.h * scale));
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(function(blob){ if(blob) downloadDataUrl(base + '.png', URL.createObjectURL(blob)); }, 'image/png');
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); };
+  img.src = url;
 }
 </script>
+<script src="/i18n.js"></script>
 </body>
 </html>

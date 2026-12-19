@@ -43,26 +43,33 @@
     var filters = cfg.filters || [];
     var state = { q: '', sortKey: null, sortDir: -1, page: 0, f: {} };
 
-    // 筛选项选项值（若未显式给出则从数据推导）
+    // 筛选项选项值（若未显式给出则从数据推导；按出现频次取前 300，hidden 只进状态、不渲染）
     filters.forEach(function (f) {
-      if (!f.options) {
-        var seen = {}, out = [];
+      if (!f.options && !f.hidden) {
+        var seen = {}, out = [], freq = {};
         data.forEach(function (r) {
           var v = r[f.field];
-          if (v != null && v !== '' && !seen[v]) { seen[v] = 1; out.push(v); }
+          if (v == null || v === '') return;
+          if (!seen[v]) { seen[v] = 1; out.push(v); }
+          freq[v] = (freq[v] || 0) + 1;
         });
-        out.sort();
+        out.sort(function (a, b) {
+          return (freq[b] - freq[a]) || String(a).localeCompare(String(b), 'zh-CN');
+        });
         f.options = out.slice(0, 300);
       }
+      if (!f.options) f.options = [];
       state.f[f.id] = '';
     });
+
+    var visibleFilters = filters.filter(function (f) { return !f.hidden; });
 
     var wrap = document.createElement('div');
     wrap.innerHTML =
       '<div class="dt-bar">' +
         '<input type="search" class="dt-q" placeholder="' +
           esc(cfg.searchPlaceholder || '搜索…') + '">' +
-        filters.map(function (f) {
+        visibleFilters.map(function (f) {
           return '<select class="dt-f" data-id="' + esc(f.id) + '">' +
             '<option value="">' + esc(f.label) + '：全部</option>' +
             f.options.map(function (o) {
@@ -72,6 +79,7 @@
             }).join('') + '</select>';
         }).join('') +
         '<button type="button" class="gh dt-reset">重置</button>' +
+        '<button type="button" class="gh dt-export" title="导出当前筛选 / 排序后的全部行（CSV，Excel 可直接打开）">导出 CSV</button>' +
         '<span class="dt-count"></span>' +
       '</div>' +
       '<div class="scroll"><table class="dt"><thead></thead><tbody></tbody></table></div>' +
@@ -112,6 +120,7 @@
       state.q = this.value.trim().toLowerCase();
       state.page = 0;
       draw();
+      notify();
     });
 
     wrap.querySelectorAll('.dt-f').forEach(function (sel) {
@@ -119,24 +128,94 @@
         state.f[this.getAttribute('data-id')] = this.value;
         state.page = 0;
         draw();
+        notify();
       });
     });
 
     wrap.querySelector('.dt-reset').addEventListener('click', function () {
+      resetAll();
+      draw();
+      notify();
+    });
+
+    /* ── CSV 导出：当前筛选 + 当前排序的全部行（不只当前页） ── */
+    var exportBtn = wrap.querySelector('.dt-export');
+
+    function csvCell(v) {
+      if (v == null) return '';
+      var s = String(v);
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+
+    function exportRows() {
+      var rows = lastFiltered.slice();
+      if (state.sortKey) {
+        var col = cols.filter(function (c) { return c.key === state.sortKey; })[0];
+        var type = col ? col.type : 'text';
+        rows.sort(function (a, b) {
+          return cmp(a[state.sortKey], b[state.sortKey], type) * state.sortDir;
+        });
+      }
+      return rows;
+    }
+
+    function exportCsv() {
+      var rows = exportRows();
+      if (!rows.length) {
+        exportBtn.textContent = '无可导出行';
+        setTimeout(function () { exportBtn.textContent = '导出 CSV'; }, 1500);
+        return;
+      }
+      var lines = [cols.map(function (c) { return csvCell(c.label); }).join(',')];
+      rows.forEach(function (r) {
+        lines.push(cols.map(function (c) {
+          var v = c.exportValue ? c.exportValue(r) : r[c.key];
+          return csvCell(v);
+        }).join(','));
+      });
+      var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var d = new Date();
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' +
+                  pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+      var name = (cfg.exportName || (document.title || '').split(' · ')[0] || 'sra_table')
+        .replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'sra_table';
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name + '_' + stamp + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      exportBtn.textContent = '已导出 ' + fmtNum(rows.length) + ' 行';
+      setTimeout(function () { exportBtn.textContent = '导出 CSV'; }, 2000);
+    }
+
+    exportBtn.addEventListener('click', exportCsv);
+
+    function resetAll() {
       state.q = ''; state.sortKey = null; state.sortDir = -1; state.page = 0;
       qEl.value = '';
       wrap.querySelectorAll('.dt-f').forEach(function (s) { s.value = ''; });
       filters.forEach(function (f) { state.f[f.id] = ''; });
-      draw();
-    });
+    }
 
-    function filtered() {
+    function filtered(excludeIds) {
       var q = state.q;
+      var ex = {};
+      (excludeIds || []).forEach(function (id) { ex[id] = 1; });
       return data.filter(function (r) {
         for (var i = 0; i < filters.length; i++) {
           var f = filters[i];
           var want = state.f[f.id];
-          if (want && String(r[f.field] == null ? '' : r[f.field]) !== want) return false;
+          if (!want || ex[f.id]) continue;
+          var raw = r[f.field] == null ? '' : r[f.field];
+          if (f.match) {
+            if (!f.match(raw, want)) return false;
+          } else if (String(raw) !== want) {
+            return false;
+          }
         }
         if (!q) return true;
         // 全文搜索：命中该行的任一字段（含未在表格中显示的字段，如宿主科）
@@ -149,8 +228,68 @@
       });
     }
 
+    var lastFiltered = [];
+
+    function notify() {
+      if (typeof api.onChange === 'function') {
+        api.onChange(lastFiltered, snapshot());
+      }
+    }
+
+    function snapshot() {
+      var f = {};
+      filters.forEach(function (x) { f[x.id] = state.f[x.id] || ''; });
+      return { q: state.q, f: f };
+    }
+
+    function syncSelect(id) {
+      var sel = wrap.querySelector('.dt-f[data-id="' + id + '"]');
+      if (!sel) return;
+      var v = state.f[id] || '';
+      if (v && !Array.prototype.some.call(sel.options, function (o) { return o.value === v; })) {
+        var o = document.createElement('option');
+        o.value = v;
+        o.textContent = v;
+        sel.appendChild(o);
+      }
+      sel.value = v;
+    }
+
+    function setFilter(id, val) {
+      state.f[id] = val == null ? '' : String(val);
+      syncSelect(id);
+      state.page = 0;
+      draw();
+      notify();
+    }
+
+    function setFilters(obj) {
+      Object.keys(obj || {}).forEach(function (id) {
+        state.f[id] = obj[id] == null ? '' : String(obj[id]);
+        syncSelect(id);
+      });
+      state.page = 0;
+      draw();
+      notify();
+    }
+
+    function setSearch(v) {
+      state.q = String(v == null ? '' : v).trim().toLowerCase();
+      qEl.value = v == null ? '' : String(v);
+      state.page = 0;
+      draw();
+      notify();
+    }
+
+    function clearAll() {
+      resetAll();
+      draw();
+      notify();
+    }
+
     function draw() {
       var rows = filtered();
+      lastFiltered = rows;
 
       if (state.sortKey) {
         var col = cols.filter(function (c) { return c.key === state.sortKey; })[0];
@@ -219,7 +358,19 @@
       }
     }
 
+    var api = {
+      onChange: null,
+      setFilter: setFilter,
+      setFilters: setFilters,
+      setSearch: setSearch,
+      clearAll: clearAll,
+      getFiltered: function (excludeIds) { return filtered(excludeIds); },
+      getState: snapshot,
+      refresh: draw
+    };
+
     draw();
+    return api;
   }
 
   window.PVDB_table = { mount: mount, esc: esc, fmtNum: fmtNum };

@@ -206,7 +206,7 @@ a{color:#1a3a5c;text-decoration:none}a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=7"></script>
+<script src="/lib/site-nav.js?v=14"></script>
 <script src="/lib/virus-search.js?v=1"></script>
 <script>window.VirusSearch&&VirusSearch.load();</script>
 <nav class="pvdb-subnav">

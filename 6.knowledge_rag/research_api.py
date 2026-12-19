@@ -24,17 +24,36 @@ Routes registered by :func:`register_research_routes` (nginx strips the public
 
 import html
 import json
+import os
 import re
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 from flask import jsonify, request
 
+sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
+
 __all__ = ["register_research_routes"]
 
 # Runtime log: one JSONL line per generated report.  No secrets are written.
 RESEARCH_LOG = Path(__file__).resolve().parent / "research_log.jsonl"
+SSO_QUOTA_DB = os.environ.get("KNOWLEDGE_CHAT_DB", "/opt/plant_virus_db/knowledge_chats.db")
+SSO_DAILY_RESEARCH = int(os.environ.get("PVDB_RAG_DAILY_RESEARCH", "30"))
+
+
+def _sso_research_gate():
+    user = pvdb_sso.current_user(request)
+    if not user:
+        return None
+    ok, used = pvdb_sso.quota_consume(SSO_QUOTA_DB, "rag_research",
+                                      user["uid"], SSO_DAILY_RESEARCH)
+    if not ok:
+        return jsonify({"ok": False, "error": "daily research limit reached for this account",
+                        "used": used, "limit": SSO_DAILY_RESEARCH}), 429
+    return None
 
 MAX_TOPIC_CHARS = 500
 DEFAULT_SECTIONS = 4
@@ -595,6 +614,9 @@ def _write_log(entry) -> None:
 # ---------------------------------------------------------------------------
 
 def _research_report(get_kb):
+    denied = _sso_research_gate()
+    if denied:
+        return denied
     payload = request.get_json(silent=True) or {}
 
     topic = _as_text(payload.get("topic")).strip()
@@ -716,6 +738,9 @@ def _research_health(get_kb):
 
 
 def _web_evidence_proxy():
+    denied = _sso_research_gate()
+    if denied:
+        return denied
     payload = request.get_json(silent=True) or {}
     query = _as_text(payload.get("query")).strip()
     if not query:
@@ -809,7 +834,7 @@ PAGE = r'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Research Report · 深度研究报告 — Plant Virus Knowledge Base</title>
+<title data-i18n="Research Report · PVDP|深度研究报告 · PVDP">Research Report · PVDP</title>
 <link rel="canonical" href="http://39.106.101.94/knowledge/research">
 <style>
 :root{--ink:#134e6f;--accent:#1f6fa9;--line:#e0e6eb;--muted:#5d6b7a;--bg:#f4f7f9}
@@ -848,23 +873,22 @@ footer a{color:var(--accent)}
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=7"></script>
+<script src="/lib/site-nav.js?v=14"></script>
 
 <div class="hero"><div class="in">
-<h1>Research Report · 深度研究报告</h1>
-<p>Generate a deterministic, evidence-backed report for a plant virus topic. The planner builds a five-section outline, retrieves knowledge-base passages per section, optionally adds web evidence, and composes a cited Markdown/HTML report with a numbered evidence ledger. No LLM is used.</p>
-<p>基于知识库的确定性深度研究报告：大纲规划 → 分节检索 → 带 [N] 引用的 Markdown/HTML 报告与证据账本，全程不调用大模型。</p>
+<h1 data-i18n="Research Report|深度研究报告">Research Report</h1>
+<p data-i18n="Create a report from knowledge base passages and optional web sources. The report lists numbered citations and can be saved as Markdown. No language model is used.|根据知识库片段和可选的网络来源整理报告。报告含编号引文，可保存为 Markdown，全程不调用大语言模型。">Create a report from knowledge base passages and optional web sources. The report lists numbered citations and can be saved as Markdown. No language model is used.</p>
 </div></div>
 
 <div class="wrap">
 <form class="card" id="rf">
   <div class="field">
-    <label for="topic">Topic / 研究主题</label>
-    <input type="text" id="topic" maxlength="500" autocomplete="off" placeholder="e.g. Tomato yellow leaf curl virus">
+    <label for="topic" data-i18n="Topic|研究主题">Topic</label>
+    <input type="text" id="topic" maxlength="500" autocomplete="off" placeholder="Enter a research topic" data-i18n-ph="Enter a research topic|请输入研究主题">
   </div>
   <div class="row">
     <div class="field">
-      <label for="maxs">Sections / 章节数</label>
+      <label for="maxs" data-i18n="Sections|章节数">Sections</label>
       <select id="maxs">
         <option value="3">3</option>
         <option value="4" selected>4</option>
@@ -873,14 +897,14 @@ footer a{color:var(--accent)}
     </div>
     <div class="field" style="padding-bottom:9px">
       <label style="display:flex;align-items:center;gap:7px;margin:0;font-weight:500;color:#1c2833;font-size:13px">
-        <input type="checkbox" id="web" checked> Include web evidence / 包含网络证据
+        <input type="checkbox" id="web" checked> <span data-i18n="Include web evidence|包含网络证据">Include web evidence</span>
       </label>
     </div>
     <div class="field">
-      <button type="submit" id="go">Generate report</button>
+      <button type="submit" id="go" data-i18n="Generate report|生成报告">Generate report</button>
     </div>
     <div class="field">
-      <button type="button" id="dl" class="ghost" disabled>Download Markdown</button>
+      <button type="button" id="dl" class="ghost" disabled data-i18n="Download Markdown|下载 Markdown">Download Markdown</button>
     </div>
   </div>
   <p id="status" role="status"></p>
@@ -888,7 +912,7 @@ footer a{color:var(--accent)}
 <div id="out"></div>
 </div>
 
-<footer>Plant Virus Knowledge Base · deterministic research reports · <a href="/knowledge/">Ask the knowledge base</a></footer>
+<footer><span data-i18n="Plant Virus Knowledge Base|植物病毒知识库">Plant Virus Knowledge Base</span> · <a href="/knowledge/" data-i18n="Ask the knowledge base|知识库问答">Ask the knowledge base</a></footer>
 
 <script>
 (function(){
@@ -897,27 +921,34 @@ footer a{color:var(--accent)}
       btn=document.getElementById('go'),dl=document.getElementById('dl'),
       out=document.getElementById('out'),statusEl=document.getElementById('status'),
       last=null;
-  function setStatus(t){statusEl.textContent=t}
+  var statusCopy=null;
+  function paintStatus(){
+    if(statusCopy)statusEl.textContent=document.documentElement.lang.indexOf('zh')===0?statusCopy[1]:statusCopy[0];
+  }
+  function setStatus(en,zh){statusCopy=[en,zh||en];paintStatus();}
+  document.addEventListener('pvdb:langchange',paintStatus);
   form.addEventListener('submit',function(e){
     e.preventDefault();
     var topic=topicEl.value.trim();
-    if(!topic){setStatus('Please enter a topic. / 请输入研究主题。');topicEl.focus();return;}
+    if(!topic){setStatus('Please enter a topic.','请输入研究主题。');topicEl.focus();return;}
     var body={topic:topic,max_sections:parseInt(maxEl.value,10),include_web:webEl.checked};
     btn.disabled=true;dl.disabled=true;last=null;out.innerHTML='';
-    setStatus('Retrieving evidence and composing report… / 正在检索证据并生成报告…');
+    setStatus('Retrieving evidence and composing report…','正在检索证据并生成报告…');
     fetch('/knowledge/research/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){return r.json().then(function(d){return {status:r.status,data:d};}).catch(function(){return {status:r.status,data:{}};});})
       .then(function(res){
         btn.disabled=false;
         var d=res.data||{};
-        if(res.status!==200||!d.ok){setStatus('Error: '+((d&&d.error)||('HTTP '+res.status)));return;}
+        if(res.status!==200||!d.ok){var reason=(d&&d.error)||('HTTP '+res.status);setStatus('Error: '+reason,'错误：'+reason);return;}
         last=d;
         setStatus('Report ready: '+d.sections.length+' sections, '+d.citations.length+' citations'+
-          (d.warnings&&d.warnings.length?' · warnings: '+d.warnings.length:'')+'. / 报告已生成。');
+          (d.warnings&&d.warnings.length?' · warnings: '+d.warnings.length:'')+'.',
+          '报告已生成：'+d.sections.length+' 节，'+d.citations.length+' 条引用'+
+          (d.warnings&&d.warnings.length?'，'+d.warnings.length+' 条提醒':'')+'。');
         out.innerHTML=d.report_html; /* server-generated and HTML-escaped */
         dl.disabled=false;
       })
-      .catch(function(err){btn.disabled=false;setStatus('Network error: '+err.message);});
+      .catch(function(err){btn.disabled=false;setStatus('Network error: '+err.message,'网络错误：'+err.message);});
   });
   dl.addEventListener('click',function(){
     if(!last||!last.report_md)return;

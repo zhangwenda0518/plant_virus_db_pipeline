@@ -11,7 +11,7 @@ SRA Plant Virus Surveillance — Flask 服务
   /sra/insect           昆虫科/属 → 植物病毒
   /sra/triple           植物-昆虫-病毒 三方共现
   /sra/candidates       潜在样本（植物 / 昆虫）
-  /sra/methods          方法与口径
+  /sra/methods          方法与口径（入口在帮助信息 Help & Docs）
 
 已下线（旧链接 301 到 /sra/）：
   /sra/network          关联网络（与表格板块重复）
@@ -41,6 +41,10 @@ import time
 import urllib.error
 import urllib.request
 from flask import Flask, request, jsonify, render_template_string, abort, redirect
+
+import sys as _sys
+_sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(BASE, "sra_surveillance.db")
@@ -193,8 +197,19 @@ def _alias_note_html(q):
 STD_SPOTS = 10
 STR_SPOTS = 100
 
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _clean_q(raw):
+    """Drop a bare email from ?q=.  Chrome password restore can put the saved
+    account address here, and the page would otherwise echo it back into the
+    search box forever (including in shared links)."""
+    q = (raw or "").strip()
+    return "" if _EMAIL_RE.match(q) else q
+
 app = Flask(__name__)
 app.config["JSON_AS_ASCII"] = False
+pvdb_sso.install_identity(app)
 
 PREFIX = "/sra"
 
@@ -286,11 +301,15 @@ LAYOUT = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>{{ title }} · SRA 植物病毒监测</title>
+<meta name="description" content="SRA plant virus surveillance: explore plant and insect RNA-seq Run detections across virus and host taxonomy, with detection thresholds, host trees and Run-level details.">
+<link rel="canonical" href="https://39.106.101.94/sra/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script src="/lib/echarts.min.js"></script>
-<script src="/sra/static/sra_table.js"></script>
+<script src="/sra/static/sra_table.js?v=20261211c"></script>
 <script src="/sra/static/sra_charts.js"></script>
 <style>
+html:not([data-pvdb-mode="dev"]) a[href="/sra/onekp"]{display:none!important}
+
 :root{--ink:#1a2b3c;--mut:#5d6b7a;--line:#e3ebf2;--blue:#1f6fa9;--bg:#f6f9fb;
       --green:#1f8a5f;--amber:#b8860b;--red:#b0413e;--violet:#6b4f9e}
 *{box-sizing:border-box}
@@ -354,6 +373,11 @@ nav.tabs a.pop-open .nav-pop{display:block}
 .trow .tn{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .trow .tc{margin-left:auto;padding-left:6px;color:var(--mut);font-size:10.5px;
   font-variant-numeric:tabular-nums;flex:0 0 auto}
+.trow .tbadge{flex:0 0 auto;font-size:9.5px;line-height:1.6;color:var(--blue);
+  background:#eef5fa;border-radius:4px;padding:0 4px}
+.trow .tctx{color:var(--mut);font-size:10.5px;min-width:0;overflow:hidden;
+  text-overflow:ellipsis}
+.tsearch-hint,.tempty{font-size:11.5px;color:var(--mut);padding:4px 7px;line-height:1.6}
 .trow.lv2{padding-left:19px}
 .trow.lv3{padding-left:33px}
 .tkids{border-left:1px dotted #d3e2ee;margin-left:9px;padding-left:3px}
@@ -409,9 +433,15 @@ a.dlico:hover{color:#0f4f7d}
 .loganbtn:hover{background:#e2eefa}
 footer{margin-top:30px;padding:18px 0 0;border-top:1px solid var(--line);
        font-size:12px;color:var(--mut);text-align:center;line-height:1.9}
-.dt-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.dt-bar input[type=search]{min-width:220px}
-.dt-bar .dt-count{font-size:12.5px;color:var(--mut);margin-left:auto}
+.dt-bar{display:flex;gap:6px;flex-wrap:nowrap;align-items:center;margin-bottom:12px}
+.dt-bar input[type=search]{flex:1 1 190px;min-width:150px;max-width:340px}
+.dt-bar select.dt-f{flex:0 1 134px;width:134px;min-width:108px}
+.dt-bar select.dt-f[data-id="vname"],
+.dt-bar select.dt-f[data-id="host_species"],
+.dt-bar select.dt-f[data-id="host"]{flex-basis:170px;width:170px}
+.dt-bar .gh{flex:0 0 auto;padding-left:10px;padding-right:10px}
+.dt-bar .dt-count{font-size:12.5px;color:var(--mut);margin-left:auto;white-space:nowrap;flex:0 0 auto}
+@media(max-width:1460px){.dt-bar{flex-wrap:wrap}.dt-bar .dt-count{margin-left:0}}
 .dt-sort{cursor:pointer;user-select:none;white-space:nowrap}
 .dt-sort:hover{background:#eef5fa;color:var(--blue)}
 .dt-arrow{font-size:10px;color:var(--blue)}
@@ -419,6 +449,16 @@ footer{margin-top:30px;padding:18px 0 0;border-top:1px solid var(--line);
 .dt-pg button{padding:4px 10px;font-size:12.5px}
 .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px}
 .chart-box{height:300px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.chart-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.chart-chip{display:inline-flex;align-items:center;gap:4px;background:#eef5fa;border:1px solid #d7e6f2;
+  color:#12324a;border-radius:12px;padding:2px 8px;font-size:11.5px;line-height:1.5}
+.chart-chip button{border:0;background:none;color:#5d6b7a;cursor:pointer;font-size:13px;
+  line-height:1;padding:0 0 0 2px}
+.chart-chip button:hover{color:var(--red)}
+.chart-clear{border:1px solid #d7e6f2;background:#fff;color:var(--blue);border-radius:12px;
+  padding:2px 9px;font:inherit;font-size:11.5px;cursor:pointer}
+.chart-clear:hover{background:#eef5fa}
+.chip-hint{font-size:11.5px;color:var(--mut)}
 @media(max-width:900px){.chart-grid{grid-template-columns:1fr}}
 @media(max-width:640px){
   .wrap{padding:0 12px 30px}
@@ -455,13 +495,70 @@ footer{margin-top:30px;padding:18px 0 0;border-top:1px solid var(--line);
 <script>
 (function(){
   var q = document.getElementById('ttree-q');
-  if (!q) return;
-  var rows = Array.prototype.slice.call(document.querySelectorAll('#ttree .trow'));
-  q.addEventListener('input', function(){
-    var v = this.value.trim().toLowerCase();
-    rows.forEach(function(a){
-      a.style.display = (!v || a.textContent.toLowerCase().indexOf(v) >= 0) ? '' : 'none';
+  var box = document.getElementById('ttree');
+  if (!q || !box) return;
+  var orig = box.innerHTML;
+  var kind = box.getAttribute('data-kind') || 'virus';
+  var side = box.getAttribute('data-side') || '';
+  var seq = 0, timer = null, ctrl = null;
+
+  function escHtml(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
     });
+  }
+  function num(n){
+    return String(n == null ? 0 : n).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',');
+  }
+  function hint(html){ box.innerHTML = '<div class="tsearch-hint">' + html + '</div>'; }
+  var LEVEL = {family:'科', genus:'属', species:'种'};
+  var ORD = {family:1, genus:2, species:3};
+  function rowHtml(r){
+    var lv = ORD[r.level] || 3;
+    var ctx = [];
+    if (r.family && r.level !== 'family') ctx.push(r.family);
+    if (r.genus && r.level === 'species') ctx.push(r.genus);
+    return '<a class="trow lv' + lv + '" href="' + escHtml(r.href) + '" title="' +
+      escHtml(r.name) + '"><span class="tbadge">' + (LEVEL[r.level] || '种') + '</span>' +
+      '<span class="tn">' + escHtml(r.name) + '</span>' +
+      (ctx.length ? '<span class="tctx">' + escHtml(ctx.join(' · ')) + '</span>' : '') +
+      '<span class="tc">' + num(r.n) + '</span></a>';
+  }
+
+  q.addEventListener('input', function(){
+    var v = this.value.trim();
+    if (timer) clearTimeout(timer);
+    if (ctrl) { ctrl.abort(); ctrl = null; }
+    if (!v) {
+      seq++;
+      box.innerHTML = orig;
+      return;
+    }
+    var my = ++seq;
+    /* 先做本地筛选，等接口回来再替换为跨层级结果 */
+    Array.prototype.forEach.call(box.querySelectorAll('.trow'), function(a){
+      a.style.display = a.textContent.toLowerCase().indexOf(v.toLowerCase()) >= 0 ? '' : 'none';
+    });
+    hint('搜索中…');
+    timer = setTimeout(function(){
+      ctrl = window.AbortController ? new AbortController() : null;
+      var url = '/sra/api/taxon_search?kind=' + encodeURIComponent(kind) +
+                '&side=' + encodeURIComponent(side) + '&q=' + encodeURIComponent(v);
+      var opt = ctrl ? {signal: ctrl.signal} : {};
+      fetch(url, opt).then(function(r){ return r.json(); }).then(function(d){
+        if (my !== seq) return;
+        var rs = d.results || [];
+        if (!rs.length) {
+          hint('无匹配分类单元：请尝试科名、属名或完整种名（如 Solanaceae / Nicotiana / Nicotiana tabacum）。');
+          return;
+        }
+        box.innerHTML = '<div class="tsearch-hint">匹配 <b>' + rs.length +
+          '</b> 个分类单元</div>' + rs.map(rowHtml).join('');
+      }).catch(function(){
+        if (my !== seq) return;
+        hint('搜索失败，请刷新后重试。');
+      });
+    }, 220);
   });
 })();
 </script>
@@ -502,7 +599,7 @@ footer{margin-top:30px;padding:18px 0 0;border-top:1px solid var(--line);
   window.addEventListener('scroll', place, {passive: true});
 })();
 </script>
-<script src="/lib/site-nav.js?v=7"></script>
+<script src="/lib/site-nav.js?v=14"></script>
 </body>
 </html>"""
 
@@ -514,7 +611,6 @@ NAV = [
     {"key": "triple",     "href": "/sra/triple",      "label": "三方共现"},
     {"key": "candidates", "href": "/sra/candidates",  "label": "潜在样本"},
     {"key": "onekp",      "href": "/sra/onekp",       "label": "1KP 病毒组"},
-    {"key": "methods",    "href": "/sra/methods",     "label": "方法与口径"},
 ]
 
 TIER_DESC = {
@@ -582,13 +678,99 @@ def _trow(href, name, count, level, selected=False):
                 cls, href, esc(name), esc(name), fmt(count)))
 
 
-def _tree_shell(title, nodes_html, note):
+_TSEARCH_CACHE = {}
+_TSEARCH_LOCK = threading.Lock()
+_TSEARCH_TTL = 600
+_LIKE_ESC = str.maketrans({"\\": "\\\\", "%": "\\%", "_": "\\_"})
+
+
+def _taxon_search(kind, side, raw_q, limit=40):
+    """分类树搜索：跨科 / 属 / 种层级匹配名称，返回可直跳详情的条目。
+
+    树默认只渲染「科」一层，前端本地过滤找不到种名，所以这里由服务端查库。
+    结果按 科 → 属 → 种 分组、组内按 Run 数降序，并做 10 分钟进程内缓存。
+    """
+    q = _clean_q(raw_q)
+    if not q or len(q) > 80:
+        return []
+    key = (kind, side, q.casefold())
+    now = time.time()
+    with _TSEARCH_LOCK:
+        hit = _TSEARCH_CACHE.get(key)
+        if hit and now - hit[0] < _TSEARCH_TTL:
+            return hit[1]
+
+    like = "%" + q.translate(_LIKE_ESC) + "%"
+    out = []
+    if kind == "virus":
+        # 与病毒列表页一致：现用名 / NCBI 曾用名 / 缩写都能命中
+        needles = _alias_needles(q)[:24] or [q]
+        conds, args = [], []
+        for t in needles:
+            conds.append("name LIKE ? ESCAPE '\\'")
+            args.append("%" + t.translate(_LIKE_ESC) + "%")
+        data = rows("SELECT tax_id, name, rank, family, genus, "
+                    "coalesce(plant_runs,0) + coalesce(insect_runs,0) AS n "
+                    "FROM virus_host_stats WHERE (" + " OR ".join(conds) + ") "
+                    "ORDER BY n DESC LIMIT ?", args + [limit])
+        for r in data:
+            if r["rank"] not in ("family", "genus", "species"):
+                continue
+            out.append({"level": r["rank"], "name": r["name"],
+                        "family": r["family"] or "", "genus": r["genus"] or "",
+                        "n": int(r["n"] or 0),
+                        "href": "/sra/virus/%s" % r["tax_id"]})
+    else:
+        is_plant = side == "plant"
+        fs = "plant_family_summary" if is_plant else "insect_family_summary"
+        gs = "plant_genus_summary" if is_plant else "insect_genus_summary"
+        fcol = "plant_family" if is_plant else "insect_family"
+        gcol = "plant_genus" if is_plant else "insect_genus"
+        for r in rows("SELECT %s AS name, n_runs AS n FROM %s "
+                      "WHERE %s LIKE ? ESCAPE '\\' "
+                      "ORDER BY n_runs DESC LIMIT 10" % (fcol, fs, fcol), (like,)):
+            out.append({"level": "family", "name": r["name"], "family": r["name"],
+                        "genus": "", "n": int(r["n"] or 0),
+                        "href": "/sra/taxon/%s/family/%s" % (side, _q(r["name"]))})
+        for r in rows("SELECT %s AS name, %s AS family, n_runs AS n FROM %s "
+                      "WHERE %s LIKE ? ESCAPE '\\' "
+                      "ORDER BY n_runs DESC LIMIT 12" % (gcol, fcol, gs, gcol), (like,)):
+            out.append({"level": "genus", "name": r["name"], "family": r["family"],
+                        "genus": r["name"], "n": int(r["n"] or 0),
+                        "href": "/sra/taxon/%s/genus/%s" % (side, _q(r["name"]))})
+        for r in drows("SELECT host AS name, host_family AS family, "
+                       "host_genus AS genus, count(*) AS n FROM run_meta "
+                       "WHERE side=? AND host LIKE ? ESCAPE '\\' "
+                       "GROUP BY host, host_family, host_genus "
+                       "ORDER BY n DESC LIMIT ?", (side, like, limit)):
+            out.append({"level": "species", "name": r["name"],
+                        "family": r["family"] or "", "genus": r["genus"] or "",
+                        "n": int(r["n"] or 0),
+                        "href": "/sra/taxon/%s/species?name=%s" % (side, _q(r["name"]))})
+
+    order = {"family": 0, "genus": 1, "species": 2}
+    out.sort(key=lambda r: (order.get(r["level"], 9), -r["n"], r["name"]))
+    out = out[:limit]
+    with _TSEARCH_LOCK:
+        if len(_TSEARCH_CACHE) > 256:
+            _TSEARCH_CACHE.clear()
+        _TSEARCH_CACHE[key] = (now, out)
+    return out
+
+
+def _tree_shell(title, nodes_html, note, kind="virus", side=""):
     return (
         '<div class="card tree-card"><h2>' + title +
         ' <span class="n">科 → 属 → 种</span></h2>'
-        '<input class="tree-q" id="ttree-q" autocomplete="off" '
-        'placeholder="筛选当前树中的名称…">'
-        '<div class="ttree" id="ttree">' + nodes_html + '</div>'
+        # readonly until focus: Chrome's password manager otherwise fills the
+        # first text box with the saved account email.  This input used to have
+        # no type attribute, which also hid it from the global guard.
+        '<input class="tree-q" id="ttree-q" type="search" autocomplete="off" '
+        'readonly onfocus="this.readOnly=false" onmousedown="this.readOnly=false" '
+        'onkeydown="this.readOnly=false" ontouchstart="this.readOnly=false" '
+        'placeholder="搜索科、属、种名称（例：Nicotiana tabacum）">'
+        '<div class="ttree" id="ttree" data-kind="' + esc(kind) +
+        '" data-side="' + esc(side) + '">' + nodes_html + '</div>'
         '<div class="tree-note">' + note + '</div></div>')
 
 
@@ -660,7 +842,8 @@ def _host_tree(side, sel_family=None, sel_genus=None, sel_species=None):
             out.append('</div>')
         out.append('</div>')
     return _tree_shell(unit + "分类树", "".join(out),
-                       "点击科 / 属 / 种进入该分类单元的 Run × 病毒明细；数字为该分类单元的 Run 数。")
+                       "点击科 / 属 / 种进入该分类单元的 Run × 病毒明细；数字为该分类单元的 Run 数。",
+                       kind="host", side=side)
 
 
 CROSS_HOST_NOTE = {
@@ -799,7 +982,7 @@ def overview():
 @app.route("/virus")
 def virus():
     rank = request.args.get("rank", "species")
-    q = (request.args.get("q") or "").strip()
+    q = _clean_q(request.args.get("q"))
     fam = (request.args.get("family") or "").strip()
     if rank not in ("species", "genus", "family"):
         rank = "species"
@@ -859,7 +1042,7 @@ def virus():
     <option value="family"%s>科</option>
   </select>
   <select name="family"><option value="">全部病毒科</option>%s</select>
-  <input type="search" name="q" value="%s" placeholder="搜索病毒名 / 属名">
+  <input type="search" name="q" value="%s" autocomplete="off" readonly onfocus="this.readOnly=false" onmousedown="this.readOnly=false" onkeydown="this.readOnly=false" ontouchstart="this.readOnly=false" placeholder="搜索病毒名 / 属名">
   <button type="submit">筛选</button>
   <a href="/sra/virus"><button type="button" class="gh">重置</button></a>
 </form>
@@ -896,7 +1079,7 @@ def m_thr():
 def _taxon_page(side):
     """植物/昆虫 → 病毒的共用逻辑。side: 'plant' | 'insect'。"""
     is_plant = side == "plant"
-    q = (request.args.get("q") or "").strip()
+    q = _clean_q(request.args.get("q"))
     fam = (request.args.get("family") or "").strip()
     vfam = (request.args.get("vfam") or "").strip()
     level = request.args.get("level", "genus")
@@ -1040,7 +1223,7 @@ def _taxon_page(side):
   </select>
   <select name="family"><option value="">全部%s科</option>%s</select>
   <select name="vfam"><option value="">全部病毒科</option>%s</select>
-  <input type="search" name="q" value="%s" placeholder="搜索%s科 / 属">
+  <input type="search" name="q" value="%s" autocomplete="off" readonly onfocus="this.readOnly=false" onmousedown="this.readOnly=false" onkeydown="this.readOnly=false" ontouchstart="this.readOnly=false" placeholder="搜索%s科 / 属">
   <button type="submit">筛选</button>
   <a href="/sra/%s"><button type="button" class="gh">重置</button></a>
 </form>
@@ -1077,6 +1260,78 @@ def insect():
     return _taxon_page("insect")
 
 
+def _overview_block(title, subtitle, specs, ov, note):
+    """服务端聚合 → 两列 ECharts 概览卡（specs 指定横/竖柱状图）。
+
+    specs: [{id, key, title, color, kind:'hbar'|'vbar', label, top, noSpots}]
+    ov:    {key: [{name, n, spots}, ...]}
+    """
+    boxes = "".join('<div id="%s" class="chart-box"></div>' % esc(s["id"])
+                    for s in specs)
+    cfg = json.dumps({"data": ov, "specs": specs},
+                     ensure_ascii=False).replace("</", "<\\/")
+    return """
+<div class="card"><h2>%s <span class="n">%s</span></h2>
+<div class="chart-grid">%s</div>
+<div class="note">%s</div>
+</div>
+<script>
+(function(){
+  var CFG = %s;
+  if (!window.echarts) return;
+  function fmt(n){ return (window.PVDB_table && PVDB_table.fmtNum) ? PVDB_table.fmtNum(n) : String(n == null ? '' : n); }
+  function esc(s){ return (window.PVDB_table && PVDB_table.esc) ? PVDB_table.esc(s) : String(s == null ? '' : s); }
+  function nm(r){ return (r.name == null || r.name === '') ? '未知' : String(r.name); }
+  function hbar(s){
+    var rows = (CFG.data[s.key] || []).slice(0, s.top || 15).reverse();
+    if (!rows.length) return;
+    var c = echarts.init(document.getElementById(s.id));
+    c.setOption({
+      title: { text: s.title, left: 'center', top: 4, textStyle: { fontSize: 12, color: '#3d5163' } },
+      grid: { left: 150, right: 56, top: 30, bottom: 24 },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' },
+        formatter: function (ps) {
+          var r = rows[ps[0].dataIndex];
+          var out = esc(nm(r)) + '<br>' + s.label + '：<b>' + fmt(r.n) + '</b>';
+          if (!s.noSpots) out += '<br>spots 合计：' + fmt(r.spots);
+          return out;
+        } },
+      xAxis: { type: 'value', axisLabel: { fontSize: 10 } },
+      yAxis: { type: 'category',
+        data: rows.map(function (r) { var v = nm(r); return v.length > 22 ? v.slice(0, 21) + '…' : v; }),
+        axisLabel: { fontSize: 10.5 } },
+      series: [{ type: 'bar', data: rows.map(function (r) { return r.n; }),
+        itemStyle: { color: s.color, borderRadius: [0, 3, 3, 0] }, barMaxWidth: 15,
+        label: { show: true, position: 'right', fontSize: 10, color: '#5d6b7a' } }]
+    });
+    window.addEventListener('resize', function () { c.resize(); });
+  }
+  function vbar(s){
+    var rows = CFG.data[s.key] || [];
+    if (!rows.length) return;
+    var c = echarts.init(document.getElementById(s.id));
+    c.setOption({
+      title: { text: s.title, left: 'center', top: 4, textStyle: { fontSize: 12, color: '#3d5163' } },
+      grid: { left: 56, right: 30, top: 32, bottom: 26 },
+      tooltip: { trigger: 'axis',
+        formatter: function (ps) {
+          var r = rows[ps[0].dataIndex];
+          return esc(nm(r)) + '<br>' + s.label + '：<b>' + fmt(r.n) + '</b><br>spots 合计：' + fmt(r.spots);
+        } },
+      xAxis: { type: 'category', data: rows.map(nm), axisLabel: { fontSize: 10 } },
+      yAxis: { type: 'value', name: 'Run', nameTextStyle: { fontSize: 10 }, axisLabel: { fontSize: 10 } },
+      series: [{ type: 'bar', data: rows.map(function (r) { return r.n; }),
+        itemStyle: { color: s.color, borderRadius: [3, 3, 0, 0] }, barMaxWidth: 26,
+        label: { show: true, position: 'top', fontSize: 10, color: '#5d6b7a' } }]
+    });
+    window.addEventListener('resize', function () { c.resize(); });
+  }
+  CFG.specs.forEach(function (s) { if (s.kind === 'vbar') vbar(s); else hbar(s); });
+})();
+</script>
+""" % (title, subtitle, boxes, note, cfg)
+
+
 # --------------------------------------------------------------------------
 # 三方共现
 # --------------------------------------------------------------------------
@@ -1085,7 +1340,7 @@ def triple():
     side = request.args.get("side", "plant")
     if side not in ("plant", "insect"):
         side = "plant"
-    q = (request.args.get("q") or "").strip()
+    q = _clean_q(request.args.get("q"))
 
     summ = {r["metric"]: r["value"] for r in rows("SELECT * FROM triple_summary")}
     by_country = rows("SELECT * FROM triple_by_country WHERE side=? "
@@ -1102,6 +1357,49 @@ def triple():
     total = one("SELECT count(*) AS n FROM triple_examples WHERE " + w, args)["n"]
     data = rows("SELECT * FROM triple_examples WHERE " + w +
                 " ORDER BY pv_spots DESC LIMIT ? OFFSET ?", args + [n, o])
+
+    # 概览图：按当前样本侧全量聚合（不受下方搜索/分页影响）
+    ov_host = rows("""SELECT host AS name, count(*) AS n, sum(pv_spots) AS spots
+                      FROM triple_examples WHERE side=?
+                      GROUP BY host ORDER BY n DESC LIMIT 15""", (side,))
+    ov_country = rows("""SELECT country AS name, count(*) AS n, sum(pv_spots) AS spots
+                         FROM triple_examples WHERE side=?
+                         GROUP BY country ORDER BY n DESC LIMIT 15""", (side,))
+    ov_species = rows("""SELECT CASE
+                           WHEN n_pv_species IS NULL OR n_pv_species <= 1 THEN '1'
+                           WHEN n_pv_species = 2 THEN '2'
+                           WHEN n_pv_species <= 5 THEN '3–5'
+                           WHEN n_pv_species <= 10 THEN '6–10'
+                           WHEN n_pv_species <= 20 THEN '11–20'
+                           ELSE '>20' END AS name,
+                         count(*) AS n, sum(pv_spots) AS spots
+                         FROM triple_examples WHERE side=? GROUP BY 1""", (side,))
+    _bins = {"1": 1, "2": 2, "3–5": 3, "6–10": 4, "11–20": 5, ">20": 6}
+    ov_species.sort(key=lambda r: _bins.get(r["name"], 99))
+    vcount = {}
+    for r in rows("SELECT top_viruses FROM triple_examples WHERE side=?", (side,)):
+        for nm in (r["top_viruses"] or "").split(";"):
+            nm = nm.strip()
+            if nm:
+                vcount[nm] = vcount.get(nm, 0) + 1
+    ov_virus = [{"name": k, "n": v, "spots": 0}
+                for k, v in sorted(vcount.items(), key=lambda kv: -kv[1])[:15]]
+    ov_n = sum(r["n"] for r in ov_species)
+    side_label = "植物侧" if side == "plant" else "昆虫侧"
+    overview_html = _overview_block(
+        "共现概览图", "主要病毒 · 宿主 · 国家 · 病毒种数",
+        [{"id": "tch-virus", "key": "virus", "title": "主要病毒 Top 15（共现 Run 出现次数）",
+          "color": "#6b4f9e", "kind": "hbar", "label": "共现 Run", "noSpots": True},
+         {"id": "tch-host", "key": "host", "title": "宿主 Top 15（Run 数）",
+          "color": "#1f6fa9", "kind": "hbar", "label": "共现 Run"},
+         {"id": "tch-country", "key": "country", "title": "国家 / 地区 Top 15（Run 数）",
+          "color": "#1f8a5f", "kind": "hbar", "label": "共现 Run"},
+         {"id": "tch-species", "key": "species", "title": "共现病毒种数分布",
+          "color": "#d35400", "kind": "vbar", "label": "共现 Run"}],
+        {"virus": ov_virus, "host": ov_host, "country": ov_country,
+         "species": ov_species},
+        "基于当前样本侧（%s）全部 %s 条共现记录聚合，不受下方搜索与分页影响；"
+        "主要病毒按每条记录的主要病毒列表统计。" % (side_label, fmt(ov_n)))
 
     mx = max([r["n_triple"] for r in by_country] or [1]) or 1
     ctry = "".join(
@@ -1171,7 +1469,7 @@ def triple():
       <option value="plant"%s>植物侧</option>
       <option value="insect"%s>昆虫侧</option>
     </select>
-    <input type="search" name="q" value="%s" placeholder="搜索宿主 / Run / 病毒名">
+    <input type="search" name="q" value="%s" autocomplete="off" readonly onfocus="this.readOnly=false" onmousedown="this.readOnly=false" onkeydown="this.readOnly=false" ontouchstart="this.readOnly=false" placeholder="搜索宿主 / Run / 病毒名">
     <button type="submit">筛选</button>
     <a href="/sra/triple?side=%s"><button type="button" class="gh">重置</button></a>
   </form>
@@ -1204,8 +1502,12 @@ def triple():
         " selected" if side == "insect" else "",
         esc(q), side, trs, pager("side=%s&q=%s" % (side, esc(q)), n, o, total))
 
+    # 概览卡插在统计卡之后、国家/分类单元表之前
+    body = body.replace('<div class="grid g2">',
+                        overview_html + '\n<div class="grid g2">', 1)
+
     return render("三方共现", "植物-昆虫-病毒 三方在同一 Run 中的共现证据", "triple", body,
-                  side_tree=_host_tree(side))
+                  side_tree=_virus_tree())
 
 
 # --------------------------------------------------------------------------
@@ -1219,7 +1521,7 @@ def candidates():
     tbl = "candidate_plant" if side == "plant" else "candidate_insect"
 
     tier = (request.args.get("tier") or "").strip().upper()
-    q = (request.args.get("q") or "").strip()
+    q = _clean_q(request.args.get("q"))
     fam = (request.args.get("family") or "").strip()
 
     where, args = ["tier IS NOT NULL"], []
@@ -1242,6 +1544,51 @@ def candidates():
                 "LIMIT ? OFFSET ?", args + [n, o])
     fams = rows("SELECT host_family, count(*) AS n FROM " + tbl +
                 " WHERE host_family IS NOT NULL GROUP BY 1 ORDER BY n DESC LIMIT 80")
+
+    # 概览图：按当前样本侧全量聚合（不受下方筛选/分页影响）
+    ov_tier = rows("""SELECT tier AS name, count(*) AS n, sum(fg_spots) AS spots
+                      FROM %s WHERE tier IS NOT NULL GROUP BY tier ORDER BY tier""" % tbl)
+    ov_country = rows("""SELECT country AS name, count(*) AS n, sum(fg_spots) AS spots
+                         FROM %s GROUP BY country ORDER BY n DESC LIMIT 15""" % tbl)
+    ov_host = rows("""SELECT host_family AS name, count(*) AS n, sum(fg_spots) AS spots
+                      FROM %s WHERE host_family IS NOT NULL
+                      GROUP BY host_family ORDER BY n DESC LIMIT 15""" % tbl)
+    ov_spots = rows("""SELECT CASE
+                         WHEN fg_spots IS NULL OR fg_spots < 100 THEN '<100'
+                         WHEN fg_spots < 1000 THEN '100–1k'
+                         WHEN fg_spots < 10000 THEN '1k–10k'
+                         WHEN fg_spots < 100000 THEN '10k–100k'
+                         ELSE '≥100k' END AS name,
+                       count(*) AS n, sum(fg_spots) AS spots
+                       FROM %s GROUP BY 1""" % tbl)
+    _sbins = {"<100": 1, "100–1k": 2, "1k–10k": 3, "10k–100k": 4, "≥100k": 5}
+    ov_spots.sort(key=lambda r: _sbins.get(r["name"], 99))
+    ov = {"tier": ov_tier, "country": ov_country, "host": ov_host, "spots": ov_spots}
+    specs = [
+        {"id": "cch-tier", "key": "tier", "title": "候选等级分布（A–E）",
+         "color": "#1f8a5f", "kind": "vbar", "label": "候选 Run"},
+        {"id": "cch-country", "key": "country", "title": "国家 / 地区 Top 15（Run 数）",
+         "color": "#1f6fa9", "kind": "hbar", "label": "候选 Run"},
+        {"id": "cch-host", "key": "host", "title": "宿主科 Top 15（Run 数）",
+         "color": "#6b4f9e", "kind": "hbar", "label": "候选 Run"},
+        {"id": "cch-spots", "key": "spots", "title": "科/属 spots 分布（对数分桶）",
+         "color": "#d35400", "kind": "vbar", "label": "候选 Run"},
+    ]
+    subtitle = "等级 · 国家 · 宿主科 · 科/属 spots 分布"
+    if side == "plant":
+        ov_year = rows("""SELECT theyear AS name, count(*) AS n, sum(fg_spots) AS spots
+                          FROM candidate_plant WHERE theyear IS NOT NULL
+                          GROUP BY theyear ORDER BY theyear""")
+        ov["year"] = ov_year
+        specs.insert(1, {"id": "cch-year", "key": "year", "title": "候选 Run 年度趋势",
+                         "color": "#2d8fa8", "kind": "vbar", "label": "候选 Run"})
+        subtitle = "等级 · 年度 · 国家 · 宿主科 · 科/属 spots 分布"
+    ov_n = sum(r["n"] for r in ov_tier)
+    side_label = "植物样本" if side == "plant" else "昆虫样本"
+    overview_html = _overview_block(
+        "样本概览图", subtitle, specs, ov,
+        "基于当前样本侧（%s）全部 %s 条候选记录聚合，不随下方筛选变化；"
+        "spots 为科/属级命中合计。" % (side_label, fmt(ov_n)))
 
     fam_opts = "".join('<option value="%s"%s>%s (%s)</option>' % (
         esc(f["host_family"]), " selected" if f["host_family"] == fam else "",
@@ -1272,7 +1619,7 @@ def candidates():
   </select>
   <select name="tier"><option value="">全部等级</option>%s</select>
   <select name="family"><option value="">全部宿主科</option>%s</select>
-  <input type="search" name="q" value="%s" placeholder="搜索宿主 / Run / 病毒科属">
+  <input type="search" name="q" value="%s" autocomplete="off" readonly onfocus="this.readOnly=false" onmousedown="this.readOnly=false" onkeydown="this.readOnly=false" ontouchstart="this.readOnly=false" placeholder="搜索宿主 / Run / 病毒科属">
   <button type="submit">筛选</button>
   <a href="/sra/candidates?side=%s"><button type="button" class="gh">重置</button></a>
 </form>
@@ -1296,6 +1643,9 @@ B/C 级：多个弱种级命中互相支持；D 级：科/属级中等信号；E
         "".join('<option value="%s"%s>%s</option>' % (
             k, " selected" if k == tier else "", k) for k in sorted(TIER_DESC)),
         fam_opts, esc(q), side, trs, pager(qs, n, o, total))
+
+    # 概览卡放在筛选表单与明细表之前
+    body = overview_html + body
 
     return render("潜在样本", "有病毒信号但未达标准种级证据的样本，按可信度分级",
                   "candidates", body, side_tree=_host_tree(side, sel_family=fam or None))
@@ -1763,7 +2113,7 @@ def virus_detail(tax_id):
     base = "FROM run_virus rv JOIN run_meta rm ON rm.acc = rv.acc"
 
     # payload 缓存：命中跳过 stat/全量行查询（缓存格式：第一行 stat JSON，其余 payload 文本）
-    ckey = "virus:%d:%s" % (tax_id, side)
+    ckey = "virus:%d:%s:v2" % (tax_id, side)
     cached = _payload_get(ckey)
     stat = payload = None
     if cached:
@@ -1789,21 +2139,22 @@ def virus_detail(tax_id):
 
     if payload is None:
         limit_sql = "" if client_mode else " LIMIT 2000"
-        data = drows("SELECT rm.acc, rm.side, rm.host, rm.host_family, rm.country, "
-                     "rm.theyear, rv.spots " + base + " WHERE " + w +
+        data = drows("SELECT rm.acc, rm.side, rm.host, rm.host_family, rm.host_genus, "
+                     "rm.country, rm.theyear, rv.spots " + base + " WHERE " + w +
                      " ORDER BY rv.spots DESC" + limit_sql, args)
         payload = json.dumps(
             [[r["acc"], r["side"], r["host"], r["host_family"], r["country"],
-              r["theyear"], r["spots"]] for r in data],
+              r["theyear"], r["spots"], r["host_genus"]] for r in data],
             ensure_ascii=False, separators=(",", ":"))
         if len(payload) >= 100000:
             _payload_set(ckey, json.dumps(stat) + "\n" + payload)
 
     badge = ("全量 " + fmt(n_rows) + " 行 · 可筛选排序" if client_mode
              else "数据量过大，仅展示前 2000 行（按 spots 降序）")
-    chart_note = ("图表基于当前筛选的全部 " + fmt(n_rows) + " 行检出聚合，柱 / 点可悬停查看数值"
-                  if client_mode else
-                  "数据量过大：图表基于 spots 前 2000 行（非全量）聚合，仅供参考")
+    chart_note = ("图表与表格联动：点击柱 / 点可筛选表格，表格筛选 / 搜索也会实时刷新图表。"
+                  + ("当前基于全部 " + fmt(n_rows) + " 行检出聚合。"
+                     if client_mode else
+                     "当前数据量过大，图表仅基于 spots 前 2000 行，仅供参考。"))
 
     body = """
 <div class="grid g4" style="margin-bottom:16px">
@@ -1818,6 +2169,7 @@ def virus_detail(tax_id):
 </div>
 
 <div class="card"><h2>检出概览图 <span class="n">时间 · 地理 · 宿主 · spots 分布</span></h2>
+<div class="chart-chips" id="chart-chips"></div>
 <div class="chart-grid">
   <div id="ch-year" class="chart-box"></div>
   <div id="ch-country" class="chart-box"></div>
@@ -1835,19 +2187,48 @@ def virus_detail(tax_id):
 
 <script>
 (function(){
-  /* 服务端下发紧凑数组行 [acc, side, host, host_family, country, theyear, spots]，前端还原为对象 */
+  /* 服务端下发紧凑数组行 [acc, side, host, host_family, country, theyear, spots, host_genus]，前端还原为对象 */
   var RAW = %s;
   var DATA = RAW.map(function(r){
-    return {acc:r[0], side:r[1], host:r[2], host_family:r[3], country:r[4], theyear:r[5], spots:r[6]};
+    return {acc:r[0], side:r[1], host:r[2], host_family:r[3], country:r[4], theyear:r[5], spots:r[6], host_genus:r[7]};
   });
   window.PVDB_DETAIL_DATA = DATA;
   var esc = PVDB_table.esc, fmt = PVDB_table.fmtNum;
-  PVDB_table.mount({
+
+  function matchField(v, want) {
+    if (want === '未知') return v == null || v === '' || v === 'uncalculated';
+    return String(v == null ? '' : v) === want;
+  }
+  var SPOT_BUCKETS = [
+    {key:'10-99', label:'10–99', lo:10, hi:100},
+    {key:'100-999', label:'100–999', lo:100, hi:1000},
+    {key:'1k-10k', label:'1k–10k', lo:1000, hi:10000},
+    {key:'10k-100k', label:'10k–100k', lo:10000, hi:100000},
+    {key:'100k-1M', label:'100k–1M', lo:100000, hi:1000000},
+    {key:'1M+', label:'≥1M', lo:1000000, hi:Infinity}
+  ];
+  window.PVDB_SPOT_BUCKETS = SPOT_BUCKETS;
+  function matchSpots(v, want) {
+    var s = Number(v) || 0;
+    for (var i = 0; i < SPOT_BUCKETS.length; i++) {
+      var b = SPOT_BUCKETS[i];
+      if (b.key === want) return s >= b.lo && s < b.hi;
+    }
+    return true;
+  }
+
+  window.PVDB_DETAIL_TABLE = PVDB_table.mount({
     el: '#tbl', data: DATA, totalAll: %d, pageSize: 50,
     searchPlaceholder: '搜索 Run / 宿主 / 国家…',
     filters: [
       {id:'side', field:'side', label:'样本类型',
-       options:[{value:'plant',label:'植物'},{value:'insect',label:'昆虫'}]}
+       options:[{value:'plant',label:'植物'},{value:'insect',label:'昆虫'}]},
+      {id:'host_family', field:'host_family', label:'宿主科', match: matchField},
+      {id:'host_genus', field:'host_genus', label:'宿主属', match: matchField},
+      {id:'host', field:'host', label:'宿主种', match: matchField},
+      {id:'country', field:'country', label:'国家/地区', hidden:true, match: matchField},
+      {id:'theyear', field:'theyear', label:'年份', hidden:true},
+      {id:'spots_bucket', field:'spots', label:'spots 区间', hidden:true, match: matchSpots}
     ],
     columns: [
       {key:'acc', label:'Run', type:'text', render:function(r){
@@ -1860,10 +2241,12 @@ def virus_detail(tax_id):
       }},
       {key:'side', label:'样本类型', type:'text', render:function(r){
           return r.side === 'plant' ? '植物' : '昆虫';
-      }},
-      {key:'host', label:'宿主', type:'text'},
+      }, exportValue:function(r){ return r.side === 'plant' ? '植物' : '昆虫'; }},
       {key:'host_family', label:'宿主科', type:'text'},
-      {key:'country', label:'国家', type:'text'},
+      {key:'host_genus', label:'宿主属', type:'text'},
+      {key:'host', label:'宿主种', type:'text'},
+      {key:'country', label:'国家', type:'text',
+       exportValue:function(r){ return r.country === 'uncalculated' ? '未标注' : r.country; }},
       {key:'theyear', label:'年份', type:'year'},
       {key:'spots', label:'spots', type:'num', render:function(r){ return fmt(r.spots); }}
     ]
@@ -1871,111 +2254,236 @@ def virus_detail(tax_id):
 })();
 </script>
 <script>
-/* 检出概览四联图：从页面整量数据前端聚合（echarts 已全局加载） */
+/* 检出概览联动图：表格筛选 / 搜索 → 图表重算；点击图表 → 反向筛选表格 */
 (function(){
   var DATA = window.PVDB_DETAIL_DATA || [];
-  if (!window.echarts || !DATA.length) return;
+  var T = window.PVDB_DETAIL_TABLE;
+  var BUCKETS = window.PVDB_SPOT_BUCKETS || [];
+  if (!window.echarts || !DATA.length || !T) return;
 
-  var BLUE = '#1f6fa9', GREEN = '#1f8a5f', AMBER = '#a9761a', PURPLE = '#6b4f9e', ORANGE = '#d35400';
-  var fmt = PVDB_table.fmtNum;
+  var BLUE = '#1f6fa9', GREEN = '#1f8a5f', AMBER = '#a9761a',
+      PURPLE = '#6b4f9e', ORANGE = '#d35400';
+  var fmt = PVDB_table.fmtNum, esc = PVDB_table.esc;
   var DISPLAY = { 'uncalculated': '未标注' };
+  var UNK = '未知';
+  var CHARTS = {};
+  var DIM = {
+    theyear:      { label: '年份' },
+    country:      { label: '国家/地区' },
+    host:         { label: '宿主种' },
+    host_family:  { label: '宿主科' },
+    host_genus:   { label: '宿主属' },
+    spots_bucket: { label: 'spots 区间' },
+    side:         { label: '样本类型' }
+  };
 
-  function agg(key) {
-    var m = {};
-    DATA.forEach(function (r) {
-      var k = r[key];
-      if (k === null || k === undefined || k === '') k = '未知';
-      k = DISPLAY[String(k)] || String(k);
-      if (!m[k]) m[k] = { name: String(k), n: 0, spots: 0 };
-      m[k].n++;
-      m[k].spots += (r.spots || 0);
-    });
-    return Object.keys(m).map(function (k) { return m[k]; })
-      .sort(function (a, b) { return b.n - a.n; });
+  function chart(id) {
+    if (!CHARTS[id]) CHARTS[id] = echarts.init(document.getElementById(id));
+    return CHARTS[id];
   }
 
-  function hbar(el, rows, color, title) {
+  function agg(rows, key) {
+    var m = {};
+    rows.forEach(function (r) {
+      var raw = r[key];
+      var k = (raw === null || raw === undefined || raw === '') ? UNK : String(raw);
+      k = DISPLAY[k] || k;
+      if (!m[k]) m[k] = { name: k, n: 0, spots: 0, seen: {} };
+      if (!m[k].seen[r.acc]) { m[k].seen[r.acc] = 1; m[k].n++; }
+      m[k].spots += (r.spots || 0);
+    });
+    return Object.keys(m).map(function (k) {
+      var g = m[k]; delete g.seen; return g;
+    }).sort(function (a, b) { return b.n - a.n; });
+  }
+
+  function current(dim) { return T.getState().f[dim] || ''; }
+
+  function bindClick(c, rows, dim, valueOf) {
+    c.off('click');
+    c.on('click', function (p) {
+      if (p.componentType !== 'series' || p.seriesType !== 'bar') return;
+      var r = rows[p.dataIndex];
+      if (!r) return;
+      var val = valueOf ? valueOf(r) : r.name;
+      var patch = {};
+      patch[dim] = (current(dim) === val) ? '' : val;
+      T.setFilters(patch);
+      refresh();
+    });
+  }
+
+  function drawBar(id, rows, color, title, dim) {
     var top = rows.slice(0, 15).reverse();
-    var c = echarts.init(document.getElementById(el));
+    var sel = current(dim);
+    var c = chart(id);
     c.setOption({
-      title: { text: title, left: 'center', top: 4, textStyle: { fontSize: 12, color: '#3d5163' } },
-      grid: { left: 150, right: 56, top: 30, bottom: 24 },
+      title: { text: title,
+        subtext: sel ? ('已选：' + sel + '（点击柱取消）') : '',
+        left: 'center', top: 4, textStyle: { fontSize: 12, color: '#3d5163' },
+        subtextStyle: { fontSize: 10, color: AMBER } },
+      grid: { left: 150, right: 56, top: sel ? 40 : 30, bottom: 24 },
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' },
         formatter: function (ps) {
           var p = ps[0], r = top[p.dataIndex];
+          if (!r) return '';
           return esc(r.name) + '<br>检出 Run：<b>' + fmt(r.n) + '</b><br>spots 合计：' + fmt(r.spots);
         } },
       xAxis: { type: 'value', axisLabel: { fontSize: 10 } },
       yAxis: { type: 'category',
         data: top.map(function (r) { return r.name.length > 22 ? r.name.slice(0, 21) + '…' : r.name; }),
         axisLabel: { fontSize: 10.5 } },
-      series: [{ type: 'bar', data: top.map(function (r) { return r.n; }),
-        itemStyle: { color: color, borderRadius: [0, 3, 3, 0] }, barMaxWidth: 15,
+      series: [{ type: 'bar', cursor: 'pointer', barMaxWidth: 15,
+        data: top.map(function (r) {
+          return { value: r.n, itemStyle: { color: r.name === sel ? AMBER : color } };
+        }),
+        itemStyle: { borderRadius: [0, 3, 3, 0] },
         label: { show: true, position: 'right', fontSize: 10, color: '#5d6b7a' } }]
-    });
-    window.addEventListener('resize', function () { c.resize(); });
+    }, true);
+    c.resize();
+    bindClick(c, top, dim);
   }
 
-  // 1) 年度趋势：Run 数柱 + spots 合计线（双轴）
-  (function () {
-    var rows = agg('theyear').filter(function (r) { return r.name !== '未知'; })
+  function drawYear(rows) {
+    var all = agg(rows, 'theyear');
+    var series = all.filter(function (r) { return r.name !== UNK; })
       .sort(function (a, b) { return Number(a.name) - Number(b.name); });
-    var unk = agg('theyear').filter(function (r) { return r.name === '未知'; })[0];
-    var c = echarts.init(document.getElementById('ch-year'));
+    var unk = all.filter(function (r) { return r.name === UNK; })[0];
+    var sel = current('theyear');
+    var c = chart('ch-year');
     c.setOption({
-      title: { text: '年度趋势', subtext: unk ? ('年份未知 ' + fmt(unk.n) + ' Run 未计入') : '',
-        left: 'center', top: 4, textStyle: { fontSize: 12, color: '#3d5163' }, subtextStyle: { fontSize: 10, color: '#8a9aa8' } },
+      title: { text: '年度趋势',
+        subtext: sel ? ('已选：' + sel + '（点击柱取消）')
+                     : (unk ? ('年份未知 ' + fmt(unk.n) + ' Run 未计入') : ''),
+        left: 'center', top: 4, textStyle: { fontSize: 12, color: '#3d5163' },
+        subtextStyle: { fontSize: 10, color: sel ? AMBER : '#8a9aa8' } },
       grid: { left: 56, right: 60, top: 44, bottom: 26 },
       tooltip: { trigger: 'axis' },
       legend: { top: 4, right: 6, itemWidth: 12, itemHeight: 8, textStyle: { fontSize: 10.5 } },
-      xAxis: { type: 'category', data: rows.map(function (r) { return r.name; }), axisLabel: { fontSize: 10 } },
+      xAxis: { type: 'category', data: series.map(function (r) { return r.name; }),
+        axisLabel: { fontSize: 10 } },
       yAxis: [
         { type: 'value', name: 'Run', nameTextStyle: { fontSize: 10 }, axisLabel: { fontSize: 10 } },
         { type: 'value', name: 'spots', nameTextStyle: { fontSize: 10 }, axisLabel: { fontSize: 10 }, splitLine: { show: false } }
       ],
       series: [
-        { name: '检出 Run', type: 'bar', data: rows.map(function (r) { return r.n; }),
-          itemStyle: { color: BLUE, borderRadius: [3, 3, 0, 0] }, barMaxWidth: 18 },
-        { name: 'spots 合计', type: 'line', yAxisIndex: 1, data: rows.map(function (r) { return r.spots; }),
+        { name: '检出 Run', type: 'bar', cursor: 'pointer', barMaxWidth: 18,
+          data: series.map(function (r) {
+            return { value: r.n, itemStyle: { color: r.name === sel ? AMBER : BLUE } };
+          }), itemStyle: { borderRadius: [3, 3, 0, 0] } },
+        { name: 'spots 合计', type: 'line', yAxisIndex: 1, silent: true,
+          data: series.map(function (r) { return r.spots; }),
           itemStyle: { color: AMBER }, lineStyle: { width: 1.6 }, symbolSize: 4 }
       ]
-    });
-    window.addEventListener('resize', function () { c.resize(); });
-  })();
+    }, true);
+    c.resize();
+    bindClick(c, series, 'theyear');
+  }
 
-  // 2) 国家 / 地区 Top 15
-  hbar('ch-country', agg('country'), GREEN, '国家 / 地区 Top 15（Run 数）');
-
-  // 3) 宿主物种 Top 15
-  hbar('ch-host', agg('host'), PURPLE, '宿主物种 Top 15（Run 数）');
-
-  // 4) 单 Run spots 分布（对数分桶）
-  (function () {
-    var buckets = [[10, 100], [100, 1000], [1000, 10000], [10000, 100000], [100000, 1000000], [1000000, Infinity]];
-    var labels = ['10–99', '100–999', '1k–10k', '10k–100k', '100k–1M', '≥1M'];
-    var ns = [0, 0, 0, 0, 0, 0], ss = [0, 0, 0, 0, 0, 0];
-    DATA.forEach(function (r) {
+  function drawSpots(rows) {
+    var labels = BUCKETS.map(function (b) { return b.label; });
+    var ns = BUCKETS.map(function () { return 0; });
+    var ss = BUCKETS.map(function () { return 0; });
+    rows.forEach(function (r) {
       var s = r.spots || 0;
-      for (var i = 0; i < buckets.length; i++) {
-        if (s >= buckets[i][0] && s < buckets[i][1]) { ns[i]++; ss[i] += s; break; }
+      for (var i = 0; i < BUCKETS.length; i++) {
+        if (s >= BUCKETS[i].lo && s < BUCKETS[i].hi) { ns[i]++; ss[i] += s; break; }
       }
     });
-    var c = echarts.init(document.getElementById('ch-spots'));
+    var sel = current('spots_bucket');
+    var selLabel = '';
+    BUCKETS.forEach(function (b) { if (b.key === sel) selLabel = b.label; });
+    var c = chart('ch-spots');
     c.setOption({
-      title: { text: '单 Run spots 分布（对数分桶）', left: 'center', top: 4, textStyle: { fontSize: 12, color: '#3d5163' } },
-      grid: { left: 56, right: 30, top: 32, bottom: 26 },
+      title: { text: '单 Run spots 分布（对数分桶）',
+        subtext: sel ? ('已选：' + selLabel + '（点击柱取消）') : '',
+        left: 'center', top: 4, textStyle: { fontSize: 12, color: '#3d5163' },
+        subtextStyle: { fontSize: 10, color: AMBER } },
+      grid: { left: 56, right: 30, top: sel ? 42 : 32, bottom: 26 },
       tooltip: { trigger: 'axis',
         formatter: function (ps) {
           var p = ps[0];
-          return labels[p.dataIndex] + ' spots<br>Run 数：<b>' + fmt(p.value) + '</b><br>spots 合计：' + fmt(ss[p.dataIndex]);
+          return labels[p.dataIndex] + ' spots<br>检出数：<b>' + fmt(p.value) +
+            '</b><br>spots 合计：' + fmt(ss[p.dataIndex]);
         } },
       xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 10 } },
-      yAxis: { type: 'value', name: 'Run', nameTextStyle: { fontSize: 10 }, axisLabel: { fontSize: 10 } },
-      series: [{ type: 'bar', data: ns, itemStyle: { color: ORANGE, borderRadius: [3, 3, 0, 0] }, barMaxWidth: 26,
+      yAxis: { type: 'value', name: '检出数', nameTextStyle: { fontSize: 10 }, axisLabel: { fontSize: 10 } },
+      series: [{ type: 'bar', cursor: 'pointer', barMaxWidth: 26,
+        data: ns.map(function (n, i) {
+          return { value: n, itemStyle: { color: BUCKETS[i].key === sel ? AMBER : ORANGE } };
+        }),
+        itemStyle: { borderRadius: [3, 3, 0, 0] },
         label: { show: true, position: 'top', fontSize: 10, color: '#5d6b7a' } }]
+    }, true);
+    c.resize();
+    bindClick(c, BUCKETS.map(function (b) { return { name: b.key }; }),
+      'spots_bucket', function (r) { return r.name; });
+  }
+
+  function chip(label, val, id) {
+    return '<span class="chart-chip">' + esc(label) + '：<b>' + esc(val) + '</b>' +
+      '<button type="button" data-id="' + esc(id) + '" title="清除该筛选">×</button></span>';
+  }
+
+  function displayVal(id, val) {
+    if (id === 'side') return val === 'plant' ? '植物' : (val === 'insect' ? '昆虫' : val);
+    if (id === 'spots_bucket') {
+      for (var i = 0; i < BUCKETS.length; i++) {
+        if (BUCKETS[i].key === val) return BUCKETS[i].label;
+      }
+    }
+    return val;
+  }
+
+  function chips() {
+    var el = document.getElementById('chart-chips');
+    if (!el) return;
+    var st = T.getState(), out = [];
+    if (st.q) out.push(chip('搜索', st.q, 'q'));
+    Object.keys(DIM).forEach(function (id) {
+      if (st.f[id]) out.push(chip(DIM[id].label, displayVal(id, st.f[id]), id));
     });
-    window.addEventListener('resize', function () { c.resize(); });
-  })();
+    if (!out.length) {
+      el.innerHTML = '<span class="chip-hint">点击图表柱 / 点可筛选下方表格；表格筛选与搜索会同步刷新图表。</span>';
+      return;
+    }
+    el.innerHTML = out.join('') +
+      '<button type="button" class="chart-clear" id="chart-clear">清除全部</button>';
+  }
+
+  function refresh() {
+    drawYear(T.getFiltered(['theyear']));
+    drawBar('ch-country', agg(T.getFiltered(['country']), 'country'),
+      GREEN, '国家 / 地区 Top 15（检出 Run）', 'country');
+    drawBar('ch-host', agg(T.getFiltered(['host']), 'host'),
+      PURPLE, '宿主物种 Top 15（检出 Run）', 'host');
+    drawSpots(T.getFiltered(['spots_bucket']));
+    chips();
+  }
+
+  var chipsEl = document.getElementById('chart-chips');
+  if (chipsEl) {
+    chipsEl.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.id === 'chart-clear') { T.clearAll(); refresh(); return; }
+      var id = b.getAttribute('data-id');
+      if (id === 'q') T.setSearch('');
+      else T.setFilter(id, '');
+      refresh();
+    });
+  }
+
+  var timer = null;
+  T.onChange = function () {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(refresh, 120);
+  };
+
+  refresh();
+  window.addEventListener('resize', function () {
+    Object.keys(CHARTS).forEach(function (k) { CHARTS[k].resize(); });
+  });
 })();
 </script>
 """ % (
@@ -1994,6 +2502,14 @@ def virus_detail(tax_id):
 # --------------------------------------------------------------------------
 # 下钻：植物/昆虫分类单元
 # --------------------------------------------------------------------------
+@app.route("/taxon/<side>/")
+def taxon_root(side):
+    """兼容旧链接 /sra/taxon/plant/、/sra/taxon/insect/。"""
+    if side not in ("plant", "insect"):
+        abort(404)
+    return redirect("/sra/%s" % side)
+
+
 @app.route("/taxon/<side>/<level>/<name>")
 def taxon_detail(side, level, name):
     return _taxon_detail(side, level, name)
@@ -2023,7 +2539,7 @@ def _taxon_detail(side, level, name):
 
     # payload 缓存：命中跳过 stat/全量行查询
     # 缓存文件格式：第一行 stat JSON，其余 payload 文本
-    ckey = "taxon:%s:%s:%s:%s" % (side, level, name, vfam or "-")
+    ckey = "taxon:%s:%s:%s:%s:v2" % (side, level, name, vfam or "-")
     cached = _payload_get(ckey)
     stat = payload = None
     if cached:
@@ -2040,7 +2556,12 @@ def _taxon_detail(side, level, name):
                 "count(DISTINCT rm.acc) AS n_runs, "
                 "count(DISTINCT rv.tax_id) AS n_virus, "
                 "count(DISTINCT vt.family) AS n_vfam, "
+                "count(DISTINCT vt.genus) AS n_vgenus, "
                 "sum(rv.spots) AS spots " + base2 + " WHERE " + w2, a2)
+    elif stat.get("n_vgenus") is None:
+        # 旧 payload 缓存里没有属级计数，命中时补一次轻量查询
+        stat["n_vgenus"] = done("SELECT count(DISTINCT vt.genus) AS n "
+                                + base2 + " WHERE " + w2, a2).get("n")
 
     MAX_CLIENT_ROWS = 150000
     n_rows = stat.get("n_rows") or 0
@@ -2062,7 +2583,8 @@ def _taxon_detail(side, level, name):
                      " WHERE " + w2 + " ORDER BY rv.spots DESC" + limit_sql, a2)
         payload = json.dumps(
             [[r["acc"], r["host"], r["host_family"], r["country"],
-              r["theyear"], r["spots"], r["vname"], r["vfamily"], r["vgenus"]]
+              r["theyear"], r["spots"], r["vname"], r["vfamily"], r["vgenus"],
+              r["host_genus"]]
              for r in data],
             ensure_ascii=False, separators=(",", ":"))
         if len(payload) >= 100000:
@@ -2072,14 +2594,25 @@ def _taxon_detail(side, level, name):
                   " WHERE rm.side=? AND rm." + col + "=? AND rv.spots >= ? "
                   "AND vt.family IS NOT NULL GROUP BY 1 ORDER BY n DESC LIMIT 200",
                   [side, name, STD_SPOTS])
+    vgens = drows("SELECT vt.genus, count(*) AS n " + base2 +
+                  " WHERE rm.side=? AND rm." + col + "=? AND rv.spots >= ? "
+                  "AND vt.genus IS NOT NULL GROUP BY 1 ORDER BY n DESC LIMIT 200",
+                  [side, name, STD_SPOTS])
 
     label = ("植物" if side == "plant" else "昆虫") + {
         "family": "科", "genus": "属", "species": "种"}[level]
     vf_json = json.dumps([{"value": f["family"],
                            "label": f["family"] + " (" + fmt(f["n"]) + ")"}
                           for f in vfams], ensure_ascii=False)
+    vg_json = json.dumps([{"value": g["genus"],
+                           "label": g["genus"] + " (" + fmt(g["n"]) + ")"}
+                          for g in vgens], ensure_ascii=False)
     badge = ("全量 " + fmt(n_rows) + " 行 · 可筛选排序" if client_mode
              else "数据量过大，仅展示前 2000 行（按 spots 降序）")
+    chart_note = ("图表与表格联动：点击柱 / 点可筛选表格，表格筛选 / 搜索也会实时刷新图表。"
+                  + ("当前基于全部 " + fmt(n_rows) + " 行检出聚合。"
+                     if client_mode else
+                     "当前数据量过大，图表仅基于 spots 前 2000 行，仅供参考。"))
 
     body = """
 <div class="grid g4" style="margin-bottom:16px">
@@ -2088,10 +2621,24 @@ def _taxon_detail(side, level, name):
     <div class="s">%s样本</div></div>
   <div class="stat"><div class="k">检出 Run</div><div class="v">%s</div>
     <div class="s">去重样本数</div></div>
-  <div class="stat"><div class="k">病毒种</div><div class="v">%s</div>
-    <div class="s">%s 个病毒科</div></div>
+  <div class="stat"><div class="k">病毒科 · 属 · 种</div>
+    <div class="v" style="font-size:17px">%s · %s · %s</div>
+    <div class="s">去重分类阶元数</div></div>
   <div class="stat"><div class="k">spots 合计</div><div class="v">%s</div>
     <div class="s">全部检出累加</div></div>
+</div>
+
+<div class="card"><h2>检出概览图 <span class="n">时间 · 地理 · 病毒科 / 属 / 种 · spots 分布</span></h2>
+<div class="chart-chips" id="chart-chips"></div>
+<div class="chart-grid">
+  <div id="ch-year" class="chart-box"></div>
+  <div id="ch-country" class="chart-box"></div>
+  <div id="ch-vfamily" class="chart-box"></div>
+  <div id="ch-vgenus" class="chart-box"></div>
+  <div id="ch-vspecies" class="chart-box"></div>
+  <div id="ch-spots" class="chart-box"></div>
+</div>
+<div class="note">%s</div>
 </div>
 
 <div class="card"><h2>Run × 病毒明细 <span class="n">%s</span></h2>
@@ -2105,15 +2652,46 @@ def _taxon_detail(side, level, name):
   /* 服务端下发紧凑数组行 [acc, host, host_family, country, theyear, spots, vname, vfamily, vgenus]，前端还原为对象 */
   var RAW = %s;
   var DATA = RAW.map(function(r){
-    return {acc:r[0], host:r[1], host_family:r[2], country:r[3], theyear:r[4], spots:r[5], vname:r[6], vfamily:r[7], vgenus:r[8]};
+    return {acc:r[0], host:r[1], host_family:r[2], country:r[3], theyear:r[4], spots:r[5], vname:r[6], vfamily:r[7], vgenus:r[8], host_genus:r[9]};
   });
+  window.PVDB_DETAIL_DATA = DATA;
   var esc = PVDB_table.esc, fmt = PVDB_table.fmtNum;
-  PVDB_table.mount({
+
+  function matchField(v, want) {
+    if (want === '未知') return v == null || v === '' || v === 'uncalculated';
+    return String(v == null ? '' : v) === want;
+  }
+  var SPOT_BUCKETS = [
+    {key:'10-99', label:'10–99', lo:10, hi:100},
+    {key:'100-999', label:'100–999', lo:100, hi:1000},
+    {key:'1k-10k', label:'1k–10k', lo:1000, hi:10000},
+    {key:'10k-100k', label:'10k–100k', lo:10000, hi:100000},
+    {key:'100k-1M', label:'100k–1M', lo:100000, hi:1000000},
+    {key:'1M+', label:'≥1M', lo:1000000, hi:Infinity}
+  ];
+  window.PVDB_SPOT_BUCKETS = SPOT_BUCKETS;
+  function matchSpots(v, want) {
+    var s = Number(v) || 0;
+    for (var i = 0; i < SPOT_BUCKETS.length; i++) {
+      var b = SPOT_BUCKETS[i];
+      if (b.key === want) return s >= b.lo && s < b.hi;
+    }
+    return true;
+  }
+
+  window.PVDB_DETAIL_TABLE = PVDB_table.mount({
     el: '#tbl', data: DATA, totalAll: %d, pageSize: 50,
     searchPlaceholder: '搜索 Run / 宿主 / 病毒…',
     filters: [
-      {id:'vfamily', field:'vfamily', label:'病毒科', options: %s},
-      {id:'host_family', field:'host_family', label:'宿主科'}
+      {id:'vfamily', field:'vfamily', label:'病毒科', options: %s, match: matchField},
+      {id:'vgenus', field:'vgenus', label:'病毒属', options: %s, match: matchField},
+      {id:'vname', field:'vname', label:'病毒种', match: matchField},
+      {id:'host_family', field:'host_family', label:'宿主科', match: matchField},
+      {id:'host_genus', field:'host_genus', label:'宿主属', match: matchField},
+      {id:'host_species', field:'host', label:'宿主种', match: matchField},
+      {id:'country', field:'country', label:'国家/地区', hidden:true, match: matchField},
+      {id:'theyear', field:'theyear', label:'年份', hidden:true},
+      {id:'spots_bucket', field:'spots', label:'spots 区间', hidden:true, match: matchSpots}
     ],
     columns: [
       {key:'acc', label:'Run', type:'text', render:function(r){
@@ -2124,22 +2702,270 @@ def _taxon_detail(side, level, name):
                  '<a class="dlico" href="/sra/logan/' + a +
                  '" title="下载 LOGAN 预组装序列（contigs，缺失回退 reads）">&#11015;</a>';
       }},
-      {key:'host', label:'宿主', type:'text'},
       {key:'host_family', label:'宿主科', type:'text'},
-      {key:'country', label:'国家', type:'text'},
+      {key:'host_genus', label:'宿主属', type:'text'},
+      {key:'host', label:'宿主种', type:'text'},
+      {key:'country', label:'国家', type:'text',
+       exportValue:function(r){ return r.country === 'uncalculated' ? '未标注' : r.country; }},
       {key:'theyear', label:'年份', type:'year'},
-      {key:'vname', label:'病毒种', type:'text'},
       {key:'vfamily', label:'病毒科', type:'text'},
+      {key:'vgenus', label:'病毒属', type:'text'},
+      {key:'vname', label:'病毒种', type:'text'},
       {key:'spots', label:'spots', type:'num', render:function(r){ return fmt(r.spots); }}
     ]
   });
 })();
 </script>
+<script>
+/* 检出概览联动图：表格筛选 / 搜索 → 图表重算；点击图表 → 反向筛选表格 */
+(function(){
+  var DATA = window.PVDB_DETAIL_DATA || [];
+  var T = window.PVDB_DETAIL_TABLE;
+  var BUCKETS = window.PVDB_SPOT_BUCKETS || [];
+  if (!window.echarts || !DATA.length || !T) return;
+
+  var BLUE = '#1f6fa9', GREEN = '#1f8a5f', AMBER = '#a9761a',
+      PURPLE = '#6b4f9e', TEAL = '#2d8fa8', RED = '#b0413e', ORANGE = '#d35400';
+  var fmt = PVDB_table.fmtNum, esc = PVDB_table.esc;
+  var DISPLAY = { 'uncalculated': '未标注' };
+  var UNK = '未知';
+  var CHARTS = {};
+  var DIM = {
+    theyear:      { label: '年份' },
+    country:      { label: '国家/地区' },
+    vfamily:      { label: '病毒科' },
+    vgenus:       { label: '病毒属' },
+    vname:        { label: '病毒种' },
+    spots_bucket: { label: 'spots 区间' },
+    host_family:  { label: '宿主科' },
+    host_genus:   { label: '宿主属' },
+    host_species: { label: '宿主种' }
+  };
+
+  function chart(id) {
+    if (!CHARTS[id]) CHARTS[id] = echarts.init(document.getElementById(id));
+    return CHARTS[id];
+  }
+
+  /* 按分类值聚合，n 为去重 Run 数（同一 Run 检出多种病毒不重复计数） */
+  function agg(rows, key) {
+    var m = {};
+    rows.forEach(function (r) {
+      var raw = r[key];
+      var k = (raw === null || raw === undefined || raw === '') ? UNK : String(raw);
+      k = DISPLAY[k] || k;
+      if (!m[k]) m[k] = { name: k, n: 0, spots: 0, seen: {} };
+      if (!m[k].seen[r.acc]) { m[k].seen[r.acc] = 1; m[k].n++; }
+      m[k].spots += (r.spots || 0);
+    });
+    return Object.keys(m).map(function (k) {
+      var g = m[k]; delete g.seen; return g;
+    }).sort(function (a, b) { return b.n - a.n; });
+  }
+
+  function current(dim) { return T.getState().f[dim] || ''; }
+
+  function bindClick(c, rows, dim, valueOf) {
+    c.off('click');
+    c.on('click', function (p) {
+      if (p.componentType !== 'series' || p.seriesType !== 'bar') return;
+      var r = rows[p.dataIndex];
+      if (!r) return;
+      var val = valueOf ? valueOf(r) : r.name;
+      var next = (current(dim) === val) ? '' : val;
+      var patch = {};
+      patch[dim] = next;
+      /* 父级分类变化时清掉子级筛选，避免出现无结果的组合 */
+      if (dim === 'vfamily') { patch.vgenus = ''; patch.vname = ''; }
+      if (dim === 'vgenus') patch.vname = '';
+      T.setFilters(patch);
+      refresh();
+    });
+  }
+
+  function drawBar(id, rows, color, title, dim) {
+    var top = rows.slice(0, 15).reverse();
+    var sel = current(dim);
+    var c = chart(id);
+    c.setOption({
+      title: { text: title,
+        subtext: sel ? ('已选：' + sel + '（点击柱取消）') : '',
+        left: 'center', top: 4, textStyle: { fontSize: 12, color: '#3d5163' },
+        subtextStyle: { fontSize: 10, color: AMBER } },
+      grid: { left: 150, right: 56, top: sel ? 40 : 30, bottom: 24 },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' },
+        formatter: function (ps) {
+          var p = ps[0], r = top[p.dataIndex];
+          if (!r) return '';
+          return esc(r.name) + '<br>检出 Run：<b>' + fmt(r.n) + '</b><br>spots 合计：' + fmt(r.spots);
+        } },
+      xAxis: { type: 'value', axisLabel: { fontSize: 10 } },
+      yAxis: { type: 'category',
+        data: top.map(function (r) { return r.name.length > 22 ? r.name.slice(0, 21) + '…' : r.name; }),
+        axisLabel: { fontSize: 10.5 } },
+      series: [{ type: 'bar', cursor: 'pointer', barMaxWidth: 15,
+        data: top.map(function (r) {
+          return { value: r.n, itemStyle: { color: r.name === sel ? AMBER : color } };
+        }),
+        itemStyle: { borderRadius: [0, 3, 3, 0] },
+        label: { show: true, position: 'right', fontSize: 10, color: '#5d6b7a' } }]
+    }, true);
+    c.resize();
+    bindClick(c, top, dim);
+  }
+
+  function drawYear(rows) {
+    var all = agg(rows, 'theyear');
+    var series = all.filter(function (r) { return r.name !== UNK; })
+      .sort(function (a, b) { return Number(a.name) - Number(b.name); });
+    var unk = all.filter(function (r) { return r.name === UNK; })[0];
+    var sel = current('theyear');
+    var c = chart('ch-year');
+    c.setOption({
+      title: { text: '年度趋势',
+        subtext: sel ? ('已选：' + sel + '（点击柱取消）')
+                     : (unk ? ('年份未知 ' + fmt(unk.n) + ' Run 未计入') : ''),
+        left: 'center', top: 4, textStyle: { fontSize: 12, color: '#3d5163' },
+        subtextStyle: { fontSize: 10, color: sel ? AMBER : '#8a9aa8' } },
+      grid: { left: 56, right: 60, top: 44, bottom: 26 },
+      tooltip: { trigger: 'axis' },
+      legend: { top: 4, right: 6, itemWidth: 12, itemHeight: 8, textStyle: { fontSize: 10.5 } },
+      xAxis: { type: 'category', data: series.map(function (r) { return r.name; }),
+        axisLabel: { fontSize: 10 } },
+      yAxis: [
+        { type: 'value', name: 'Run', nameTextStyle: { fontSize: 10 }, axisLabel: { fontSize: 10 } },
+        { type: 'value', name: 'spots', nameTextStyle: { fontSize: 10 }, axisLabel: { fontSize: 10 }, splitLine: { show: false } }
+      ],
+      series: [
+        { name: '检出 Run', type: 'bar', cursor: 'pointer', barMaxWidth: 18,
+          data: series.map(function (r) {
+            return { value: r.n, itemStyle: { color: r.name === sel ? AMBER : BLUE } };
+          }), itemStyle: { borderRadius: [3, 3, 0, 0] } },
+        { name: 'spots 合计', type: 'line', yAxisIndex: 1, silent: true,
+          data: series.map(function (r) { return r.spots; }),
+          itemStyle: { color: AMBER }, lineStyle: { width: 1.6 }, symbolSize: 4 }
+      ]
+    }, true);
+    c.resize();
+    bindClick(c, series, 'theyear');
+  }
+
+  function drawSpots(rows) {
+    var labels = BUCKETS.map(function (b) { return b.label; });
+    var ns = BUCKETS.map(function () { return 0; });
+    var ss = BUCKETS.map(function () { return 0; });
+    rows.forEach(function (r) {
+      var s = r.spots || 0;
+      for (var i = 0; i < BUCKETS.length; i++) {
+        if (s >= BUCKETS[i].lo && s < BUCKETS[i].hi) { ns[i]++; ss[i] += s; break; }
+      }
+    });
+    var sel = current('spots_bucket');
+    var selLabel = '';
+    BUCKETS.forEach(function (b) { if (b.key === sel) selLabel = b.label; });
+    var c = chart('ch-spots');
+    c.setOption({
+      title: { text: '单 Run spots 分布（对数分桶）',
+        subtext: sel ? ('已选：' + selLabel + '（点击柱取消）') : '',
+        left: 'center', top: 4, textStyle: { fontSize: 12, color: '#3d5163' },
+        subtextStyle: { fontSize: 10, color: AMBER } },
+      grid: { left: 56, right: 30, top: sel ? 42 : 32, bottom: 26 },
+      tooltip: { trigger: 'axis',
+        formatter: function (ps) {
+          var p = ps[0];
+          return labels[p.dataIndex] + ' spots<br>检出数：<b>' + fmt(p.value) +
+            '</b><br>spots 合计：' + fmt(ss[p.dataIndex]);
+        } },
+      xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 10 } },
+      yAxis: { type: 'value', name: '检出数', nameTextStyle: { fontSize: 10 }, axisLabel: { fontSize: 10 } },
+      series: [{ type: 'bar', cursor: 'pointer', barMaxWidth: 26,
+        data: ns.map(function (n, i) {
+          return { value: n, itemStyle: { color: BUCKETS[i].key === sel ? AMBER : ORANGE } };
+        }),
+        itemStyle: { borderRadius: [3, 3, 0, 0] },
+        label: { show: true, position: 'top', fontSize: 10, color: '#5d6b7a' } }]
+    }, true);
+    c.resize();
+    bindClick(c, BUCKETS.map(function (b) { return { name: b.key }; }),
+      'spots_bucket', function (r) { return r.name; });
+  }
+
+  function chip(label, val, id) {
+    return '<span class="chart-chip">' + esc(label) + '：<b>' + esc(val) + '</b>' +
+      '<button type="button" data-id="' + esc(id) + '" title="清除该筛选">×</button></span>';
+  }
+
+  function displayVal(id, val) {
+    if (id === 'side') return val === 'plant' ? '植物' : (val === 'insect' ? '昆虫' : val);
+    if (id === 'spots_bucket') {
+      for (var i = 0; i < BUCKETS.length; i++) {
+        if (BUCKETS[i].key === val) return BUCKETS[i].label;
+      }
+    }
+    return val;
+  }
+
+  function chips() {
+    var el = document.getElementById('chart-chips');
+    if (!el) return;
+    var st = T.getState(), out = [];
+    if (st.q) out.push(chip('搜索', st.q, 'q'));
+    Object.keys(DIM).forEach(function (id) {
+      if (st.f[id]) out.push(chip(DIM[id].label, displayVal(id, st.f[id]), id));
+    });
+    if (!out.length) {
+      el.innerHTML = '<span class="chip-hint">点击图表柱 / 点可筛选下方表格；表格筛选与搜索会同步刷新图表。</span>';
+      return;
+    }
+    el.innerHTML = out.join('') +
+      '<button type="button" class="chart-clear" id="chart-clear">清除全部</button>';
+  }
+
+  function refresh() {
+    drawYear(T.getFiltered(['theyear']));
+    drawBar('ch-country', agg(T.getFiltered(['country']), 'country'),
+      GREEN, '国家 / 地区 Top 15（检出 Run）', 'country');
+    drawBar('ch-vfamily', agg(T.getFiltered(['vfamily']), 'vfamily'),
+      PURPLE, '病毒科 Top 15（检出 Run）', 'vfamily');
+    drawBar('ch-vgenus', agg(T.getFiltered(['vgenus']), 'vgenus'),
+      TEAL, '病毒属 Top 15（检出 Run）', 'vgenus');
+    drawBar('ch-vspecies', agg(T.getFiltered(['vname']), 'vname'),
+      RED, '病毒种 Top 15（检出 Run）', 'vname');
+    drawSpots(T.getFiltered(['spots_bucket']));
+    chips();
+  }
+
+  var chipsEl = document.getElementById('chart-chips');
+  if (chipsEl) {
+    chipsEl.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.id === 'chart-clear') { T.clearAll(); refresh(); return; }
+      var id = b.getAttribute('data-id');
+      if (id === 'q') T.setSearch('');
+      else T.setFilter(id, '');
+      refresh();
+    });
+  }
+
+  var timer = null;
+  T.onChange = function () {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(refresh, 120);
+  };
+
+  refresh();
+  window.addEventListener('resize', function () {
+    Object.keys(CHARTS).forEach(function (k) { CHARTS[k].resize(); });
+  });
+})();
+</script>
 """ % (
         esc(label), esc(name), "植物" if side == "plant" else "昆虫",
-        fmt(stat.get("n_runs")), fmt(stat.get("n_virus")),
-        fmt(stat.get("n_vfam")), fmt(stat.get("spots")),
-        badge, fmt(STD_SPOTS), payload, n_rows, vf_json)
+        fmt(stat.get("n_runs")), fmt(stat.get("n_vfam")),
+        fmt(stat.get("n_vgenus")), fmt(stat.get("n_virus")),
+        fmt(stat.get("spots")),
+        chart_note, badge, fmt(STD_SPOTS), payload, n_rows, vf_json, vg_json)
 
     sel_family = sel_genus = sel_species = None
     if level == "family":
@@ -2275,7 +3101,7 @@ def api_virus():
     if rank not in ("species", "genus", "family"):
         rank = "species"
     where, args = ["rank=?"], [rank]
-    q = (request.args.get("q") or "").strip()
+    q = _clean_q(request.args.get("q"))
     fam = (request.args.get("family") or "").strip()
     needles = _alias_needles(q)
     if needles:
@@ -2294,6 +3120,23 @@ def api_virus():
                 " ORDER BY plant_runs DESC, insect_runs DESC LIMIT ? OFFSET ?",
                 args + [n, o])
     return jsonify({"total": total, "offset": o, "limit": n, "rows": data})
+
+
+@app.route("/api/taxon_search")
+def api_taxon_search():
+    """分类树搜索：kind=host|virus，side=plant|insect。"""
+    kind = request.args.get("kind", "host")
+    if kind not in ("host", "virus"):
+        kind = "host"
+    side = request.args.get("side", "plant")
+    if side not in ("plant", "insect"):
+        side = "plant"
+    q = _clean_q(request.args.get("q"))
+    try:
+        results = _taxon_search(kind, side, q)
+    except Exception:
+        results = []
+    return jsonify({"q": q, "results": results})
 
 
 @app.route("/api/plant")
@@ -2320,7 +3163,7 @@ def _api_taxon(side):
                         "offset": o, "limit": n, "rows": data})
 
     where, args = [], []
-    q = (request.args.get("q") or "").strip()
+    q = _clean_q(request.args.get("q"))
     fam = (request.args.get("family") or "").strip()
     vfam = (request.args.get("vfam") or "").strip()
     fam_col = "plant_family" if is_plant else "insect_family"
@@ -2370,7 +3213,7 @@ def api_candidates():
     tbl = "candidate_plant" if side == "plant" else "candidate_insect"
     where, args = [], []
     tier = (request.args.get("tier") or "").strip().upper()
-    q = (request.args.get("q") or "").strip()
+    q = _clean_q(request.args.get("q"))
     fam = (request.args.get("family") or "").strip()
     if tier:
         where.append("tier=?")

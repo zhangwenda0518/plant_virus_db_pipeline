@@ -37,7 +37,7 @@ HTML_PAGE = r"""
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=7"></script>
+<script src="/lib/site-nav.js?v=14"></script>
 
 <div class="hero"><h1>Plant Virus RAG</h1><p>33K papers (229K chunks) + DPV &amp; ICTV structured records. QA / Planning / Meta routing with DeepSeek V4 Pro reasoning.</p></div>
 <div class="main">

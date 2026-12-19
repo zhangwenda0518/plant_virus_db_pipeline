@@ -1,0 +1,2369 @@
+{
+  "schema_version": 1,
+  "source_files": {
+    "old_run": {
+      "path": "6.knowledge_rag/eval/e2e_rag_v1_fusion_prod_594.jsonl",
+      "sha256": "6814c60d4fe692803ab6efe23db4bee63cf18114ea6dbbaadb4846bcf792762d",
+      "bytes": 3282830,
+      "records": 594,
+      "expected_sha256": "6814c60d4fe692803ab6efe23db4bee63cf18114ea6dbbaadb4846bcf792762d",
+      "sha256_verified": true
+    },
+    "new_run": {
+      "path": "6.knowledge_rag/eval/e2e_rag_v1_full594_prod.jsonl",
+      "sha256": "a2414133634d4b6af0396188c113dd99f87590bb07a246180ae29d6e0782eb6c",
+      "bytes": 7744104,
+      "records": 594,
+      "expected_sha256": "a2414133634d4b6af0396188c113dd99f87590bb07a246180ae29d6e0782eb6c",
+      "sha256_verified": true
+    },
+    "clean_questions": {
+      "path": "6.knowledge_rag/eval/eval_dataset_v1_clean.jsonl",
+      "sha256": "1f154ce937c9d690ce7c5c950d5599d17afd98e4f6daba679b27f8f2ae58bf48",
+      "bytes": 2027429,
+      "records": 594,
+      "expected_sha256": "1f154ce937c9d690ce7c5c950d5599d17afd98e4f6daba679b27f8f2ae58bf48",
+      "sha256_verified": true
+    },
+    "retrieval_archive": {
+      "path": "6.knowledge_rag/eval/kb_eval_20261129.json",
+      "sha256": "2361a1b08346ca0744c4d2a78439c73783b4027216e66222f239caf54b37bb7d",
+      "bytes": 1261,
+      "records": "aggregate JSON only (no per-question records)",
+      "expected_sha256": "2361a1b08346ca0744c4d2a78439c73783b4027216e66222f239caf54b37bb7d",
+      "sha256_verified": true
+    },
+    "gold_spans": {
+      "path": "6.knowledge_rag/eval/gold_spans_594.jsonl",
+      "sha256": "8c386738ce99754a1264f9e76f686073f5f84ec1e65fd03958ffb7acc15e4092",
+      "bytes": 127463,
+      "records": 594,
+      "expected_sha256": "8c386738ce99754a1264f9e76f686073f5f84ec1e65fd03958ffb7acc15e4092",
+      "sha256_verified": true
+    }
+  },
+  "methods": {
+    "analysis_type": "offline re-analysis of archived files only; no network/model/re-grading",
+    "full_credit_definition": "archived correctness == 2 under 0/1/2 rubric",
+    "mean_score_definition": "mean archived correctness (0, 1, or 2)",
+    "wilson_interval": "Wilson score 95% CI, z=1.959963984540054, for binomial proportions",
+    "paired_bootstrap": {
+      "reps": 10000,
+      "seed": 20261123,
+      "interval": "percentile 2.5th/97.5th of paired question resamples (indices int(0.025*reps), int(0.975*reps)-1)",
+      "used_for": "full-credit delta pp CI; mean-score CIs and delta CI"
+    },
+    "mcnemar": "two-sided exact binomial test on discordant pairs (improved vs regressed)",
+    "multiplicity": "Holm step-down and Benjamini-Hochberg across the 4 source-stratum tests; exploratory, not pre-registered; raw p also reported",
+    "latency_quantiles": "order statistic at sorted 0-based index min(n-1, floor(n*q)); same convention as archived summary",
+    "source_stratum": "unique anchors[].source per question; question_label is Other for all 594 so labels are not used for strata",
+    "retrieval_metrics": "read-only summary from kb_eval_20261129.json; Hit@10 and Wilson CI verified against archived hits/n/r10/ci95; only archived aggregates reported",
+    "question_set_mismatch": "Retrieval archive n=596 vs clean paired answer evaluation n=594; denominators differ by +1 CountryRegs and +1 DPV in the retrieval file.",
+    "not_accuracy": "Full-credit rate is an internal automated 0/1/2 rubric score, not accuracy. Questions and reference answers are model-generated (deepseek-chat for all 594); the judge is a single same-family LLM pass; no independent human validation is present in these archives."
+  },
+  "data_quality": {
+    "paired_n": 594,
+    "unique_ids": true,
+    "questions_and_gold_match": true,
+    "errors_old": 0,
+    "errors_new": 0,
+    "question_label_counts": {
+      "Other": 594
+    },
+    "question_generation_model_counts": {
+      "deepseek-chat": 594
+    },
+    "confirmed_field_counts": {
+      "False": 594
+    },
+    "source_stratum_derivation": "unique anchors[].source per question",
+    "source_counts": {
+      "CountryRegs": 183,
+      "DPV": 127,
+      "ICTV": 144,
+      "Papers": 140
+    },
+    "section_eligible_counts": {
+      "CountryRegs": 183,
+      "DPV": 127,
+      "ICTV": 144,
+      "Papers": 0
+    },
+    "old_records_with_sources_field": 0,
+    "new_records_with_sources_field": 594,
+    "new_records_with_nonempty_source_excerpt": 593,
+    "old_records_with_anchor_section_hit_defined": 0,
+    "new_records_with_anchor_section_hit_defined": 594,
+    "old_explicit_refusal_count": 3,
+    "new_explicit_refusal_count": 0
+  },
+  "headline": {
+    "paired_n": 594,
+    "baseline_full": 432,
+    "later_full": 474,
+    "both_full": 406,
+    "neither_full": 94,
+    "improved": 68,
+    "regressed": 26,
+    "baseline_full_rate": 0.727273,
+    "later_full_rate": 0.79798,
+    "delta_full_credit_pp": 7.0707,
+    "delta_full_credit_bootstrap_ci95_pp": [
+      4.0404,
+      10.2694
+    ],
+    "mcnemar_two_sided_exact_p": 1.73169122624538e-05,
+    "baseline_mean_score": 1.525253,
+    "later_mean_score": 1.653199,
+    "mean_score_delta": 0.127946,
+    "baseline_score_counts": {
+      "0": 120,
+      "1": 42,
+      "2": 432
+    },
+    "later_score_counts": {
+      "0": 86,
+      "1": 34,
+      "2": 474
+    },
+    "note": "Full-credit rate (correctness == 2) is an internal automated rubric metric, not accuracy."
+  },
+  "overall": {
+    "n": 594,
+    "old": {
+      "score_counts": {
+        "0": 120,
+        "1": 42,
+        "2": 432
+      },
+      "full_credit_count": 432,
+      "full_credit_rate": 0.727273,
+      "full_credit_wilson_ci95": [
+        0.690083,
+        0.761542
+      ],
+      "mean_score": 1.525253,
+      "mean_score_ci95": [
+        1.461279,
+        1.589226
+      ],
+      "latency_ms": {
+        "n": 594,
+        "mean_ms": 11477.285,
+        "p50_ms": 11093.0,
+        "p90_ms": 15489.0
+      }
+    },
+    "new": {
+      "score_counts": {
+        "0": 86,
+        "1": 34,
+        "2": 474
+      },
+      "full_credit_count": 474,
+      "full_credit_rate": 0.79798,
+      "full_credit_wilson_ci95": [
+        0.763824,
+        0.828307
+      ],
+      "mean_score": 1.653199,
+      "mean_score_ci95": [
+        1.59596,
+        1.708754
+      ],
+      "latency_ms": {
+        "n": 594,
+        "mean_ms": 10837.978,
+        "p50_ms": 10677.0,
+        "p90_ms": 14220.0
+      }
+    },
+    "paired": {
+      "both_full": 406,
+      "improved": 68,
+      "regressed": 26,
+      "both_below_full": 94,
+      "delta_full_credit_pp": 7.0707,
+      "delta_full_credit_bootstrap_ci95_pp": [
+        4.0404,
+        10.2694
+      ],
+      "mean_score_delta": 0.127946,
+      "mean_score_delta_bootstrap_ci95": [
+        0.070707,
+        0.185185
+      ],
+      "mcnemar_two_sided_exact_p_raw": 1.73169122624538e-05,
+      "mcnemar_two_sided_exact_p_holm": null,
+      "mcnemar_two_sided_exact_p_bh": null
+    }
+  },
+  "by_source": {
+    "CountryRegs": {
+      "n": 183,
+      "old": {
+        "score_counts": {
+          "0": 44,
+          "1": 9,
+          "2": 130
+        },
+        "full_credit_count": 130,
+        "full_credit_rate": 0.710383,
+        "full_credit_wilson_ci95": [
+          0.640875,
+          0.771239
+        ],
+        "mean_score": 1.469945,
+        "mean_score_ci95": [
+          1.344262,
+          1.590164
+        ],
+        "latency_ms": {
+          "n": 183,
+          "mean_ms": 10614.115,
+          "p50_ms": 10379.0,
+          "p90_ms": 13484.0
+        }
+      },
+      "new": {
+        "score_counts": {
+          "0": 39,
+          "1": 8,
+          "2": 136
+        },
+        "full_credit_count": 136,
+        "full_credit_rate": 0.743169,
+        "full_credit_wilson_ci95": [
+          0.675327,
+          0.801013
+        ],
+        "mean_score": 1.530055,
+        "mean_score_ci95": [
+          1.409836,
+          1.644809
+        ],
+        "latency_ms": {
+          "n": 183,
+          "mean_ms": 10190.148,
+          "p50_ms": 10020.0,
+          "p90_ms": 12970.0
+        }
+      },
+      "paired": {
+        "both_full": 120,
+        "improved": 16,
+        "regressed": 10,
+        "both_below_full": 37,
+        "delta_full_credit_pp": 3.2787,
+        "delta_full_credit_bootstrap_ci95_pp": [
+          -2.1858,
+          8.7432
+        ],
+        "mean_score_delta": 0.060109,
+        "mean_score_delta_bootstrap_ci95": [
+          -0.038251,
+          0.15847
+        ],
+        "mcnemar_two_sided_exact_p_raw": 0.32693958282470703,
+        "mcnemar_two_sided_exact_p_holm": 0.359375,
+        "mcnemar_two_sided_exact_p_bh": 0.32693958282470703
+      }
+    },
+    "DPV": {
+      "n": 127,
+      "old": {
+        "score_counts": {
+          "0": 34,
+          "1": 15,
+          "2": 78
+        },
+        "full_credit_count": 78,
+        "full_credit_rate": 0.614173,
+        "full_credit_wilson_ci95": [
+          0.527344,
+          0.694298
+        ],
+        "mean_score": 1.346457,
+        "mean_score_ci95": [
+          1.19685,
+          1.496063
+        ],
+        "latency_ms": {
+          "n": 127,
+          "mean_ms": 13159.63,
+          "p50_ms": 12544.0,
+          "p90_ms": 17307.0
+        }
+      },
+      "new": {
+        "score_counts": {
+          "0": 24,
+          "1": 10,
+          "2": 93
+        },
+        "full_credit_count": 93,
+        "full_credit_rate": 0.732283,
+        "full_credit_wilson_ci95": [
+          0.649291,
+          0.801637
+        ],
+        "mean_score": 1.543307,
+        "mean_score_ci95": [
+          1.401575,
+          1.677165
+        ],
+        "latency_ms": {
+          "n": 127,
+          "mean_ms": 12080.457,
+          "p50_ms": 11809.0,
+          "p90_ms": 14782.0
+        }
+      },
+      "paired": {
+        "both_full": 74,
+        "improved": 19,
+        "regressed": 4,
+        "both_below_full": 30,
+        "delta_full_credit_pp": 11.811,
+        "delta_full_credit_bootstrap_ci95_pp": [
+          4.7244,
+          18.8976
+        ],
+        "mean_score_delta": 0.19685,
+        "mean_score_delta_bootstrap_ci95": [
+          0.070866,
+          0.330709
+        ],
+        "mcnemar_two_sided_exact_p_raw": 0.002599477767944336,
+        "mcnemar_two_sided_exact_p_holm": 0.007798433303833008,
+        "mcnemar_two_sided_exact_p_bh": 0.005198955535888672
+      }
+    },
+    "ICTV": {
+      "n": 144,
+      "old": {
+        "score_counts": {
+          "0": 37,
+          "1": 14,
+          "2": 93
+        },
+        "full_credit_count": 93,
+        "full_credit_rate": 0.645833,
+        "full_credit_wilson_ci95": [
+          0.564858,
+          0.71923
+        ],
+        "mean_score": 1.388889,
+        "mean_score_ci95": [
+          1.243056,
+          1.527778
+        ],
+        "latency_ms": {
+          "n": 144,
+          "mean_ms": 9858.535,
+          "p50_ms": 9693.0,
+          "p90_ms": 12749.0
+        }
+      },
+      "new": {
+        "score_counts": {
+          "0": 16,
+          "1": 9,
+          "2": 119
+        },
+        "full_credit_count": 119,
+        "full_credit_rate": 0.826389,
+        "full_credit_wilson_ci95": [
+          0.756266,
+          0.879551
+        ],
+        "mean_score": 1.715278,
+        "mean_score_ci95": [
+          1.604167,
+          1.819444
+        ],
+        "latency_ms": {
+          "n": 144,
+          "mean_ms": 9533.771,
+          "p50_ms": 9050.0,
+          "p90_ms": 12508.0
+        }
+      },
+      "paired": {
+        "both_full": 88,
+        "improved": 31,
+        "regressed": 5,
+        "both_below_full": 20,
+        "delta_full_credit_pp": 18.0556,
+        "delta_full_credit_bootstrap_ci95_pp": [
+          10.4167,
+          25.6944
+        ],
+        "mean_score_delta": 0.326389,
+        "mean_score_delta_bootstrap_ci95": [
+          0.1875,
+          0.472222
+        ],
+        "mcnemar_two_sided_exact_p_raw": 1.2913485988974571e-05,
+        "mcnemar_two_sided_exact_p_holm": 5.1653943955898285e-05,
+        "mcnemar_two_sided_exact_p_bh": 5.1653943955898285e-05
+      }
+    },
+    "Papers": {
+      "n": 140,
+      "old": {
+        "score_counts": {
+          "0": 5,
+          "1": 4,
+          "2": 131
+        },
+        "full_credit_count": 131,
+        "full_credit_rate": 0.935714,
+        "full_credit_wilson_ci95": [
+          0.882342,
+          0.965814
+        ],
+        "mean_score": 1.9,
+        "mean_score_ci95": [
+          1.828571,
+          1.957143
+        ],
+        "latency_ms": {
+          "n": 140,
+          "mean_ms": 12744.443,
+          "p50_ms": 11833.0,
+          "p90_ms": 16704.0
+        }
+      },
+      "new": {
+        "score_counts": {
+          "0": 7,
+          "1": 7,
+          "2": 126
+        },
+        "full_credit_count": 126,
+        "full_credit_rate": 0.9,
+        "full_credit_wilson_ci95": [
+          0.839141,
+          0.939494
+        ],
+        "mean_score": 1.85,
+        "mean_score_ci95": [
+          1.771429,
+          1.921429
+        ],
+        "latency_ms": {
+          "n": 140,
+          "mean_ms": 11899.15,
+          "p50_ms": 11689.0,
+          "p90_ms": 15570.0
+        }
+      },
+      "paired": {
+        "both_full": 124,
+        "improved": 2,
+        "regressed": 7,
+        "both_below_full": 7,
+        "delta_full_credit_pp": -3.5714,
+        "delta_full_credit_bootstrap_ci95_pp": [
+          -7.8571,
+          0.7143
+        ],
+        "mean_score_delta": -0.05,
+        "mean_score_delta_bootstrap_ci95": [
+          -0.114286,
+          0.014286
+        ],
+        "mcnemar_two_sided_exact_p_raw": 0.1796875,
+        "mcnemar_two_sided_exact_p_holm": 0.359375,
+        "mcnemar_two_sided_exact_p_bh": 0.23958333333333334
+      }
+    }
+  },
+  "multiplicity": {
+    "family": [
+      "CountryRegs",
+      "DPV",
+      "ICTV",
+      "Papers"
+    ],
+    "number_of_tests": 4,
+    "note": "Four source-stratum tests are exploratory subgroup comparisons, not pre-registered confirmatory tests. Raw, Holm, and Benjamini-Hochberg values are reported; CIs are pointwise and not multiplicity-adjusted. The overall paired test is reported separately and is not in this family.",
+    "by_source": {
+      "CountryRegs": {
+        "raw_p": 0.32693958282470703,
+        "holm_p": 0.359375,
+        "bh_p": 0.32693958282470703,
+        "survives_holm_0_05": false,
+        "survives_bh_0_05": false
+      },
+      "DPV": {
+        "raw_p": 0.002599477767944336,
+        "holm_p": 0.007798433303833008,
+        "bh_p": 0.005198955535888672,
+        "survives_holm_0_05": true,
+        "survives_bh_0_05": true
+      },
+      "ICTV": {
+        "raw_p": 1.2913485988974571e-05,
+        "holm_p": 5.1653943955898285e-05,
+        "bh_p": 5.1653943955898285e-05,
+        "survives_holm_0_05": true,
+        "survives_bh_0_05": true
+      },
+      "Papers": {
+        "raw_p": 0.1796875,
+        "holm_p": 0.359375,
+        "bh_p": 0.23958333333333334,
+        "survives_holm_0_05": false,
+        "survives_bh_0_05": false
+      }
+    }
+  },
+  "auxiliary_labels_not_directly_comparable": {
+    "directly_comparable_old_vs_new": false,
+    "comparability_note": "Old records lack source excerpts (sources field absent for all 594; judge saw titles only), while new records include 900-character source excerpts and the judge evidence context/prompt differs. Grounded/hallucination values are non-comparable auxiliary archived labels, not effect sizes.",
+    "old": {
+      "grounded_1": {
+        "count": 536,
+        "denominator": 594,
+        "rate": 0.902357,
+        "wilson_ci95": [
+          0.875838,
+          0.923705
+        ]
+      },
+      "hallucination_1": {
+        "count": 42,
+        "denominator": 594,
+        "rate": 0.070707,
+        "wilson_ci95": [
+          0.052734,
+          0.094198
+        ]
+      },
+      "explicit_refusal_startswith": {
+        "count": 3,
+        "denominator": 594,
+        "rate": 0.005051,
+        "wilson_ci95": [
+          0.001719,
+          0.014743
+        ]
+      },
+      "anchor_title_hit": {
+        "count": 569,
+        "denominator": 594,
+        "rate": 0.957912,
+        "wilson_ci95": [
+          0.938608,
+          0.971332
+        ]
+      }
+    },
+    "new": {
+      "grounded_1": {
+        "count": 572,
+        "denominator": 594,
+        "rate": 0.962963,
+        "wilson_ci95": [
+          0.94456,
+          0.975416
+        ]
+      },
+      "hallucination_1": {
+        "count": 19,
+        "denominator": 594,
+        "rate": 0.031987,
+        "wilson_ci95": [
+          0.020572,
+          0.049416
+        ]
+      },
+      "explicit_refusal_startswith": {
+        "count": 0,
+        "denominator": 594,
+        "rate": 0.0,
+        "wilson_ci95": [
+          0.0,
+          0.006426
+        ]
+      },
+      "anchor_title_hit": {
+        "count": 566,
+        "denominator": 594,
+        "rate": 0.952862,
+        "wilson_ci95": [
+          0.932716,
+          0.967188
+        ]
+      }
+    },
+    "field_availability": {
+      "old_records_with_sources_field": 0,
+      "new_records_with_sources_field": 594,
+      "new_records_with_nonempty_source_excerpt": 593,
+      "old_records_with_anchor_section_hit_defined": 0,
+      "new_records_with_anchor_section_hit_defined": 594
+    }
+  },
+  "failure_patterns": {
+    "definitions": {
+      "zero": "correctness == 0",
+      "partial": "correctness == 1",
+      "below_full": "correctness < 2",
+      "explicit_refusal": "answer.strip().lower().startswith one of ('the retrieved fragments do not', 'no fragment', 'relevant information was not found')",
+      "anchor_title_hit": "archived anchor_hit_in_citations == true",
+      "anchor_section_hit": "archived anchor_section_hit == true (false by construction for Papers anchors without section metadata)",
+      "grounded_0": "archived grounded == 0",
+      "hallucination_1": "archived hallucination == 1",
+      "citation_invalid": "archived citation_valid == false"
+    },
+    "old": {
+      "zero": {
+        "n": 120,
+        "anchor_title_hit": {
+          "count": 102,
+          "denominator": 120,
+          "rate": 0.85,
+          "wilson_ci95": [
+            0.775325,
+            0.902962
+          ]
+        },
+        "grounded_0": {
+          "count": 39,
+          "denominator": 120,
+          "rate": 0.325,
+          "wilson_ci95": [
+            0.247759,
+            0.413098
+          ]
+        },
+        "hallucination_1": {
+          "count": 23,
+          "denominator": 120,
+          "rate": 0.191667,
+          "wilson_ci95": [
+            0.13125,
+            0.271212
+          ]
+        },
+        "citation_invalid": {
+          "count": 0,
+          "denominator": 120,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.031019
+          ]
+        },
+        "zero_cited_sources": {
+          "count": 1,
+          "denominator": 120,
+          "rate": 0.008333,
+          "wilson_ci95": [
+            0.001473,
+            0.045696
+          ]
+        },
+        "explicit_refusal_startswith": {
+          "count": 3,
+          "denominator": 120,
+          "rate": 0.025,
+          "wilson_ci95": [
+            0.008538,
+            0.07093
+          ]
+        },
+        "anchor_section_hit": {
+          "available": false,
+          "reason": "old archive has no anchor_section_hit values (field absent/null for all 594)"
+        },
+        "anchor_section_hit_eligible": {
+          "available": false,
+          "reason": "old archive has no anchor_section_hit values (field absent/null for all 594)"
+        }
+      },
+      "partial": {
+        "n": 42,
+        "anchor_title_hit": {
+          "count": 38,
+          "denominator": 42,
+          "rate": 0.904762,
+          "wilson_ci95": [
+            0.779349,
+            0.962338
+          ]
+        },
+        "grounded_0": {
+          "count": 15,
+          "denominator": 42,
+          "rate": 0.357143,
+          "wilson_ci95": [
+            0.229892,
+            0.508336
+          ]
+        },
+        "hallucination_1": {
+          "count": 15,
+          "denominator": 42,
+          "rate": 0.357143,
+          "wilson_ci95": [
+            0.229892,
+            0.508336
+          ]
+        },
+        "citation_invalid": {
+          "count": 0,
+          "denominator": 42,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.083799
+          ]
+        },
+        "zero_cited_sources": {
+          "count": 0,
+          "denominator": 42,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.083799
+          ]
+        },
+        "explicit_refusal_startswith": {
+          "count": 0,
+          "denominator": 42,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.083799
+          ]
+        },
+        "anchor_section_hit": {
+          "available": false,
+          "reason": "old archive has no anchor_section_hit values (field absent/null for all 594)"
+        },
+        "anchor_section_hit_eligible": {
+          "available": false,
+          "reason": "old archive has no anchor_section_hit values (field absent/null for all 594)"
+        }
+      },
+      "below_full": {
+        "n": 162,
+        "anchor_title_hit": {
+          "count": 140,
+          "denominator": 162,
+          "rate": 0.864198,
+          "wilson_ci95": [
+            0.802944,
+            0.908578
+          ]
+        },
+        "grounded_0": {
+          "count": 54,
+          "denominator": 162,
+          "rate": 0.333333,
+          "wilson_ci95": [
+            0.265345,
+            0.409043
+          ]
+        },
+        "hallucination_1": {
+          "count": 38,
+          "denominator": 162,
+          "rate": 0.234568,
+          "wilson_ci95": [
+            0.175934,
+            0.305498
+          ]
+        },
+        "citation_invalid": {
+          "count": 0,
+          "denominator": 162,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.023163
+          ]
+        },
+        "zero_cited_sources": {
+          "count": 1,
+          "denominator": 162,
+          "rate": 0.006173,
+          "wilson_ci95": [
+            0.00109,
+            0.034133
+          ]
+        },
+        "explicit_refusal_startswith": {
+          "count": 3,
+          "denominator": 162,
+          "rate": 0.018519,
+          "wilson_ci95": [
+            0.006318,
+            0.053025
+          ]
+        },
+        "anchor_section_hit": {
+          "available": false,
+          "reason": "old archive has no anchor_section_hit values (field absent/null for all 594)"
+        },
+        "anchor_section_hit_eligible": {
+          "available": false,
+          "reason": "old archive has no anchor_section_hit values (field absent/null for all 594)"
+        }
+      },
+      "full": {
+        "n": 432,
+        "anchor_title_hit": {
+          "count": 429,
+          "denominator": 432,
+          "rate": 0.993056,
+          "wilson_ci95": [
+            0.979784,
+            0.997636
+          ]
+        },
+        "grounded_0": {
+          "count": 4,
+          "denominator": 432,
+          "rate": 0.009259,
+          "wilson_ci95": [
+            0.003606,
+            0.023563
+          ]
+        },
+        "hallucination_1": {
+          "count": 4,
+          "denominator": 432,
+          "rate": 0.009259,
+          "wilson_ci95": [
+            0.003606,
+            0.023563
+          ]
+        },
+        "citation_invalid": {
+          "count": 0,
+          "denominator": 432,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.008814
+          ]
+        },
+        "zero_cited_sources": {
+          "count": 0,
+          "denominator": 432,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.008814
+          ]
+        },
+        "explicit_refusal_startswith": {
+          "count": 0,
+          "denominator": 432,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.008814
+          ]
+        },
+        "anchor_section_hit": {
+          "available": false,
+          "reason": "old archive has no anchor_section_hit values (field absent/null for all 594)"
+        },
+        "anchor_section_hit_eligible": {
+          "available": false,
+          "reason": "old archive has no anchor_section_hit values (field absent/null for all 594)"
+        }
+      }
+    },
+    "new": {
+      "zero": {
+        "n": 86,
+        "anchor_title_hit": {
+          "count": 67,
+          "denominator": 86,
+          "rate": 0.77907,
+          "wilson_ci95": [
+            0.680524,
+            0.853751
+          ]
+        },
+        "grounded_0": {
+          "count": 18,
+          "denominator": 86,
+          "rate": 0.209302,
+          "wilson_ci95": [
+            0.136698,
+            0.306766
+          ]
+        },
+        "hallucination_1": {
+          "count": 15,
+          "denominator": 86,
+          "rate": 0.174419,
+          "wilson_ci95": [
+            0.108648,
+            0.268032
+          ]
+        },
+        "citation_invalid": {
+          "count": 0,
+          "denominator": 86,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.042758
+          ]
+        },
+        "zero_cited_sources": {
+          "count": 1,
+          "denominator": 86,
+          "rate": 0.011628,
+          "wilson_ci95": [
+            0.002056,
+            0.062964
+          ]
+        },
+        "explicit_refusal_startswith": {
+          "count": 0,
+          "denominator": 86,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.042758
+          ]
+        },
+        "anchor_section_hit": {
+          "count": 37,
+          "denominator": 86,
+          "rate": 0.430233,
+          "wilson_ci95": [
+            0.330793,
+            0.535638
+          ]
+        },
+        "anchor_section_hit_eligible": {
+          "count": 37,
+          "denominator": 79,
+          "rate": 0.468354,
+          "wilson_ci95": [
+            0.362358,
+            0.577286
+          ]
+        }
+      },
+      "partial": {
+        "n": 34,
+        "anchor_title_hit": {
+          "count": 27,
+          "denominator": 34,
+          "rate": 0.794118,
+          "wilson_ci95": [
+            0.632016,
+            0.896505
+          ]
+        },
+        "grounded_0": {
+          "count": 4,
+          "denominator": 34,
+          "rate": 0.117647,
+          "wilson_ci95": [
+            0.046714,
+            0.266208
+          ]
+        },
+        "hallucination_1": {
+          "count": 4,
+          "denominator": 34,
+          "rate": 0.117647,
+          "wilson_ci95": [
+            0.046714,
+            0.266208
+          ]
+        },
+        "citation_invalid": {
+          "count": 0,
+          "denominator": 34,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.101515
+          ]
+        },
+        "zero_cited_sources": {
+          "count": 0,
+          "denominator": 34,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.101515
+          ]
+        },
+        "explicit_refusal_startswith": {
+          "count": 0,
+          "denominator": 34,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.101515
+          ]
+        },
+        "anchor_section_hit": {
+          "count": 10,
+          "denominator": 34,
+          "rate": 0.294118,
+          "wilson_ci95": [
+            0.168346,
+            0.461689
+          ]
+        },
+        "anchor_section_hit_eligible": {
+          "count": 10,
+          "denominator": 27,
+          "rate": 0.37037,
+          "wilson_ci95": [
+            0.215325,
+            0.557708
+          ]
+        }
+      },
+      "below_full": {
+        "n": 120,
+        "anchor_title_hit": {
+          "count": 94,
+          "denominator": 120,
+          "rate": 0.783333,
+          "wilson_ci95": [
+            0.701456,
+            0.847633
+          ]
+        },
+        "grounded_0": {
+          "count": 22,
+          "denominator": 120,
+          "rate": 0.183333,
+          "wilson_ci95": [
+            0.124303,
+            0.262009
+          ]
+        },
+        "hallucination_1": {
+          "count": 19,
+          "denominator": 120,
+          "rate": 0.158333,
+          "wilson_ci95": [
+            0.10377,
+            0.234093
+          ]
+        },
+        "citation_invalid": {
+          "count": 0,
+          "denominator": 120,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.031019
+          ]
+        },
+        "zero_cited_sources": {
+          "count": 1,
+          "denominator": 120,
+          "rate": 0.008333,
+          "wilson_ci95": [
+            0.001473,
+            0.045696
+          ]
+        },
+        "explicit_refusal_startswith": {
+          "count": 0,
+          "denominator": 120,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.031019
+          ]
+        },
+        "anchor_section_hit": {
+          "count": 47,
+          "denominator": 120,
+          "rate": 0.391667,
+          "wilson_ci95": [
+            0.308992,
+            0.481062
+          ]
+        },
+        "anchor_section_hit_eligible": {
+          "count": 47,
+          "denominator": 106,
+          "rate": 0.443396,
+          "wilson_ci95": [
+            0.352451,
+            0.538301
+          ]
+        }
+      },
+      "full": {
+        "n": 474,
+        "anchor_title_hit": {
+          "count": 472,
+          "denominator": 474,
+          "rate": 0.995781,
+          "wilson_ci95": [
+            0.984748,
+            0.998842
+          ]
+        },
+        "grounded_0": {
+          "count": 0,
+          "denominator": 474,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.008039
+          ]
+        },
+        "hallucination_1": {
+          "count": 0,
+          "denominator": 474,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.008039
+          ]
+        },
+        "citation_invalid": {
+          "count": 1,
+          "denominator": 474,
+          "rate": 0.00211,
+          "wilson_ci95": [
+            0.000373,
+            0.011852
+          ]
+        },
+        "zero_cited_sources": {
+          "count": 0,
+          "denominator": 474,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.008039
+          ]
+        },
+        "explicit_refusal_startswith": {
+          "count": 0,
+          "denominator": 474,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.008039
+          ]
+        },
+        "anchor_section_hit": {
+          "count": 289,
+          "denominator": 474,
+          "rate": 0.609705,
+          "wilson_ci95": [
+            0.565075,
+            0.65257
+          ]
+        },
+        "anchor_section_hit_eligible": {
+          "count": 289,
+          "denominator": 348,
+          "rate": 0.83046,
+          "wilson_ci95": [
+            0.787478,
+            0.866225
+          ]
+        }
+      }
+    },
+    "regressions_old_full_to_new_below_full": {
+      "n": 26,
+      "new_zero_count": 17,
+      "new_partial_count": 9,
+      "by_source": {
+        "CountryRegs": 10,
+        "DPV": 4,
+        "ICTV": 5,
+        "Papers": 7
+      },
+      "factors": {
+        "n": 26,
+        "anchor_title_hit": {
+          "count": 16,
+          "denominator": 26,
+          "rate": 0.615385,
+          "wilson_ci95": [
+            0.425349,
+            0.775714
+          ]
+        },
+        "grounded_0": {
+          "count": 5,
+          "denominator": 26,
+          "rate": 0.192308,
+          "wilson_ci95": [
+            0.085071,
+            0.378763
+          ]
+        },
+        "hallucination_1": {
+          "count": 5,
+          "denominator": 26,
+          "rate": 0.192308,
+          "wilson_ci95": [
+            0.085071,
+            0.378763
+          ]
+        },
+        "citation_invalid": {
+          "count": 0,
+          "denominator": 26,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.128729
+          ]
+        },
+        "zero_cited_sources": {
+          "count": 0,
+          "denominator": 26,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.128729
+          ]
+        },
+        "explicit_refusal_startswith": {
+          "count": 0,
+          "denominator": 26,
+          "rate": 0.0,
+          "wilson_ci95": [
+            0.0,
+            0.128729
+          ]
+        },
+        "anchor_section_hit": {
+          "count": 6,
+          "denominator": 26,
+          "rate": 0.230769,
+          "wilson_ci95": [
+            0.110338,
+            0.420516
+          ]
+        },
+        "anchor_section_hit_eligible": {
+          "count": 6,
+          "denominator": 19,
+          "rate": 0.315789,
+          "wilson_ci95": [
+            0.153644,
+            0.539896
+          ]
+        }
+      }
+    },
+    "section_hit_association": {
+      "overall": {
+        "eligible_n": 454,
+        "section_hit": {
+          "count": 336,
+          "denominator": 454,
+          "rate": 0.740088,
+          "wilson_ci95": [
+            0.697849,
+            0.778298
+          ]
+        },
+        "full_credit_when_section_hit": {
+          "count": 289,
+          "denominator": 336,
+          "rate": 0.860119,
+          "wilson_ci95": [
+            0.818946,
+            0.89315
+          ]
+        },
+        "full_credit_when_section_missed": {
+          "count": 59,
+          "denominator": 118,
+          "rate": 0.5,
+          "wilson_ci95": [
+            0.411219,
+            0.588781
+          ]
+        },
+        "delta_pp_hit_minus_missed": 36.0119
+      },
+      "by_source": {
+        "CountryRegs": {
+          "eligible_n": 183,
+          "section_hit": {
+            "count": 170,
+            "denominator": 183,
+            "rate": 0.928962,
+            "wilson_ci95": [
+              0.882267,
+              0.958018
+            ]
+          },
+          "full_credit_when_section_hit": {
+            "count": 136,
+            "denominator": 170,
+            "rate": 0.8,
+            "wilson_ci95": [
+              0.733541,
+              0.8532
+            ]
+          },
+          "full_credit_when_section_missed": {
+            "count": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.228095
+            ]
+          },
+          "delta_pp_hit_minus_missed": 80.0
+        },
+        "DPV": {
+          "eligible_n": 127,
+          "section_hit": {
+            "count": 70,
+            "denominator": 127,
+            "rate": 0.551181,
+            "wilson_ci95": [
+              0.464442,
+              0.634915
+            ]
+          },
+          "full_credit_when_section_hit": {
+            "count": 66,
+            "denominator": 70,
+            "rate": 0.942857,
+            "wilson_ci95": [
+              0.86208,
+              0.977556
+            ]
+          },
+          "full_credit_when_section_missed": {
+            "count": 27,
+            "denominator": 57,
+            "rate": 0.473684,
+            "wilson_ci95": [
+              0.349872,
+              0.60082
+            ]
+          },
+          "delta_pp_hit_minus_missed": 46.9173
+        },
+        "ICTV": {
+          "eligible_n": 144,
+          "section_hit": {
+            "count": 96,
+            "denominator": 144,
+            "rate": 0.666667,
+            "wilson_ci95": [
+              0.586225,
+              0.738447
+            ]
+          },
+          "full_credit_when_section_hit": {
+            "count": 87,
+            "denominator": 96,
+            "rate": 0.90625,
+            "wilson_ci95": [
+              0.831347,
+              0.949892
+            ]
+          },
+          "full_credit_when_section_missed": {
+            "count": 32,
+            "denominator": 48,
+            "rate": 0.666667,
+            "wilson_ci95": [
+              0.525401,
+              0.783232
+            ]
+          },
+          "delta_pp_hit_minus_missed": 23.9583
+        },
+        "Papers": {
+          "eligible_n": 0,
+          "section_hit": {
+            "count": 0,
+            "denominator": 0,
+            "rate": null,
+            "wilson_ci95": [
+              null,
+              null
+            ]
+          },
+          "full_credit_when_section_hit": {
+            "count": 0,
+            "denominator": 0,
+            "rate": null,
+            "wilson_ci95": [
+              null,
+              null
+            ]
+          },
+          "full_credit_when_section_missed": {
+            "count": 0,
+            "denominator": 0,
+            "rate": null,
+            "wilson_ci95": [
+              null,
+              null
+            ]
+          },
+          "delta_pp_hit_minus_missed": null
+        }
+      }
+    },
+    "failure_factor_table_by_source": {
+      "CountryRegs": {
+        "n": 183,
+        "new_grade_counts": {
+          "0": 39,
+          "1": 8,
+          "2": 136
+        },
+        "new_below_full": {
+          "count": 47,
+          "rate": 0.256831,
+          "wilson_ci95": [
+            0.198987,
+            0.324673
+          ]
+        },
+        "new_zero": {
+          "count": 39,
+          "rate": 0.213115,
+          "wilson_ci95": [
+            0.159999,
+            0.278027
+          ]
+        },
+        "new_partial": {
+          "count": 8,
+          "rate": 0.043716,
+          "wilson_ci95": [
+            0.022315,
+            0.083879
+          ]
+        },
+        "new_below_full_factors": {
+          "n": 47,
+          "anchor_title_hit": {
+            "count": 35,
+            "denominator": 47,
+            "rate": 0.744681,
+            "wilson_ci95": [
+              0.604918,
+              0.847468
+            ]
+          },
+          "grounded_0": {
+            "count": 11,
+            "denominator": 47,
+            "rate": 0.234043,
+            "wilson_ci95": [
+              0.136033,
+              0.372243
+            ]
+          },
+          "hallucination_1": {
+            "count": 10,
+            "denominator": 47,
+            "rate": 0.212766,
+            "wilson_ci95": [
+              0.119897,
+              0.34904
+            ]
+          },
+          "citation_invalid": {
+            "count": 0,
+            "denominator": 47,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.075558
+            ]
+          },
+          "zero_cited_sources": {
+            "count": 0,
+            "denominator": 47,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.075558
+            ]
+          },
+          "explicit_refusal_startswith": {
+            "count": 0,
+            "denominator": 47,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.075558
+            ]
+          },
+          "anchor_section_hit": {
+            "count": 34,
+            "denominator": 47,
+            "rate": 0.723404,
+            "wilson_ci95": [
+              0.582414,
+              0.830634
+            ]
+          },
+          "anchor_section_hit_eligible": {
+            "count": 34,
+            "denominator": 47,
+            "rate": 0.723404,
+            "wilson_ci95": [
+              0.582414,
+              0.830634
+            ]
+          }
+        },
+        "new_zero_factors": {
+          "n": 39,
+          "anchor_title_hit": {
+            "count": 29,
+            "denominator": 39,
+            "rate": 0.74359,
+            "wilson_ci95": [
+              0.589183,
+              0.854312
+            ]
+          },
+          "grounded_0": {
+            "count": 8,
+            "denominator": 39,
+            "rate": 0.205128,
+            "wilson_ci95": [
+              0.107797,
+              0.35534
+            ]
+          },
+          "hallucination_1": {
+            "count": 7,
+            "denominator": 39,
+            "rate": 0.179487,
+            "wilson_ci95": [
+              0.089773,
+              0.32668
+            ]
+          },
+          "citation_invalid": {
+            "count": 0,
+            "denominator": 39,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.089667
+            ]
+          },
+          "zero_cited_sources": {
+            "count": 0,
+            "denominator": 39,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.089667
+            ]
+          },
+          "explicit_refusal_startswith": {
+            "count": 0,
+            "denominator": 39,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.089667
+            ]
+          },
+          "anchor_section_hit": {
+            "count": 28,
+            "denominator": 39,
+            "rate": 0.717949,
+            "wilson_ci95": [
+              0.562247,
+              0.834565
+            ]
+          },
+          "anchor_section_hit_eligible": {
+            "count": 28,
+            "denominator": 39,
+            "rate": 0.717949,
+            "wilson_ci95": [
+              0.562247,
+              0.834565
+            ]
+          }
+        }
+      },
+      "DPV": {
+        "n": 127,
+        "new_grade_counts": {
+          "0": 24,
+          "1": 10,
+          "2": 93
+        },
+        "new_below_full": {
+          "count": 34,
+          "rate": 0.267717,
+          "wilson_ci95": [
+            0.198363,
+            0.350709
+          ]
+        },
+        "new_zero": {
+          "count": 24,
+          "rate": 0.188976,
+          "wilson_ci95": [
+            0.130409,
+            0.265807
+          ]
+        },
+        "new_partial": {
+          "count": 10,
+          "rate": 0.07874,
+          "wilson_ci95": [
+            0.04333,
+            0.138886
+          ]
+        },
+        "new_below_full_factors": {
+          "n": 34,
+          "anchor_title_hit": {
+            "count": 31,
+            "denominator": 34,
+            "rate": 0.911765,
+            "wilson_ci95": [
+              0.770395,
+              0.969534
+            ]
+          },
+          "grounded_0": {
+            "count": 5,
+            "denominator": 34,
+            "rate": 0.147059,
+            "wilson_ci95": [
+              0.064494,
+              0.301281
+            ]
+          },
+          "hallucination_1": {
+            "count": 4,
+            "denominator": 34,
+            "rate": 0.117647,
+            "wilson_ci95": [
+              0.046714,
+              0.266208
+            ]
+          },
+          "citation_invalid": {
+            "count": 0,
+            "denominator": 34,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.101515
+            ]
+          },
+          "zero_cited_sources": {
+            "count": 0,
+            "denominator": 34,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.101515
+            ]
+          },
+          "explicit_refusal_startswith": {
+            "count": 0,
+            "denominator": 34,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.101515
+            ]
+          },
+          "anchor_section_hit": {
+            "count": 4,
+            "denominator": 34,
+            "rate": 0.117647,
+            "wilson_ci95": [
+              0.046714,
+              0.266208
+            ]
+          },
+          "anchor_section_hit_eligible": {
+            "count": 4,
+            "denominator": 34,
+            "rate": 0.117647,
+            "wilson_ci95": [
+              0.046714,
+              0.266208
+            ]
+          }
+        },
+        "new_zero_factors": {
+          "n": 24,
+          "anchor_title_hit": {
+            "count": 21,
+            "denominator": 24,
+            "rate": 0.875,
+            "wilson_ci95": [
+              0.689961,
+              0.956557
+            ]
+          },
+          "grounded_0": {
+            "count": 5,
+            "denominator": 24,
+            "rate": 0.208333,
+            "wilson_ci95": [
+              0.092448,
+              0.404705
+            ]
+          },
+          "hallucination_1": {
+            "count": 4,
+            "denominator": 24,
+            "rate": 0.166667,
+            "wilson_ci95": [
+              0.066787,
+              0.358531
+            ]
+          },
+          "citation_invalid": {
+            "count": 0,
+            "denominator": 24,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.137976
+            ]
+          },
+          "zero_cited_sources": {
+            "count": 0,
+            "denominator": 24,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.137976
+            ]
+          },
+          "explicit_refusal_startswith": {
+            "count": 0,
+            "denominator": 24,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.137976
+            ]
+          },
+          "anchor_section_hit": {
+            "count": 2,
+            "denominator": 24,
+            "rate": 0.083333,
+            "wilson_ci95": [
+              0.023159,
+              0.258488
+            ]
+          },
+          "anchor_section_hit_eligible": {
+            "count": 2,
+            "denominator": 24,
+            "rate": 0.083333,
+            "wilson_ci95": [
+              0.023159,
+              0.258488
+            ]
+          }
+        }
+      },
+      "ICTV": {
+        "n": 144,
+        "new_grade_counts": {
+          "0": 16,
+          "1": 9,
+          "2": 119
+        },
+        "new_below_full": {
+          "count": 25,
+          "rate": 0.173611,
+          "wilson_ci95": [
+            0.120449,
+            0.243734
+          ]
+        },
+        "new_zero": {
+          "count": 16,
+          "rate": 0.111111,
+          "wilson_ci95": [
+            0.069559,
+            0.172872
+          ]
+        },
+        "new_partial": {
+          "count": 9,
+          "rate": 0.0625,
+          "wilson_ci95": [
+            0.033227,
+            0.114509
+          ]
+        },
+        "new_below_full_factors": {
+          "n": 25,
+          "anchor_title_hit": {
+            "count": 22,
+            "denominator": 25,
+            "rate": 0.88,
+            "wilson_ci95": [
+              0.700442,
+              0.958332
+            ]
+          },
+          "grounded_0": {
+            "count": 3,
+            "denominator": 25,
+            "rate": 0.12,
+            "wilson_ci95": [
+              0.041668,
+              0.299558
+            ]
+          },
+          "hallucination_1": {
+            "count": 2,
+            "denominator": 25,
+            "rate": 0.08,
+            "wilson_ci95": [
+              0.02222,
+              0.249661
+            ]
+          },
+          "citation_invalid": {
+            "count": 0,
+            "denominator": 25,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.133192
+            ]
+          },
+          "zero_cited_sources": {
+            "count": 1,
+            "denominator": 25,
+            "rate": 0.04,
+            "wilson_ci95": [
+              0.007096,
+              0.195441
+            ]
+          },
+          "explicit_refusal_startswith": {
+            "count": 0,
+            "denominator": 25,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.133192
+            ]
+          },
+          "anchor_section_hit": {
+            "count": 9,
+            "denominator": 25,
+            "rate": 0.36,
+            "wilson_ci95": [
+              0.202479,
+              0.554815
+            ]
+          },
+          "anchor_section_hit_eligible": {
+            "count": 9,
+            "denominator": 25,
+            "rate": 0.36,
+            "wilson_ci95": [
+              0.202479,
+              0.554815
+            ]
+          }
+        },
+        "new_zero_factors": {
+          "n": 16,
+          "anchor_title_hit": {
+            "count": 14,
+            "denominator": 16,
+            "rate": 0.875,
+            "wilson_ci95": [
+              0.639772,
+              0.965023
+            ]
+          },
+          "grounded_0": {
+            "count": 2,
+            "denominator": 16,
+            "rate": 0.125,
+            "wilson_ci95": [
+              0.034977,
+              0.360228
+            ]
+          },
+          "hallucination_1": {
+            "count": 1,
+            "denominator": 16,
+            "rate": 0.0625,
+            "wilson_ci95": [
+              0.011119,
+              0.283287
+            ]
+          },
+          "citation_invalid": {
+            "count": 0,
+            "denominator": 16,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.193608
+            ]
+          },
+          "zero_cited_sources": {
+            "count": 1,
+            "denominator": 16,
+            "rate": 0.0625,
+            "wilson_ci95": [
+              0.011119,
+              0.283287
+            ]
+          },
+          "explicit_refusal_startswith": {
+            "count": 0,
+            "denominator": 16,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.193608
+            ]
+          },
+          "anchor_section_hit": {
+            "count": 7,
+            "denominator": 16,
+            "rate": 0.4375,
+            "wilson_ci95": [
+              0.230987,
+              0.668214
+            ]
+          },
+          "anchor_section_hit_eligible": {
+            "count": 7,
+            "denominator": 16,
+            "rate": 0.4375,
+            "wilson_ci95": [
+              0.230987,
+              0.668214
+            ]
+          }
+        }
+      },
+      "Papers": {
+        "n": 140,
+        "new_grade_counts": {
+          "0": 7,
+          "1": 7,
+          "2": 126
+        },
+        "new_below_full": {
+          "count": 14,
+          "rate": 0.1,
+          "wilson_ci95": [
+            0.060506,
+            0.160859
+          ]
+        },
+        "new_zero": {
+          "count": 7,
+          "rate": 0.05,
+          "wilson_ci95": [
+            0.024428,
+            0.099607
+          ]
+        },
+        "new_partial": {
+          "count": 7,
+          "rate": 0.05,
+          "wilson_ci95": [
+            0.024428,
+            0.099607
+          ]
+        },
+        "new_below_full_factors": {
+          "n": 14,
+          "anchor_title_hit": {
+            "count": 6,
+            "denominator": 14,
+            "rate": 0.428571,
+            "wilson_ci95": [
+              0.213808,
+              0.674094
+            ]
+          },
+          "grounded_0": {
+            "count": 3,
+            "denominator": 14,
+            "rate": 0.214286,
+            "wilson_ci95": [
+              0.075714,
+              0.475892
+            ]
+          },
+          "hallucination_1": {
+            "count": 3,
+            "denominator": 14,
+            "rate": 0.214286,
+            "wilson_ci95": [
+              0.075714,
+              0.475892
+            ]
+          },
+          "citation_invalid": {
+            "count": 0,
+            "denominator": 14,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.215311
+            ]
+          },
+          "zero_cited_sources": {
+            "count": 0,
+            "denominator": 14,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.215311
+            ]
+          },
+          "explicit_refusal_startswith": {
+            "count": 0,
+            "denominator": 14,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.215311
+            ]
+          },
+          "anchor_section_hit": {
+            "available": false,
+            "reason": "Papers anchors have no section metadata; anchor_section_hit is false by construction for this source"
+          },
+          "anchor_section_hit_eligible": {
+            "available": false,
+            "reason": "Papers anchors have no section metadata; anchor_section_hit is false by construction for this source"
+          }
+        },
+        "new_zero_factors": {
+          "n": 7,
+          "anchor_title_hit": {
+            "count": 3,
+            "denominator": 7,
+            "rate": 0.428571,
+            "wilson_ci95": [
+              0.15822,
+              0.749542
+            ]
+          },
+          "grounded_0": {
+            "count": 3,
+            "denominator": 7,
+            "rate": 0.428571,
+            "wilson_ci95": [
+              0.15822,
+              0.749542
+            ]
+          },
+          "hallucination_1": {
+            "count": 3,
+            "denominator": 7,
+            "rate": 0.428571,
+            "wilson_ci95": [
+              0.15822,
+              0.749542
+            ]
+          },
+          "citation_invalid": {
+            "count": 0,
+            "denominator": 7,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.35433
+            ]
+          },
+          "zero_cited_sources": {
+            "count": 0,
+            "denominator": 7,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.35433
+            ]
+          },
+          "explicit_refusal_startswith": {
+            "count": 0,
+            "denominator": 7,
+            "rate": 0.0,
+            "wilson_ci95": [
+              0.0,
+              0.35433
+            ]
+          },
+          "anchor_section_hit": {
+            "available": false,
+            "reason": "Papers anchors have no section metadata; anchor_section_hit is false by construction for this source"
+          },
+          "anchor_section_hit_eligible": {
+            "available": false,
+            "reason": "Papers anchors have no section metadata; anchor_section_hit is false by construction for this source"
+          }
+        }
+      }
+    }
+  },
+  "retrieval": {
+    "archive_generated": "2026-11-29",
+    "benchmark": "eval_dataset_v1 (596 questions)",
+    "corpus": {
+      "documents": 49713,
+      "passages": 137227,
+      "country_regs_countries": 149,
+      "sources": {
+        "Papers": 36813,
+        "ViroidDB": 9691,
+        "Antivirals": 1670,
+        "CountryRegs": 926,
+        "DPV": 421,
+        "ICTV": 192
+      }
+    },
+    "production_retrieval": "BM25 top-50 + bge-m3 dense top-25 -> RRF (k=60) -> per-doc cap 2 -> struct lookup/expand",
+    "production_rerank": false,
+    "production_hardware": "4 vCPU / 16 GiB",
+    "seconds_per_query": 0.96,
+    "overall": {
+      "n": 596,
+      "hits": 558,
+      "reported_r10": 0.9362,
+      "hit_at_10": 0.936242,
+      "reported_ci95": [
+        0.9137,
+        0.9532
+      ],
+      "wilson_ci95_recomputed": [
+        0.913697,
+        0.953199
+      ],
+      "mrr_reported": 0.5273
+    },
+    "by_source": {
+      "CountryRegs": {
+        "n": 184,
+        "hits": 175,
+        "reported_r10": 0.9511,
+        "hit_at_10": 0.951087,
+        "reported_ci95": [
+          0.9097,
+          0.9741
+        ],
+        "wilson_ci95_recomputed": [
+          0.909668,
+          0.974056
+        ],
+        "mrr_reported": null,
+        "mrr_note": "per-source MRR not present in archived aggregate JSON"
+      },
+      "DPV": {
+        "n": 128,
+        "hits": 115,
+        "reported_r10": 0.8984,
+        "hit_at_10": 0.898438,
+        "reported_ci95": [
+          0.834,
+          0.9397
+        ],
+        "wilson_ci95_recomputed": [
+          0.833975,
+          0.939681
+        ],
+        "mrr_reported": null,
+        "mrr_note": "per-source MRR not present in archived aggregate JSON"
+      },
+      "ICTV": {
+        "n": 144,
+        "hits": 133,
+        "reported_r10": 0.9236,
+        "hit_at_10": 0.923611,
+        "reported_ci95": [
+          0.8684,
+          0.9568
+        ],
+        "wilson_ci95_recomputed": [
+          0.868396,
+          0.956813
+        ],
+        "mrr_reported": null,
+        "mrr_note": "per-source MRR not present in archived aggregate JSON"
+      },
+      "Papers": {
+        "n": 140,
+        "hits": 135,
+        "reported_r10": 0.9643,
+        "hit_at_10": 0.964286,
+        "reported_ci95": [
+          0.9191,
+          0.9847
+        ],
+        "wilson_ci95_recomputed": [
+          0.919123,
+          0.98465
+        ],
+        "mrr_reported": null,
+        "mrr_note": "per-source MRR not present in archived aggregate JSON"
+      }
+    },
+    "available_metrics": [
+      "Hit@10 (overall and per source; from archived hits/n; verified against r10)",
+      "overall MRR (archived aggregate only: 0.5273)",
+      "Wilson 95% CI for Hit@10 (recomputed; matches archived ci95 to 4 decimals)"
+    ],
+    "unavailable_metrics": {
+      "hit_at_1": "not present in archived aggregate JSON; per-question ranked results absent",
+      "hit_at_3": "not present in archived aggregate JSON; per-question ranked results absent",
+      "hit_at_5": "not present in archived aggregate JSON; per-question ranked results absent",
+      "per_source_mrr": "only overall MRR is archived; no per-source MRR values",
+      "ndcg_at_10": "cannot compute: archived JSON has no per-question ranked lists or qrels",
+      "per_question_results": "archived kb_eval_20261129.json contains aggregate values only"
+    },
+    "question_set_mismatch_vs_answer_eval": {
+      "retrieval_n": 596,
+      "answer_eval_n": 594,
+      "retrieval_source_counts": {
+        "CountryRegs": 184,
+        "DPV": 128,
+        "ICTV": 144,
+        "Papers": 140
+      },
+      "answer_eval_source_counts": {
+        "CountryRegs": 183,
+        "DPV": 127,
+        "ICTV": 144,
+        "Papers": 140
+      },
+      "note": "The 596-question retrieval benchmark is not the 594-question clean answer set; source counts differ by +1 CountryRegs and +1 DPV. Do not treat Hit@10 and full-credit rate as two metrics on one shared denominator."
+    },
+    "reference_baselines_note": "Measured on the pre-expansion corpus snapshot; not directly comparable to the production row.",
+    "reference_baselines": {
+      "note": "Measured on the pre-expansion corpus snapshot; not directly comparable to the production row.",
+      "BM25": {
+        "r10": 0.8473,
+        "mrr": 0.7382
+      },
+      "BM25 + ONNX MiniLM reranker": {
+        "r10": 0.906,
+        "mrr": 0.7788
+      }
+    },
+    "not_directly_comparable_to_answer_full_credit": "Retrieval-only Hit@10 measures whether an anchor document appears in top-10 retrieved results; answer full-credit is an internal automated 0/1/2 grade of a generated answer. They use different question sets and different procedures."
+  },
+  "gold_span_availability": {
+    "source_file": "6.knowledge_rag/eval/gold_spans_594.jsonl",
+    "sha256": "8c386738ce99754a1264f9e76f686073f5f84ec1e65fd03958ffb7acc15e4092",
+    "n": 594,
+    "with_nonempty_spans": 470,
+    "rate": 0.791246,
+    "wilson_ci95": [
+      0.756742,
+      0.822006
+    ],
+    "by_source": {
+      "CountryRegs": {
+        "with_spans": 146,
+        "n": 183,
+        "rate": 0.797814,
+        "wilson_ci95": [
+          0.733778,
+          0.849605
+        ]
+      },
+      "DPV": {
+        "with_spans": 105,
+        "n": 127,
+        "rate": 0.826772,
+        "wilson_ci95": [
+          0.751627,
+          0.882729
+        ]
+      },
+      "ICTV": {
+        "with_spans": 110,
+        "n": 144,
+        "rate": 0.763889,
+        "wilson_ci95": [
+          0.688232,
+          0.825832
+        ]
+      },
+      "Papers": {
+        "with_spans": 109,
+        "n": 140,
+        "rate": 0.778571,
+        "wilson_ci95": [
+          0.702872,
+          0.839392
+        ]
+      }
+    },
+    "note": "No gold-span coverage metric is recomputed by this script; this reports only archive availability."
+  },
+  "human_review_kit": {
+    "status": "sampling kit only; no human ratings collected",
+    "seed": 20261217,
+    "sample_size": 150,
+    "frame_n": 594,
+    "source_quotas": {
+      "CountryRegs": 46,
+      "DPV": 32,
+      "ICTV": 37,
+      "Papers": 35
+    },
+    "blind_ab_balance": {
+      "baseline_on_A": 75,
+      "baseline_on_B": 75
+    },
+    "files": [
+      "human_review_sample_150.jsonl",
+      "human_review_sample_150_blind_key.json",
+      "README_human_review.md"
+    ],
+    "protocol_alignment": "Aligns with publication/webserver-study/Study_protocol.md section B and publication/webserver-study/expert.html: 150 paired items, two independent experts, five rubric dimensions (Correctness, Completeness, Support, Citation, Uncertainty), blinded to configuration names, reference answers, prior scores, and internal IDs. Existing private-pilot-v2 Expert-R1/R2 HTML already packages a 150-pair blind review using an unstratified random.sample with a secret seed; this stratified deterministic kit is a companion sampling alternative, not a replacement, and batches must not be merged."
+  },
+  "limitations": [
+    "Full-credit rate (correctness == 2) is an internal automated 0/1/2 rubric metric, not accuracy.",
+    "Questions and reference answers are model-generated (deepseek-chat for all 594; question_label is Other for all 594; confirmed=false for all 594). The judge is a single same-family LLM pass; no independent human validation or adjudication is in these archives. Questions participated in development evaluation and are not an external holdout.",
+    "archived grounded/hallucination labels are not directly comparable old vs new: old records lack source excerpts (sources field absent; judge saw titles only), while new records include 900-character source excerpts and a different evidence context/prompt.",
+    "Four source-stratum tests are exploratory subgroup comparisons, not pre-registered confirmatory tests; raw, Holm, and BH p-values are reported, CIs are pointwise/unadjusted, and overall McNemar p does not model within-document clustering.",
+    "Gold spans are present for only 470/594 questions (79.1%) in the archived gold_spans_594.jsonl; span coverage is not recomputed here and any evidence-coverage claim is bounded to that subset.",
+    "Retrieval archive kb_eval_20261129.json contains only aggregate values for a 596-question retrieval benchmark; Hit@1/3/5, per-source MRR, nDCG@10, and per-question results are unavailable, and 596 vs 594 denominators differ (source counts differ by +1 CountryRegs and +1 DPV). Hit@10 is not answer accuracy.",
+    "Latency values are descriptive single-run archived measurements (server elapsed_ms or client fallback); absolute values depend on tunnel/concurrency/environment and no latency significance test is claimed.",
+    "The old-vs-new comparison bundles configuration changes; it does not isolate a single retrieval component, and no live service call, model inference, re-grading, or archived-file edit was performed here."
+  ]
+}

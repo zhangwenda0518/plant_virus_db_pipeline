@@ -1,0 +1,111 @@
+{
+  "generated": "2026-12-12",
+  "snapshot": "kb_sag2.sqlite rebuilt 2026-12-12 (sag2_pilot.py --build)",
+  "indexed_corpora": [
+    {
+      "name": "Papers",
+      "passages": 63869,
+      "share_pct": 45.6,
+      "documents": 32861,
+      "description": "PubMed / bioRxiv / Crossref / OpenAlex abstracts"
+    },
+    {
+      "name": "ViroidDB",
+      "passages": 36003,
+      "share_pct": 25.7,
+      "documents": 161,
+      "description": "viroids, 161 species-level records"
+    },
+    {
+      "name": "ICTV",
+      "passages": 13376,
+      "share_pct": 9.5,
+      "documents": 192,
+      "description": "family-level taxonomy reports"
+    },
+    {
+      "name": "DPV",
+      "passages": 12291,
+      "share_pct": 8.8,
+      "documents": 365,
+      "description": "Descriptions of Plant Viruses"
+    },
+    {
+      "name": "CountryRegs",
+      "passages": 6807,
+      "share_pct": 4.9,
+      "documents": 926,
+      "description": "quarantine regulations, 149 countries"
+    },
+    {
+      "name": "CNKI",
+      "passages": 4820,
+      "share_pct": 3.4,
+      "documents": 3068,
+      "description": "Chinese records mapped to plant viruses"
+    },
+    {
+      "name": "Antivirals",
+      "passages": 1674,
+      "share_pct": 1.2,
+      "documents": 1670,
+      "description": "compound-virus documents"
+    },
+    {
+      "name": "VirusHostDB",
+      "passages": 1307,
+      "share_pct": 0.9,
+      "documents": 1184,
+      "description": "plant hosts with their known viruses"
+    }
+  ],
+  "indexed_totals": {
+    "passages": 140147,
+    "documents": 40427
+  },
+  "on_demand_tools": [
+    {
+      "name": "Virus Profile",
+      "scope": "5,512 curated virus dossiers"
+    },
+    {
+      "name": "Primers",
+      "scope": "83,830 PCR/qPCR pairs"
+    },
+    {
+      "name": "Structure",
+      "scope": "RVPSD models + UniProt"
+    },
+    {
+      "name": "Literature",
+      "scope": "paper cards with DOI"
+    }
+  ],
+  "platform_card": {
+    "documents": 49771,
+    "passages": 137328,
+    "source": "https://39.106.101.94 Knowledge RAG card"
+  },
+  "loaders": [
+    "_load_ictv",
+    "_load_dpv",
+    "_load_country_regs",
+    "_load_viroid",
+    "_load_papers",
+    "_load_antivirals",
+    "_load_cnki",
+    "_load_virus_host"
+  ],
+  "not_wired": {
+    "viralzone": {
+      "path": "pv_rag/rag-db/viralzone_rag_db/md (131 md)",
+      "reason": "the dump is animal-virus genera plus protein-function entries (capping, polymerase, protease). No plant virus family or genus page is present and several titles failed to parse, so indexing it would only dilute plant-virus recall. Needs a fresh crawl of the plant virus pages."
+    }
+  },
+  "caveats": [
+    "ViroidDB: 161 species-level titles produce 36,003 passages (224 each); the 9,691 the card quotes is the JSON record count, not a document count.",
+    "Papers: 7.literature_tracker/web/data_17cats is absent from this checkout, so 32,861 documents load instead of the 36,813 the card quotes.",
+    "Papers titles include ~101 rows whose title failed to parse (BOM or a bare 'The'), so that document count is very slightly optimistic.",
+    "77 of the 1,184 VirusHostDB entries are viruses rather than plants (satellite / dependent-virus pages); they are labelled 'Virus-associated entry' instead of 'Host plant'."
+  ]
+}

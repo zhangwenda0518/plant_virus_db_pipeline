@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>植物病毒蛋白 3D 结构 | RVPSD 子集</title>
+<title data-i18n="Plant virus protein 3D structures | RVPSD subset|植物病毒蛋白 3D 结构 | RVPSD 子集">植物病毒蛋白 3D 结构 | RVPSD 子集</title>
 <script src="./vendor/3Dmol-min.js"></script>
 <style>
   :root {
@@ -73,7 +73,7 @@
     <div id="toolbar">
       <label>蛋白：</label>
       <select id="protSel" disabled><option>请先选择物种</option></select>
-      <span id="infoLine">左侧选择一个物种开始浏览</span>
+      <span id="infoLine" data-i18n="Select a species on the left to start browsing|左侧选择一个物种开始浏览">左侧选择一个物种开始浏览</span>
     </div>
     <div id="viewer"><div class="placeholder">未加载结构</div></div>
   </div>
@@ -87,6 +87,10 @@
 
 <script src="./vendor/3Dmol-min.js"></script>
 <script>
+function stT(en, zh) {
+  try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
+  try { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? zh : en; } catch (e) { return en; }
+}
 const DATA_URL = './data/structures_index.json';
 const PDB_FA_BASE = './structures_fullatom/';
 const PDB_CA_BASE = './structures/';
@@ -97,7 +101,7 @@ const plddtCls = (v) => v == null ? '' : (v >= 85 ? 'plddt-hi' : v >= 70 ? 'pldd
 
 // ---- AlphaFold pLDDT 四色（复现 RVPSD alphafoldView 配色）----
 const AF_COLORS = { b90: '#0053d6', b70: '#65cbf3', b50: '#ffdb13', b00: '#ff7d45' };
-const AF_LABELS = { b90: '很棒 ≥90', b70: '良好 70–90', b50: '一般 50–70', b00: '差 < 50' };
+const AF_LABELS = { b90: stT('Very high ≥90', '很棒 ≥90'), b70: stT('Confident 70–90', '良好 70–90'), b50: stT('Low 50–70', '一般 50–70'), b00: stT('Very low < 50', '差 < 50') };
 
 function bucketByPlddt(viewer) {
   const seen = new Set(), buckets = {};
@@ -144,7 +148,7 @@ function hideLegend() {
 }
 
 async function initViewer(container, p) {
-  container.innerHTML = '<div class="placeholder">结构加载中…</div>';
+  container.innerHTML = '<div class="placeholder">' + stT('Loading structure…', '结构加载中…') + '</div>';
   try {
     const fas = encodeURIComponent(p.fas) + '.pdb';
     let text = null, mode = null;
@@ -161,7 +165,7 @@ async function initViewer(container, p) {
       const r = await fetch(PDB_CA_BASE + fas);
       if (r.ok) { text = await r.text(); mode = 'CA-trace'; }
     }
-    if (!text) throw new Error('该蛋白暂无结构文件');
+    if (!text) throw new Error(stT('No structure file available for this protein', '该蛋白暂无结构文件'));
     container.innerHTML = '';
     glviewer = $3Dmol.createViewer(container, { backgroundColor: '#f0f2f5' });
     glviewer.addModel(text, 'pdb');
@@ -195,13 +199,13 @@ async function initViewer(container, p) {
     glviewer.render();
     return mode;
   } catch (err) {
-    container.innerHTML = '<div class="placeholder">结构加载失败：' +
+    container.innerHTML = '<div class="placeholder">' + stT('Structure load failed: ', '结构加载失败：') +
       String(err && err.message || err) + '</div>';
     return null;
   }
 }
 
-function selectSpecies(sp) {
+function selectSpecies(sp, prefFas) {
   current = sp;
   document.querySelectorAll('.spItem').forEach(el => el.classList.remove('active'));
   const el = document.querySelector(`.spItem[data-nm="${CSS.escape(sp.name)}"]`);
@@ -217,7 +221,9 @@ function selectSpecies(sp) {
     sel.appendChild(o);
   }
   sel.disabled = false;
-  loadProtein(sorted[0]);
+  const first = (prefFas && sorted.find(p => p.fas === prefFas)) || sorted[0];
+  if (first) sel.value = first.fas;
+  loadProtein(first);
 }
 
 async function loadProtein(p) {
@@ -226,12 +232,12 @@ async function loadProtein(p) {
   const ncbi = p.acc ? ` · <a href="https://www.ncbi.nlm.nih.gov/protein/${p.acc}" target="_blank">NCBI ${p.acc}</a>` : '';
   $('#infoLine').innerHTML =
     `<b>${current.name}</b> — ${p.product}${ncbi} · ` +
-    `平均 pLDDT: <span class="${cls}">${p.plddt ?? '无记录'}</span>` +
-    (p.host ? ` · 宿主: ${p.host.replace(/_/g, ' ')}` : '') +
-    ' · <span id="modeLine">加载中…</span>';
+    `${stT('Mean pLDDT: ', '平均 pLDDT: ')}<span class="${cls}">${p.plddt ?? stT('no record', '无记录')}</span>` +
+    (p.host ? stT(' · host: ', ' · 宿主: ') + p.host.replace(/_/g, ' ') : '') +
+    ' · <span id="modeLine">' + stT('Loading…', '加载中…') + '</span>';
   const mode = await initViewer($('#viewer'), p);
   const ml = document.getElementById('modeLine');
-  if (ml) ml.textContent = mode ? `结构: ${mode}` : '';
+  if (ml) ml.textContent = mode ? stT('Structure: ', '结构: ') + (mode === '全原子' ? stT('full-atom', '全原子') : mode) : '';
 }
 
 function renderList(keyword) {
@@ -246,23 +252,39 @@ function renderList(keyword) {
     d.className = 'spItem' + (current && current.name === sp.name ? ' active' : '');
     d.dataset.nm = sp.name;
     d.innerHTML = `<div class="nm">${sp.name}</div>
-      <div class="meta"><span>${sp.family || '—'}</span><span class="cnt">${sp.count} 蛋白</span></div>`;
+      <div class="meta"><span>${sp.family || '—'}</span><span class="cnt">${sp.count ?? sp.proteins.length} ${stT('proteins', '蛋白')}</span></div>`;
     d.addEventListener('click', () => selectSpecies(sp));
     frag.appendChild(d);
   }
-  if (!items.length) list.innerHTML = '<div style="padding:14px;font-size:12px;color:#7a8699">无匹配物种</div>';
+  if (!items.length) list.innerHTML = '<div style="padding:14px;font-size:12px;color:#7a8699">' + stT('No matching species', '无匹配物种') + '</div>';
   list.appendChild(frag);
 }
 
 fetch(DATA_URL).then(r => r.json()).then(idx => {
   INDEX = idx;
-  $('#statLine').textContent = `${idx.count_species} 个植物病毒种 · ${idx.count_proteins} 个蛋白结构`;
+  $('#statLine').textContent = `${idx.count_species}${stT(' plant virus species · ', ' 个植物病毒种 · ')}${idx.count_proteins}${stT(' protein structures', ' 个蛋白结构')}`;
   renderList('');
   $('#search').addEventListener('input', (e) => renderList(e.target.value));
   $('#protSel').addEventListener('change', (e) => {
     const p = current.proteins.find(x => x.fas === e.target.value);
     loadProtein(p);
   });
+  // 深链：/structures3d/lite.html?species=<name>[&fas=<fas>]
+  const qp = new URLSearchParams(location.search);
+  const wantSp = (qp.get('species') || qp.get('virus') || '').trim();
+  if (wantSp) {
+    const low = wantSp.toLowerCase();
+    const hit = INDEX.species.find(sp => (sp.name || '').toLowerCase() === low) ||
+      INDEX.species.find(sp => (sp.name || '').toLowerCase().includes(low));
+    if (hit) {
+      $('#search').value = hit.name;
+      try { renderList(hit.name); } catch (e) { renderList(''); }
+      selectSpecies(hit, qp.get('fas') || '');
+    } else {
+      $('#infoLine').textContent = stT('Species not found: ', '未找到物种：') + wantSp;
+      renderList(wantSp);
+    }
+  }
 });
 </script>
 <script src="/lib/ai-assistant.js?v=13" data-context="structures" defer>

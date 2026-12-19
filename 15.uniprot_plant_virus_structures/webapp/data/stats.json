@@ -1,55 +1,79 @@
 {
- "built": "2026-10-16T13:47:52",
- "uniprot_release": "2026_03",
- "query": "(taxonomy_id:10239) AND virus_host_id:33090 AND virus_host_id:35493",
- "proteins": 4810,
- "species": 413,
- "reviewed": 1274,
- "own": 1254,
- "any": 4587,
- "none": 223,
- "own_pct": 26.1,
- "any_pct": 95.4,
+ "built": "2026-12-07T00:42:32",
+ "scope": "每物种一个代表基因组的蛋白；仅植物宿主病毒",
+ "index": "structures_index.tsv",
+ "index_rows": 16869,
+ "proteins": 13519,
+ "species": 4448,
+ "reviewed": 0,
+ "own": 12734,
+ "any": 12734,
+ "none": 785,
+ "own_pct": 94.2,
+ "any_pct": 94.2,
+ "excluded_proteins": 3350,
+ "excluded_genome_proteins": 3315,
+ "excluded_nonplant_species": 24,
+ "excluded_nonplant_proteins": 35,
+ "excluded_records": [
+  {
+   "genome": "NZ_CP011102.1",
+   "proteins": 3167,
+   "reason": "Paenilisteria weihenstephanensis（细菌，3.4 Mb 染色体）"
+  },
+  {
+   "genome": "PX883867.1",
+   "proteins": 130,
+   "reason": "Macropharyngodon choati ranavirus（鱼虹彩病毒）"
+  },
+  {
+   "genome": "PX991550.1",
+   "proteins": 18,
+   "reason": "Tetraselmis striata virus（绿藻病毒）"
+  }
+ ],
  "by_src": {
-  "BFVD": 4366,
-  "RVPSD": 910,
-  "AFDB": 435,
-  "SELF": 142,
-  "PDB": 80
+  "RVPSD": 10250,
+  "HOMOLOGY": 9727,
+  "AF3": 4381,
+  "SELF": 1272,
+  "ESM": 1088
  },
  "combos": {
-  "BFVD 同源(簇代表)": 3333,
-  "BFVD,RVPSD": 548,
-  "AFDB,BFVD,RVPSD": 258,
-  "无任何结构": 223,
-  "AFDB,BFVD": 158,
-  "自建折叠": 142,
-  "RVPSD AF2": 57,
-  "BFVD,PDB": 31,
-  "BFVD,PDB,RVPSD": 30,
-  "AFDB,RVPSD": 8,
-  "PDB 实验结构": 6,
-  "PDB,RVPSD": 5,
-  "AFDB,BFVD,PDB": 4,
-  "AFDB,BFVD,PDB,RVPSD": 4,
-  "AFDB 自身预测": 3
+  "RVPSD + 同源": 8274,
+  "RVPSD + AF3 + 同源": 1431,
+  "AF3 + SELF": 1226,
+  "无任何结构": 785,
+  "AF3": 621,
+  "AF3 + ESM": 613,
+  "RVPSD + AF3 + ESM": 442,
+  "RVPSD + AF3": 48,
+  "RVPSD + ESM": 33,
+  "SELF": 24,
+  "RVPSD + SELF + 同源": 22
  },
- "species_full_own": 100,
- "species_partial_own": 158,
- "species_zero_own": 155,
- "species_any": 258,
+ "species_full_own": 3678,
+ "species_partial_own": 397,
+ "species_zero_own": 373,
+ "species_any": 4075,
  "pending": {
-  "P1-reviewed(≤2700aa)": 14,
-  "P2-unreviewed(≤2700aa)": 26,
-  "P3-多聚蛋白(>2700aa,需切分)": 183,
-  "P4-极小(<50aa)": 0
+  "P2-≤2700aa(待预测)": 538,
+  "P3->2700aa(需切分)": 244,
+  "P4-<50aa": 3
  },
+ "model_inventory": {
+  "AF3": 10151,
+  "ESM": 3181,
+  "SELF": 2746,
+  "HOMOLOGY": 12293,
+  "RVPSD_indexed": 9760
+ },
+ "coverage_basis": "索引 sources / rvpsd_model / af3_model 与磁盘 AF3、ESMFold2、SELF、HOMOLOGY 模型文件取并集；PDB/AFDB/BFVD 未映射，不计入",
  "pipeline_notes": {
-  "sifts_delta": 4,
-  "afdb_probe": "435 hit / 4,375 miss（4,810 全探测）",
-  "bfvd_hit": 4366,
-  "rvpsd_bridge": "GenBank ProteinId 精确桥接 9,122 对",
-  "removed_alga": "1,993 条 / 8 物种（removed_green_alga_viruses.tsv）",
-  "gcva_batch": 6
+  "索引": "structures_index.tsv（16,869 条，每物种一个代表基因组）",
+  "排除": "3 个非植物基因组 3,315 条（细菌 3,167 / 鱼 130 / 绿藻 18） + 非植物物种清单 24 种 35 条",
+  "结构来源": "RVPSD AF2 / AF3 / ESMFold2 / SELF 自折叠 / Modeller 同源；单源计数可重叠",
+  "覆盖判定": "任一来源有模型即计入；PDB/AFDB/BFVD 因新索引无 protein_ids/BFVD 字段映射，暂不计入",
+  "缺口": "785 条无任何结构模型"
  }
 }

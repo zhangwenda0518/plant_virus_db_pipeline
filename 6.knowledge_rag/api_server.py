@@ -16,9 +16,64 @@ from retriever import (
     identity_answer,
 )
 from research_api import register_research_routes
+import answer_prompt
+import structured_retrieval as sr
+
+sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
 
 app = Flask(__name__)
+pvdb_sso.install_identity(app)
 kb = None
+
+# 2026-12: per-virus profile JSON (regulations / diseases / outbreaks / control)
+REPO_ROOT = Path(__file__).resolve().parent.parent
+VIRUS_PAGES_DIR = REPO_ROOT / "docs" / "data" / "virus_pages"
+SEARCH_INDEX = REPO_ROOT / "docs" / "data" / "global_search_index.json"
+_LOCAL_VIRUS_INDEX = {"mtime": None, "records": []}
+
+
+def _local_virus_records():
+    """Read the core search index directly (same machine; avoids HTTP timeout)."""
+    try:
+        mtime = SEARCH_INDEX.stat().st_mtime
+        if _LOCAL_VIRUS_INDEX.get("mtime") == mtime:
+            return _LOCAL_VIRUS_INDEX["records"]
+        doc = json.loads(SEARCH_INDEX.read_text(encoding="utf-8"))
+        recs = [r for r in (doc.get("records") or []) if r.get("t") == "virus"]
+        _LOCAL_VIRUS_INDEX["mtime"] = mtime
+        _LOCAL_VIRUS_INDEX["records"] = recs
+        return recs
+    except Exception:
+        return []
+
+
+def _local_virus_lookup(entity):
+    raw = (entity or "").strip().lower()
+    if not raw:
+        return None
+    variants = [raw]
+    base = re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", raw).strip()
+    if base and base not in variants:
+        variants.append(base)
+    # "Tomato yellow leaf curl virus-Israel" / "... - Israel" -> species base
+    base2 = re.split(r"\s*[-–—]\s*", base)[0].strip()
+    if base2 and base2 not in variants:
+        variants.append(base2)
+    recs = _local_virus_records()
+    for ent in variants:
+        exact = [r for r in recs if str(r.get("n") or "").strip().lower() == ent]
+        if exact:
+            return exact[0]
+        alias = [r for r in recs
+                 if any(str(a).strip().lower() == ent for a in (r.get("a") or []))]
+        if alias:
+            return alias[0]
+    for ent in variants:
+        sub = [r for r in recs if ent in str(r.get("n") or "").lower()]
+        if sub:
+            return sub[0]
+    return None
 
 # ---- 安全护栏 ----
 # SSRF：LLM 端点只允许 DeepSeek 官方主机（客户端传入 base_url/api_url 时同样校验）。
@@ -36,6 +91,29 @@ FRAG_CHARS = int(os.environ.get("KNOWLEDGE_FRAG_CHARS", "1600"))
 PER_DOC_LIMIT = int(os.environ.get("KNOWLEDGE_PER_DOC", "2"))
 # DPV/ICTV entries get one extra passage; country files must not
 STRUCT_CAP_BONUS = int(os.environ.get("KNOWLEDGE_STRUCT_CAP_BONUS", "1"))
+# Section-aware post-retrieval enhancement (query-hint re-rank, CountryRegs /
+# DPV / ICTV same-document supplementary section, near-duplicate filtering).
+# KNOWLEDGE_STRUCT_ENHANCE=0 restores the previous retrieval output exactly.
+STRUCT_ENHANCE = os.environ.get("KNOWLEDGE_STRUCT_ENHANCE", "1") not in ("0", "false", "False")
+try:
+    STRUCT_EXTRA_CHARS = int(os.environ.get("KNOWLEDGE_STRUCT_EXTRA_CHARS", "700"))
+except ValueError:
+    STRUCT_EXTRA_CHARS = 700
+try:
+    STRUCT_MAX_EXTRA = int(os.environ.get("KNOWLEDGE_STRUCT_MAX_EXTRA", "3"))
+except ValueError:
+    STRUCT_MAX_EXTRA = 3
+# Output token budget for generation. Concise prompt targets 150-450 words;
+# 1800 keeps room for detailed comparisons while bounding runaway answers.
+# KNOWLEDGE_MAX_TOKENS=2500 restores the previous hard-coded cap.
+try:
+    MAX_TOKENS = int(os.environ.get("KNOWLEDGE_MAX_TOKENS", "1800"))
+except ValueError:
+    MAX_TOKENS = 1800
+# Overlap the backbone hybrid retrieval with the aspect-decomposition LLM call
+# (network wait) so query latency does not add the two budgets. Set
+# KNOWLEDGE_ASPECT_OVERLAP=0 for the old sequential order.
+ASPECT_OVERLAP = os.environ.get("KNOWLEDGE_ASPECT_OVERLAP", "1") not in ("0", "false", "False")
 
 
 def _llm_url_allowed(url: str) -> bool:
@@ -85,13 +163,17 @@ def _load_env():
 
 # ---- 会话历史（按浏览器 cookie 身份保存，SQLite 持久化）----
 CHAT_DB = Path(os.environ.get("KNOWLEDGE_CHAT_DB", "/opt/plant_virus_db/knowledge_chats.db"))
+SSO_DAILY_QUERIES = int(os.environ.get("PVDB_RAG_DAILY_QUERIES", "100"))
 
 
 def _db():
     conn = sqlite3.connect(CHAT_DB)
     conn.execute("""CREATE TABLE IF NOT EXISTS conversations(
         id TEXT PRIMARY KEY, client_id TEXT NOT NULL,
-        title TEXT, created_at TEXT)""")
+        user_id TEXT DEFAULT '', title TEXT, created_at TEXT)""")
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(conversations)")]
+    if "user_id" not in cols:
+        conn.execute("ALTER TABLE conversations ADD COLUMN user_id TEXT DEFAULT ''")
     conn.execute("""CREATE TABLE IF NOT EXISTS messages(
         id INTEGER PRIMARY KEY AUTOINCREMENT, conv_id TEXT NOT NULL,
         role TEXT NOT NULL, content TEXT NOT NULL,
@@ -102,12 +184,44 @@ def _db():
 
 
 def _ensure_client():
-    """匿名客户端身份：cookie pvdb_cid（比 IP 准——同一出口 IP 不会串）。"""
+    """Logged-in users use the SSO uid (cross-device history); guests keep pvdb_cid."""
+    user = pvdb_sso.current_user(request)
+    if user:
+        cid = user["uid"]
+        old = request.cookies.get("pvdb_cid")
+        if old and old != cid:
+            # First login in this browser: claim the anonymous conversation list.
+            try:
+                conn = _db()
+                conn.execute("UPDATE conversations SET client_id=?, user_id=? "
+                             "WHERE client_id=?", (cid, user["uid"], old))
+                conn.commit()
+                conn.close()
+            except Exception:
+                pass
+        return cid
     cid = request.cookies.get("pvdb_cid")
     if not cid or len(cid) < 8:
         cid = uuid.uuid4().hex
         g.new_cid = cid
     return cid
+
+
+def _sso_uid():
+    user = pvdb_sso.current_user(request)
+    return user.get("uid") if user else ""
+
+
+def _quota_gate():
+    user = pvdb_sso.current_user(request)
+    if not user:
+        return None
+    ok, used = pvdb_sso.quota_consume(str(CHAT_DB), "rag",
+                                      user["uid"], SSO_DAILY_QUERIES)
+    if not ok:
+        return jsonify({"error": "daily query limit reached for this account",
+                        "used": used, "limit": SSO_DAILY_QUERIES}), 429
+    return None
 
 
 @app.after_request
@@ -200,7 +314,11 @@ def _paper_struct(r):
                 continue
             in_body = True
         body.append(line)
-    abstract = "\n".join(body).strip() or text
+    abstract = "\n".join(body).strip()
+    # Many paper records are metadata-only. Showing "Journal: ... Virus: ..."
+    # as the abstract is worse than showing nothing, so mark it absent.
+    if abstract.startswith(("Journal:", "Virus:", "Host:", "First author:")):
+        abstract = ""
     doi = (r.get("doi") or "").strip()
     pmid = (r.get("pmid") or "").strip()
     if doi:
@@ -240,8 +358,20 @@ def _build_sources(results):
         seen.add(key)
         s = {"ref": i, "title": r["title"], "source": r["source"],
              "section": r.get("section") or ""}
+        try:
+            extra_secs = sr.extra_sections(r, primary_label=r.get("section") or "")
+            if extra_secs:
+                base_sec = r.get("section") or ""
+                s["sections"] = ([base_sec] if base_sec else []) + extra_secs
+        except Exception:  # noqa: BLE001
+            pass
         if r.get("text"):
-            s["text"] = r["text"][:600]
+            body = r["text"]
+            supp = r.get("supplement_text") or ""
+            if supp and len(body) > 600:
+                s["text"] = (body[:340].rstrip() + " … " + supp[:240].rstrip())[:600]
+            else:
+                s["text"] = body[:600]
         if r.get("doi"):
             s["doi"] = r["doi"]
             s["url"] = f"https://doi.org/{r['doi']}"
@@ -326,21 +456,44 @@ def _hybrid_code() -> str:
 # the degraded path (this is how "Nicaraguan" lost its own documents).
 _RETRIEVAL_DEGRADED = {"busy": 0, "timeout": 0, "error": 0}
 
+# Hybrid document search is ~3-5 s on the 4-vCPU host. Cache the assembled
+# document-level response for repeat queries (page examples, Back/Forward,
+# multiple users asking the same hot virus). The KB is static until restart.
+_SEARCH_CACHE = {}
+_SEARCH_CACHE_LOCK = threading.Lock()
+_SEARCH_CACHE_TTL = 600
+_SEARCH_CACHE_MAX = 64
+SEARCH_FULL_LIMIT = 40   # documents cached per query; UI shows 20 then loads 40
+
 
 def _bump_degraded(kind: str) -> None:
     if kind in _RETRIEVAL_DEGRADED:
         _RETRIEVAL_DEGRADED[kind] += 1
 
 
-def _hybrid_retrieve(q, top_k=8, per_doc_limit=None, priority=False, rerank=None):
-    """Hybrid search with a deadline; falls back to plain BM25 on any failure."""
+def _hybrid_retrieve(q, top_k=8, per_doc_limit=None, priority=False, rerank=None,
+                     diversify=False):
+    """Hybrid search with a deadline; falls back to plain BM25 on any failure.
+
+    diversify=True disables struct lookup/expand for document-level search:
+    expansion can fill all top-k slots with one entity's sections, which is
+    useful context for the LLM but wrong for a result list.
+    """
     per_doc_limit = PER_DOC_LIMIT if per_doc_limit is None else per_doc_limit
+    kb_inst = None
     base = None
-    try:
-        kb_inst = get_kb()
-        base = kb_inst.search(q, top_k=top_k, per_doc_limit=per_doc_limit)
-    except Exception:
-        base = []
+
+    def _fallback():
+        """BM25 fallback, computed only when the hybrid leg actually fails."""
+        nonlocal base, kb_inst
+        if base is None:
+            try:
+                kb_inst = kb_inst or get_kb()
+                base = kb_inst.search(q, top_k=top_k, per_doc_limit=per_doc_limit)
+            except Exception:
+                base = []
+        return base
+
     try:
         # The base query must not silently degrade to BM25 just because the
         # slot table is full (that is what lost "Nicaraguan" its own documents
@@ -349,31 +502,53 @@ def _hybrid_retrieve(q, top_k=8, per_doc_limit=None, priority=False, rerank=None
                else _HYBRID_SEM.acquire(blocking=False))
         if not got:
             _bump_degraded("busy")
-            return base, "busy"
+            return _fallback(), "busy"
         ex = ThreadPoolExecutor(max_workers=1)
-        fut = ex.submit(_hybrid_worker, q, top_k, per_doc_limit, rerank)
+        fut = ex.submit(_hybrid_worker, q, top_k, per_doc_limit, rerank, diversify)
         fut.add_done_callback(lambda _f: _HYBRID_SEM.release())
         try:
             rows, info = fut.result(timeout=HYBRID_TIMEOUT)
-            return (rows if rows else base), ("ok" if rows else "empty")
+            return (rows if rows else _fallback()), ("ok" if rows else "empty")
         except FutureTimeout:
             _bump_degraded("timeout")
-            return base, "timeout"
+            return _fallback(), "timeout"
         except Exception as e:  # noqa: BLE001
             _bump_degraded("error")
-            return base, "error: %s" % str(e)[:80]
+            return _fallback(), "error: %s" % str(e)[:80]
         finally:
             ex.shutdown(wait=False)
     except Exception:
         _bump_degraded("error")
-        return base, "error"
+        return _fallback(), "error"
 
 
-def _hybrid_worker(q, top_k, per_doc_limit, rerank=None):
+def _hybrid_worker(q, top_k, per_doc_limit, rerank=None, diversify=False):
     from hybrid import hybrid_search
     rr = HYBRID_RERANK if rerank is None else int(rerank)
-    rows, info = hybrid_search(q, top_k=top_k, per_doc_limit=per_doc_limit,
-                               rerank=rr if rr > 0 else 0)
+    # apply_doc_cap tops up with same-document overflow when the pool is
+    # doc-poor. That is right for LLM context but wrong for a result list, so
+    # ask for a wider pool and impose a strict cap afterwards.
+    ask_k = max(top_k * 3, 80) if diversify else top_k
+    rows, info = hybrid_search(
+        q, top_k=ask_k, per_doc_limit=per_doc_limit,
+        rerank=rr if rr > 0 else 0,
+        # A family chapter has dozens of sections; the default 50-candidate
+        # BM25 pool can be 100% one document. Widen it so the strict cap below
+        # actually has other documents to promote.
+        bm25_k=200 if diversify else 50,
+        expand_struct=0 if diversify else None,
+        struct_lookup=0 if diversify else None)
+    if diversify:
+        out, seen = [], {}
+        for r in rows:
+            key = (r.get("source", ""), r.get("title", ""))
+            if seen.get(key, 0) >= per_doc_limit:
+                continue
+            seen[key] = seen.get(key, 0) + 1
+            out.append(r)
+            if len(out) >= top_k:
+                break
+        rows = out
     for r in rows:
         r.setdefault("fields", {})
         r.setdefault("score", 0)
@@ -471,27 +646,47 @@ def _decompose_aspects(q):
 def _multiaspect_retrieve(q, top_k=12, per_doc_limit=None):
     """Backbone full-query hybrid + parallel per-aspect hybrids, round-robin merged."""
     per_doc_limit = PER_DOC_LIMIT if per_doc_limit is None else per_doc_limit
-    aspects = _decompose_aspects(q)
-    if len(aspects) <= 1:
-        rows, note = _hybrid_retrieve(q, top_k, per_doc_limit, priority=True)
-        if MULTIASPECT_ENABLED:
-            note = (note + " · aspects:1").strip()
-        return rows, note, aspects
-    per_aspect = max(4, top_k // 3)
-    aspect_rows = {}
-    ex = ThreadPoolExecutor(max_workers=min(3, len(aspects)))
-    try:
-        futs = {a: ex.submit(_hybrid_retrieve, a, per_aspect, per_doc_limit, False, 0)
-                for a in aspects[:3]}
-        for a, f in futs.items():
+    # The aspect decomposition is an LLM network wait; start the backbone
+    # hybrid retrieval first so the two overlap (same queries, same output).
+    base_fut = None
+    base_ex = None
+    if MULTIASPECT_ENABLED and ASPECT_OVERLAP:
+        base_ex = ThreadPoolExecutor(max_workers=1)
+        base_fut = base_ex.submit(_hybrid_retrieve, q, top_k, per_doc_limit, True)
+
+    def _base_result():
+        if base_fut is not None:
             try:
-                rows_a, _note_a = f.result(timeout=HYBRID_TIMEOUT + 1)
-                aspect_rows[a] = rows_a or []
+                return base_fut.result(timeout=HYBRID_TIMEOUT + 5)
             except Exception:  # noqa: BLE001
-                aspect_rows[a] = []
+                return _hybrid_retrieve(q, top_k, per_doc_limit, priority=True)
+        return _hybrid_retrieve(q, top_k, per_doc_limit, priority=True)
+
+    try:
+        aspects = _decompose_aspects(q)
+        if len(aspects) <= 1:
+            rows, note = _base_result()
+            if MULTIASPECT_ENABLED:
+                note = (note + " · aspects:1").strip()
+            return rows, note, aspects
+        per_aspect = max(4, top_k // 3)
+        aspect_rows = {}
+        ex = ThreadPoolExecutor(max_workers=min(3, len(aspects)))
+        try:
+            futs = {a: ex.submit(_hybrid_retrieve, a, per_aspect, per_doc_limit, False, 0)
+                    for a in aspects[:3]}
+            for a, f in futs.items():
+                try:
+                    rows_a, _note_a = f.result(timeout=HYBRID_TIMEOUT + 1)
+                    aspect_rows[a] = rows_a or []
+                except Exception:  # noqa: BLE001
+                    aspect_rows[a] = []
+        finally:
+            ex.shutdown(wait=False)
+        base_rows, base_note = _base_result()
     finally:
-        ex.shutdown(wait=False)
-    base_rows, base_note = _hybrid_retrieve(q, top_k, per_doc_limit, priority=True)
+        if base_ex is not None:
+            base_ex.shutdown(wait=False)
     lists = [base_rows] + [aspect_rows[a] for a in aspects[:3] if aspect_rows.get(a)]
     seen, out, docc = set(), [], {}
     rank = 0
@@ -685,21 +880,87 @@ def _plan_tools(q, results, L):
 
 
 def _tool_virus_profile(entity):
-    data = _api_get("search", {"q": entity, "type": "virus", "limit": 6})
-    hits = data.get("data") or []
+    # Local-first: the index lives on the same machine, so a gateway hiccup or
+    # a 5–10 s HTTP timeout must not drop the profile tool.
+    local = _local_virus_lookup(entity)
+    hits = [local] if local else []
+    if not hits:
+        data = _api_get("search", {"q": entity, "type": "virus", "limit": 6})
+        hits = data.get("data") or []
     if not hits:
         return None
     exact = [h for h in hits
              if str(h.get("n") or "").strip().lower() == entity.strip().lower()]
     rec = exact[0] if exact else hits[0]
+    # 2026-12: 补齐新路由深链（/explore/、病害、检疫、疫情），旧结果只带
+    # primers/phylo 两条；前端与模型都依赖 links 指路。
+    links = dict(rec.get("x") or {})
+    name_q = urllib.parse.quote(rec.get("n") or entity)
+    links.setdefault("profile", rec.get("u") or f"/viruspage/?name={name_q}")
+    links.setdefault("explore", "/explore/")
+    links.setdefault("diseases", f"/diseases/?virus={name_q}")
+    links.setdefault("regulatory", f"/regulatory/?virus={name_q}")
+    links.setdefault("alerts", f"/alerts/?virus={name_q}")
+    links.setdefault("knowledge", f"/knowledge/?aq={name_q}")
+    # 2026-12: 把档案 JSON 里的检疫/病害/疫情/防控明细带进工具结果，
+    # 让 KB agent 能逐条引用，而不是只知道计数。
+    profile = {}
+    slug = str(rec.get("slug") or "").strip()
+    if slug:
+        p = VIRUS_PAGES_DIR / f"{slug}.json"
+        if p.exists():
+            try:
+                bundle = json.loads(p.read_text(encoding="utf-8"))
+                regs = (bundle.get("regulations") or {}).get("rows") or []
+                dis = (bundle.get("diseases") or {}).get("rows") or []
+                outb = (bundle.get("outbreaks") or {}).get("rows") or []
+                ctrl = (bundle.get("control") or {}).get("strategies") or []
+                profile = {
+                    "slug": slug,
+                    "regulations": [{
+                        "jurisdiction": r.get("jurisdiction"),
+                        "iso3": r.get("iso3"),
+                        "status": r.get("status_raw") or r.get("status_group"),
+                        "authority": r.get("authority"),
+                        "year": r.get("year") or str(r.get("effective_date") or "")[:4],
+                        "source_url": r.get("source_url"),
+                    } for r in regs[:8]],
+                    "diseases": [{
+                        "name": d.get("name"),
+                        "confidence": d.get("confidence"),
+                        "evidence": d.get("n_supported") or d.get("n_candidate"),
+                        "url": d.get("url") or (d.get("pvdcdb") or {}).get("url"),
+                    } for d in dis[:8]],
+                    "outbreaks": [{
+                        "date": r.get("date"),
+                        "country": r.get("country"),
+                        "title": (r.get("title") or "")[:180],
+                        "source": r.get("source"),
+                        "url": r.get("url") or r.get("source_url"),
+                    } for r in outb[:5]],
+                    "control": [{
+                        "key": s.get("key"),
+                        "name": s.get("name_en") or s.get("name_zh"),
+                        "name_zh": s.get("name_zh"),
+                        "confidence": s.get("confidence"),
+                    } for s in ctrl[:6]],
+                    "ai_summary": {
+                        "en": (REPO_ROOT / "docs/data/virus_ai_summaries" / f"{slug}.en.json").exists(),
+                        "zh": (REPO_ROOT / "docs/data/virus_ai_summaries" / f"{slug}.zh.json").exists(),
+                        "url": links.get("profile"),
+                    },
+                }
+            except Exception:
+                profile = {}
     return {
         "name": rec.get("n") or entity,
         "summary": rec.get("s") or "",
         "aliases": [a for a in (rec.get("a") or []) if a][:8],
         "counts": rec.get("c") or {},
         "url": rec.get("u") or "",
-        "links": rec.get("x") or {},
+        "links": links,
         "image": rec.get("img") or "",
+        "profile": profile,
     }
 
 
@@ -918,6 +1179,34 @@ def _tool_outputs(tool_data):
             text += f"\nCounts: {count_txt}"
         if p.get("aliases"):
             text += "\nAliases: " + ", ".join(p["aliases"][:6])
+        prof = p.get("profile") or {}
+        regs = prof.get("regulations") or []
+        if regs:
+            text += "\nQuarantine status: " + "; ".join(
+                f"{r.get('jurisdiction')} — {r.get('status')}"
+                + (f" ({r.get('year')})" if r.get("year") else "")
+                + (f" [{r.get('source_url')}]" if r.get("source_url") else "")
+                for r in regs[:6])
+        dis = prof.get("diseases") or []
+        if dis:
+            text += "\nLinked diseases: " + "; ".join(
+                f"{d.get('name')} ({d.get('confidence') or 'n/a'})" for d in dis[:6])
+        outb = prof.get("outbreaks") or []
+        if outb:
+            text += "\nOutbreaks: " + "; ".join(
+                f"{r.get('date') or ''} {r.get('country') or ''} {r.get('title') or ''}".strip()
+                for r in outb[:4])
+        ctrl = prof.get("control") or []
+        if ctrl:
+            text += "\nControl: " + "; ".join(
+                (s.get("name") or s.get("name_zh") or s.get("key") or "") for s in ctrl[:5])
+        if prof.get("ai_summary"):
+            ai = prof["ai_summary"]
+            if ai.get("en") or ai.get("zh"):
+                text += f"\nAI Summary available: {ai.get('url') or ''}"
+        if p.get("links"):
+            text += "\nDeep links: " + "; ".join(
+                f"{k}={v}" for k, v in p["links"].items() if v)
         frags.append({"header": p.get("name") or "", "text": text,
                       "source": "Virus Profile", "title": p.get("name") or "",
                       "url": p.get("url") or ""})
@@ -997,6 +1286,50 @@ def _source_digest(results):
     return " · ".join(f"{k} {v}" for k, v in counts.most_common())
 
 
+def _section_label(r):
+    """Leaf section plus its genus/species context (ICTV concatenates chapters)."""
+    sec = (r.get("section") or "").strip()
+    tx = (r.get("taxon") or "").strip()
+    if not sec:
+        return ""
+    if tx and not re.match(r"^(Family|Genus|Species):", sec, re.I):
+        return f"{tx} › {sec}"
+    return sec
+
+
+def _frag_header(i, r):
+    """Fragment header: provenance + all sections included in expanded text."""
+    h = f"[{i}] [{r['source']}] {r['title']}"
+    sec = _section_label(r)
+    if sec:
+        h += f" — Section: {sec}"
+    try:
+        extra = sr.extra_sections(r, primary_label=sec)
+        if extra:
+            h += f" (also includes: {'; '.join(extra)})"
+    except Exception:  # noqa: BLE001
+        pass
+    if r["source"] == "Papers":
+        prov = []
+        if r.get("year"): prov.append(r["year"])
+        if r.get("doi"): prov.append(f"doi:{r['doi']}")
+        elif r.get("pmid"): prov.append(f"PMID:{r['pmid']}")
+        if prov: h += f" ({', '.join(prov)})"
+    return h
+
+
+def _frag_text(r):
+    """Per-result character budget (expanded results get bounded extra room)."""
+    text = r.get("text") or ""
+    cap = r.get("frag_chars")
+    try:
+        cap = int(cap) if cap else FRAG_CHARS
+    except (TypeError, ValueError):
+        cap = FRAG_CHARS
+    cap = max(FRAG_CHARS, min(cap, FRAG_CHARS + max(0, STRUCT_EXTRA_CHARS) + 64))
+    return text[:cap]
+
+
 def _build_messages(sys_prompt, history, ctx, q):
     msgs = [{"role": "system", "content": sys_prompt}]
     for m in history:
@@ -1013,7 +1346,7 @@ def _iter_llm(api_url, api_key, model, msgs):
         api_url,
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         json={"model": model, "messages": msgs, "temperature": 0.2,
-              "max_tokens": 2500, "stream": True},
+              "max_tokens": MAX_TOKENS, "stream": True},
         timeout=(15, 180),
         stream=True,
     ) as r:
@@ -1048,64 +1381,60 @@ def _sse(event, payload):
     return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
-SYS_PROMPT = """You are a plant virology expert assistant. Answer the question using ONLY the numbered fragments retrieved from the knowledge base and the platform's structured tools (Virus Profile, Primers, Structure, Literature). Fragments may come from ICTV taxonomy reports, DPV virus descriptions, ViroidDB records, research paper abstracts, antiviral compound profiles, and tool results.
-Answer structure (be thorough and informative):
-1) Direct answer — state the key fact(s) first, in 1-3 sentences. **Bold** the key conclusion, virus names and numbers, and end each claim with its [N] citation.
-2) Key details — expand with ### subsections and bullet lists covering all relevant aspects found in the fragments: taxonomy, host range, transmission (vector species, mode), symptoms, genome organization, detection methods, geographic distribution, control measures, affected crops — whichever the fragments support. When comparing multiple viruses / hosts / compounds side by side, present the data as a compact markdown table (| col | col |, ≤6 columns) instead of long bullet lists.
-3) Mechanisms & evidence — mechanisms and experimental numbers (**bold** the numbers) with citations. When the fragments contain mathematical relations, formulas or model equations, write them in LaTeX: inline $...$ or display $$...$$.
-4) Practical notes — if fragments mention detection or management options, summarize them as short bullets.
-Formatting rules:
-- Always valid markdown: **bold** key facts, ### section headings, bullet lists, tables for comparisons, `code` spans for sequences / accession IDs / primer names (never LaTeX for sequences).
-- Coverage pass: before writing, scan EVERY fragment and list the distinct facts relevant to the question; the answer must cover all of them (group minor ones into bullets). If an aspect relevant to the question is absent from the fragments, say so in one line.
-- No HTML, no images. Never invent tables or formulas — every cell and every symbol must come from the fragments.
-Structured extras (only when the fragments state them; never invent):
-- Process diagram: when fragments describe a transmission cycle or a stepwise workflow (detection steps, management decision path), append a ```mermaid block (flowchart TD or LR) whose nodes and arrows use ONLY the stated relationships, with short labels.
-- Full taxonomy lineage: add one line `::taxonomy Realm › ... › Genus › Species` when the fragments state the chain.
-- Many hosts: add a line `::hosts Name1, Name2, ...` with Latin binomials.
-- Many countries: add a line `::countries A, B, ...`.
-Tool-result rules:
-- Primer fragments: report the pair ID, type, forward/reverse sequences, Tm and product size.
-- Structure fragments: report the model accession, protein/product and pLDDT.
-- Literature fragments: cite the paper title and year.
-- Virus Profile fragments: use the taxonomy, host and count summary; mention which follow-up modules have data.
-Citation rules:
-- Cite fragments with [N] markers, attaching each claim to the fragment(s) that support it.
-- Cite accurately: attach [N] ONLY to claims that fragment directly supports — never attach citations to general background or filler statements the fragment does not specifically address.
-- If the fragments do not contain part of what was asked, say explicitly what is missing — never fabricate.
-Answer in the same language as the question (English question → English answer; 中文提问 → 中文回答). Keep scientific names in Latin. Length: comprehensive when the fragments support it — typically 400-900 words."""
+SYS_PROMPT = answer_prompt.SYS_PROMPT
 
 
 EVIDENCE_MODE = os.environ.get("KNOWLEDGE_EVIDENCE_MODE", "soft")
-_EVIDENCE_HARD = (
-    "\n\nEVIDENCE WARNING: the retrieved fragments cover only part of this "
-    "question. If they do not directly support the specific fact asked, reply "
-    "exactly \"Relevant information was not found in the database.\" (English) "
-    "or \"数据库中暂未找到与该问题直接相关的结论。\" (Chinese). Do not answer "
-    "from adjacent or tangential facts."
-)
-_EVIDENCE_SOFT = (
-    "\n\nEVIDENCE NOTE: the retrieved fragments may cover only part of this "
-    "question. Answer every part the fragments DO support, citing [n] for each "
-    "claim; for parts they do not support, state that in one short sentence "
-    "instead of guessing. Only when NO fragment is relevant to the question at "
-    "all, reply exactly \"Relevant information was not found in the database.\" "
-    "(English) or \"数据库中暂未找到与该问题直接相关的结论。\" (Chinese)."
-)
+# Kept as module aliases for compatibility; actual wording lives in
+# answer_prompt.py (legacy strings via KNOWLEDGE_PROMPT_STYLE=legacy).
+_EVIDENCE_HARD = answer_prompt.EVIDENCE_HARD
+_EVIDENCE_SOFT = answer_prompt.EVIDENCE_SOFT
 
 
 def knowledge_evidence_note() -> str:
-    """Refusal instruction appended when the evidence gate looks weak.
+    """Evidence instruction appended when the evidence gate looks weak.
 
-    soft (default): answer supported parts, name the unsupported ones - targets
-    the over-refusal measured on the 594 set (41 answers refused although the
-    anchoring document was already in the retrieved fragments).
-    hard: the old all-or-nothing refusal wording.
+    soft (default): answer supported parts, name the unsupported ones.
+    hard: strict wording for partial evidence (kept via KNOWLEDGE_EVIDENCE_MODE).
+    Set KNOWLEDGE_PROMPT_STYLE=legacy to restore the pre-2026-12 wording.
     """
-    return _EVIDENCE_HARD if EVIDENCE_MODE == "hard" else _EVIDENCE_SOFT
+    return answer_prompt.get_evidence_note(EVIDENCE_MODE)
+
+
+def _classify_meta_route(q):
+    """Meta shortcut with content-question guard.
+
+    retriever.classify_meta_query matches the bare English pattern
+    "how many species/viruses..." even inside taxonomic questions such as
+    "When was the family Anaerodiviridae established and how many species
+    does it currently include?".  Only route those to live stats when the
+    query actually refers to the corpus/system; otherwise answer from the KB.
+    """
+    return sr.refine_meta_kind(q, classify_meta_query(q))
+
+
+def _enhance_retrieval(q, results, top_k=12):
+    """Apply deterministic hint re-rank + supplementary section evidence.
+
+    Wrapped in try/except: any failure falls back to the untouched retrieval
+    output so the previous behaviour is preserved.
+    """
+    if not STRUCT_ENHANCE or not results:
+        return results
+    try:
+        return sr.enhance_results(
+            q, results, kb=_init_kb(),
+            base_chars=FRAG_CHARS, extra_chars=STRUCT_EXTRA_CHARS,
+            max_extra=STRUCT_MAX_EXTRA)
+    except Exception:  # noqa: BLE001
+        return results
 
 
 @app.route("/query", methods=["POST"])
 def query():
+    denied = _quota_gate()
+    if denied:
+        return denied
     t0 = time.perf_counter()
     data = request.get_json(force=True)
     q = str(data.get("query") or "").strip()
@@ -1131,8 +1460,8 @@ def query():
     if is_new:
         conv_id = uuid.uuid4().hex[:16]
         conn = _db()
-        conn.execute("INSERT INTO conversations(id, client_id, title, created_at) VALUES(?,?,?,?)",
-                     (conv_id, cid, q[:40], __import__("time").strftime("%Y-%m-%d %H:%M")))
+        conn.execute("INSERT INTO conversations(id, client_id, user_id, title, created_at) VALUES(?,?,?,?,?)",
+                     (conv_id, cid, _sso_uid(), q[:40], __import__("time").strftime("%Y-%m-%d %H:%M")))
         conn.commit(); conn.close()
     history = [] if is_new else _recent_messages(conv_id, 6)
 
@@ -1140,7 +1469,7 @@ def query():
     # These questions are about the system, not about plant virology.  Sending
     # them to the generator previously wasted a retrieval + LLM call and let
     # the model invent a corpus size.  Answer from live statistics instead.
-    meta_kind = classify_meta_query(q)
+    meta_kind = _classify_meta_route(q)
     if meta_kind:
         lang = "zh" if has_cjk(q) else "en"
         answer = (
@@ -1194,6 +1523,8 @@ def query():
             L(f"{len(deep_rows)} hits · {deep_note}" + (" · quota" if deep_quota else ""),
               f"{len(deep_rows)} 条 · {deep_note}" + (" · 来源配额" if deep_quota else "")),
             status="done" if deep_rows else "warn"))
+    results = _enhance_retrieval(
+        retrieval_q, results, int(os.environ.get("KNOWLEDGE_TOP_K", "12")))
     retrieval_ms = _ms_since(t_ret)
     rewritten = retrieval_q != q
     trace.append(_trace_step(
@@ -1225,18 +1556,7 @@ def query():
     strength = evidence_strength(retrieval_q, results, top_n=min(len(results), 10))
     cov = strength.get("coverage")
 
-    def _frag_header(i, r):
-        h = f"[{i}] [{r['source']}] {r['title']}"
-        if r.get("section"):
-            h += f" — Section: {r['section']}"
-        if r["source"] == "Papers":
-            prov = []
-            if r.get("year"): prov.append(r["year"])
-            if r.get("doi"): prov.append(f"doi:{r['doi']}")
-            elif r.get("pmid"): prov.append(f"PMID:{r['pmid']}")
-            if prov: h += f" ({', '.join(prov)})"
-        return h
-    fragments = [f"{_frag_header(i, r)}\n{r['text'][:FRAG_CHARS]}" for i, r in enumerate(results, 1)]
+    fragments = [f"{_frag_header(i, r)}\n{_frag_text(r)}" for i, r in enumerate(results, 1)]
 
     entity, plan, plan_note = _plan_tools(q, results, L)
     plan_names = {
@@ -1329,7 +1649,7 @@ def query():
             # prompt instead of hoping the model notices the gap itself.
             sys_prompt += knowledge_evidence_note()
         msgs = _build_messages(sys_prompt, history, ctx, q)
-        r = requests.post(api_url, headers={"Authorization": f"Bearer {user_key or api_key}", "Content-Type": "application/json"}, json={"model": model, "messages": msgs, "temperature": 0.2, "max_tokens": 2500, "stream": False}, timeout=150)
+        r = requests.post(api_url, headers={"Authorization": f"Bearer {user_key or api_key}", "Content-Type": "application/json"}, json={"model": model, "messages": msgs, "temperature": 0.2, "max_tokens": MAX_TOKENS, "stream": False}, timeout=150)
         r.raise_for_status()
         payload = r.json()
         if payload.get("error"):
@@ -1353,8 +1673,8 @@ def query():
     # Citation sanity check (same contract as the pv_rag pipeline): [N] must
     # point at a fragment that was actually in the prompt.  Surfaced, not
     # blocking — the UI can flag an invalid answer.
-    cited = {int(n) for n in re.findall(r"\[(\d+)\]", answer or "")}
-    invalid_citations = sorted(n for n in cited if n < 1 or n > len(fragments))
+    _cit = sr.citation_report(answer, len(fragments))
+    cited, invalid_citations = set(_cit["cited"]), _cit["invalid"]
     trace.append(_trace_step(
         "citations", L("Verifying citations", "校验引用"),
         L(f"{len(cited)} cited · {len(invalid_citations)} invalid",
@@ -1377,6 +1697,9 @@ def query_stream():
     The browser reads ``event: step|delta|reasoning|done|error`` frames.  The
     non-stream route stays in place for clients that cannot consume SSE.
     """
+    denied = _quota_gate()
+    if denied:
+        return denied
     t0 = time.perf_counter()
     data = request.get_json(force=True) or {}
     q = str(data.get("query") or "").strip()
@@ -1400,11 +1723,11 @@ def query_stream():
     if is_new:
         conv_id = uuid.uuid4().hex[:16]
         conn = _db()
-        conn.execute("INSERT INTO conversations(id, client_id, title, created_at) VALUES(?,?,?,?)",
-                     (conv_id, cid, q[:40], __import__("time").strftime("%Y-%m-%d %H:%M")))
+        conn.execute("INSERT INTO conversations(id, client_id, user_id, title, created_at) VALUES(?,?,?,?,?)",
+                     (conv_id, cid, _sso_uid(), q[:40], __import__("time").strftime("%Y-%m-%d %H:%M")))
         conn.commit(); conn.close()
     history = [] if is_new else _recent_messages(conv_id, 6)
-    meta_kind = classify_meta_query(q)
+    meta_kind = _classify_meta_route(q)
     env = _load_env()
     api_key = env.get("AI_API_KEY", "")
     api_url = env.get("AI_API_URL", DEFAULT_LLM_URL)
@@ -1491,6 +1814,8 @@ def query_stream():
         t_ret = time.perf_counter()
         results, hybrid_note, aspects = _multiaspect_retrieve(
         retrieval_q, int(os.environ.get("KNOWLEDGE_TOP_K", "12")), PER_DOC_LIMIT)
+        results = _enhance_retrieval(
+        retrieval_q, results, int(os.environ.get("KNOWLEDGE_TOP_K", "12")))
         retrieval_ms = _ms_since(t_ret)
         step = _trace_step("retrieval", L("Hybrid retrieval", "混合检索"),
                            L(f"{len(results)} fragments · {hybrid_note}",
@@ -1521,18 +1846,7 @@ def query_stream():
         strength = evidence_strength(retrieval_q, results, top_n=min(len(results), 10))
         cov = strength.get("coverage")
 
-        def _frag_header(i, r):
-            h = f"[{i}] [{r['source']}] {r['title']}"
-            if r.get("section"):
-                h += f" — Section: {r['section']}"
-            if r["source"] == "Papers":
-                prov = []
-                if r.get("year"): prov.append(r["year"])
-                if r.get("doi"): prov.append(f"doi:{r['doi']}")
-                elif r.get("pmid"): prov.append(f"PMID:{r['pmid']}")
-                if prov: h += f" ({', '.join(prov)})"
-            return h
-        fragments = [f"{_frag_header(i, r)}\n{r['text'][:FRAG_CHARS]}" for i, r in enumerate(results, 1)]
+        fragments = [f"{_frag_header(i, r)}\n{_frag_text(r)}" for i, r in enumerate(results, 1)]
 
         entity, plan, plan_note = _plan_tools(q, results, L)
         plan_names = {
@@ -1650,8 +1964,8 @@ def query_stream():
             trace.append(step)
         _save_message(conv_id, "user", q)
         _save_message(conv_id, "assistant", answer, sources)
-        cited = {int(n) for n in re.findall(r"\[(\d+)\]", answer or "")}
-        invalid_citations = sorted(n for n in cited if n < 1 or n > len(fragments))
+        _cit = sr.citation_report(answer, len(fragments))
+        cited, invalid_citations = set(_cit["cited"]), _cit["invalid"]
         step = _trace_step(
             "citations", L("Verifying citations", "校验引用"),
             L(f"{len(cited)} cited · {len(invalid_citations)} invalid",
@@ -1729,25 +2043,76 @@ def search():
     if len(q) > MAX_QUERY_CHARS:
         return jsonify({"error": f"q too long (max {MAX_QUERY_CHARS} chars)"}), 400
     try:
-        limit = int(request.args.get("limit", 10))
+        limit = int(request.args.get("limit", 20))
     except (TypeError, ValueError):
-        limit = 10
-    limit = max(1, min(limit, 20))  # int 守卫 + 上限 20
+        limit = 20
+    limit = max(1, min(limit, SEARCH_FULL_LIMIT))
     kb = _init_kb()
+    # Cache the full 40-document set per query, then slice per request. This
+    # makes "Show more" instant instead of paying another 2-4 s hybrid pass.
+    cache_key = q.lower()
+    now = time.time()
+    with _SEARCH_CACHE_LOCK:
+        hit = _SEARCH_CACHE.get(cache_key)
+        if hit and now - hit[0] < _SEARCH_CACHE_TTL:
+            full = hit[1]
+            results = full["results"][:limit]
+            return jsonify({"query": q, "count": len(results), "results": results,
+                            "total": full["total"], "limit": limit,
+                            "has_more": full["total"] > limit,
+                            "mode": full["mode"],
+                            "retrieval_note": full["retrieval_note"],
+                            "search_ms": full["search_ms"],
+                            "elapsed_ms": _ms_since(t0), "cached": True})
+
     t_search = time.perf_counter()
-    passages = kb.search(q, top_k=24, per_doc_limit=2) or kb.search_full_text(q, top_k=limit)
+    # Search uses the same hybrid stack as Ask AI: BM25 top-200 + bge-m3 dense
+    # -> RRF. diversify=True disables struct lookup/expand and imposes a strict
+    # 2-passage-per-document cap, so a family chapter cannot fill the list.
+    # Falls back to BM25 on busy/timeout and reports which leg actually ran.
+    try:
+        passages, retrieval_note = _hybrid_retrieve(
+            q, top_k=SEARCH_FULL_LIMIT * 2, per_doc_limit=2, priority=True,
+            rerank=0, diversify=True)
+    except Exception:  # noqa: BLE001
+        passages, retrieval_note = [], "error"
+    if not passages:
+        passages = (kb.search(q, top_k=SEARCH_FULL_LIMIT * 2, per_doc_limit=2)
+                    or kb.search_full_text(q, top_k=SEARCH_FULL_LIMIT))
+        retrieval_note = "bm25"
+    # A bare taxon query ("Alphaflexiviridae", "Potexvirus") should always
+    # lead with that entity's own overview; dense/RRF diversity can otherwise
+    # promote a random sub-section to slot 1.
+    primary = []
+    try:
+        qn = re.sub(r"\b(viruses|virus|genus|family|taxonomy|overview|profile)\b",
+                    " ", q.lower())
+        qn = re.sub(r"\s+", " ", qn).strip(" ?.,;:")
+        if qn:
+            bm = kb.search(q, top_k=4, per_doc_limit=2)
+            if bm and ((bm[0].get("title", "").strip().lower() == qn)
+                       or (bm[0].get("taxon", "").strip().lower() == qn)):
+                primary = bm[:2]
+    except Exception:  # noqa: BLE001
+        primary = []
+    if primary:
+        pkeys = {(r.get("source", ""), r.get("title", "")) for r in primary}
+        passages = primary + [p for p in passages
+                              if (p.get("source", ""), p.get("title", "")) not in pkeys]
     search_ms = _ms_since(t_search)
     # 段落聚合回文档级（保留最佳段落文本）
     agg, order = {}, []
     for p in passages:
-        if "doc_id" not in p:  # search_full_text 兜底结果
+        title, source = p.get("title", ""), p.get("source", "")
+        if not title:  # search_full_text 兜底结果：没有文档元数据
             order.append(p)
             continue
-        key = (p["source"], p["title"])
+        key = (source, title)
         if key not in agg:
-            item = {"title": p["title"], "source": p["source"], "text": p["text"],
-                    "section": p.get("section", ""), "coverage": p.get("coverage"),
-                    "fields": p.get("fields"), "score": p["score"]}
+            item = {"title": title, "source": source, "text": p.get("text", ""),
+                    "section": p.get("section", ""), "taxon": p.get("taxon", ""),
+                    "coverage": p.get("coverage"),
+                    "fields": p.get("fields"), "score": p.get("score", 0)}
             for extra in ("doi", "pmid", "year"):
                 if p.get(extra):
                     item[extra] = p[extra]
@@ -1755,15 +2120,30 @@ def search():
                 item["url"] = f"https://doi.org/{item['doi']}"
             elif item.get("pmid"):
                 item["url"] = f"https://pubmed.ncbi.nlm.nih.gov/{item['pmid']}/"
-            if item["source"] == "Papers":
+            if source == "Papers":
                 item["paper"] = _paper_struct(item)
             agg[key] = item
             order.append(item)
         else:
-            agg[key]["score"] = max(agg[key]["score"], p["score"])
-    results = order[:limit]
+            agg[key]["score"] = max(agg[key]["score"], p.get("score", 0))
+    full_results = order[:SEARCH_FULL_LIMIT]
+    total = len(full_results)
+    mode = "hybrid" if retrieval_note == "ok" else "bm25"
+    with _SEARCH_CACHE_LOCK:
+        if len(_SEARCH_CACHE) >= _SEARCH_CACHE_MAX:
+            oldest = min(_SEARCH_CACHE, key=lambda k: _SEARCH_CACHE[k][0])
+            _SEARCH_CACHE.pop(oldest, None)
+        _SEARCH_CACHE[cache_key] = (now, {
+            "query": q, "results": full_results, "total": total,
+            "mode": mode, "retrieval_note": retrieval_note,
+            "search_ms": search_ms})
+    results = full_results[:limit]
     return jsonify({"query": q, "count": len(results), "results": results,
-                    "search_ms": search_ms, "elapsed_ms": _ms_since(t0)})
+                    "total": total, "limit": limit,
+                    "has_more": total > limit, "mode": mode,
+                    "retrieval_note": retrieval_note,
+                    "search_ms": search_ms, "elapsed_ms": _ms_since(t0),
+                    "cached": False})
 
 @app.route("/debug/retrieve", methods=["POST"])
 def debug_retrieve():
@@ -1817,11 +2197,55 @@ def stats():
     out["retrieval_degraded"] = dict(_RETRIEVAL_DEGRADED)
     return jsonify(out)
 
+
+METRICS_JSON = REPO_ROOT / "docs" / "data" / "metrics.json"
+
+
+@app.route("/api/v1/metrics", methods=["GET"])
+def api_metrics():
+    """Ledger of every headline count: value, definition, method, sources, freshness.
+
+    Produced offline by `python -m metrics.compute` from metrics/registry.py. Served
+    read-only on purpose: a number that can be edited through the API is exactly how
+    the card/data split happened in the first place.
+
+    ?section=knowledge · ?id=kb.passages · ?conflicts=1
+    """
+    if not METRICS_JSON.exists():
+        return jsonify({"error": "metrics.json not built",
+                        "fix": "python -m metrics.compute"}), 503
+    try:
+        payload = json.loads(METRICS_JSON.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"error": f"metrics.json unreadable: {exc}"}), 500
+
+    sec = (request.args.get("section") or "").strip()
+    mid = (request.args.get("id") or "").strip()
+    if mid:
+        hit = [m for m in payload.get("metrics", []) if m.get("id") == mid]
+        if not hit:
+            return jsonify({"error": "unknown metric id", "id": mid}), 404
+        return jsonify(hit[0])
+    if sec:
+        payload["metrics"] = [m for m in payload.get("metrics", [])
+                              if m.get("section") == sec]
+    if request.args.get("conflicts") in ("1", "true"):
+        return jsonify({"generated": payload.get("generated"),
+                        "conflicts": payload.get("conflicts", []),
+                        "counts": payload.get("counts", {})})
+
+    payload["served_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    try:
+        payload["source_age_s"] = int(time.time() - METRICS_JSON.stat().st_mtime)
+    except OSError:
+        payload["source_age_s"] = None
+    return jsonify(payload)
+
 # Embedded HTML page
 PAGE = r'''<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Plant Virus Knowledge Base</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>PVDP · Plant Virus Knowledge Base</title>
 <meta name="description" content="Retrieval-augmented Q&amp;A over ICTV taxonomy reports, DPV descriptions, ViroidDB and plant virology literature, with inline citations and DeepSeek reasoning.">
-<link rel="canonical" href="http://39.106.101.94/knowledge/">
+<link rel="canonical" href="https://39.106.101.94/knowledge/">
 <link href="/lib/bootstrap.min.css" rel="stylesheet">
 <link href="/lib/katex/katex.min.css" rel="stylesheet"><style>
 :root{--ink:#1a5276;--ink2:#2c3e50;--muted:#5d6b7a;--line:#e3ebf1;--blue:#1f6fa9;--teal:#0f766e;--mint:#f0faf7;--amber:#b45309}
@@ -1842,13 +2266,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC
 .sbar input:focus{border-color:#2e86c1;box-shadow:0 0 0 3px rgba(46,134,193,.12)}
 .sbar button{padding:12px 26px;background:var(--ink);color:#fff;border:none;border-radius:10px;font-size:14px;cursor:pointer;font-weight:600}
 .sbar button:hover{background:#2e86c1}
+.sbar button.ask{background:linear-gradient(135deg,#0f766e,#1f6fa9);white-space:nowrap}
+.sbar button.ask:hover{background:linear-gradient(135deg,#0f766e,#1f6fa9);filter:brightness(1.1)}
+.sbar button.ask:disabled{opacity:.55;cursor:default}
 .examples{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .examples a{font-size:12px;color:#5d6b7a;text-decoration:none;background:#fff;padding:5px 12px;border-radius:14px;border:1px solid #e0e6eb;transition:.2s}
 .examples a:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.examples .ex-label{font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#9aa8b4;align-self:center;margin-right:2px}
+.more-wrap{text-align:center;margin:14px 0 4px}
+.more-btn{padding:9px 18px;border:1px solid #cfe0ec;background:#fff;color:#1f5fa0;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.more-btn:hover{background:#1f6fa9;color:#fff;border-color:#1f6fa9}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:20px;align-items:start;margin-bottom:24px}
 .search-col{min-width:0}
 @media(max-width:1120px){.grid{grid-template-columns:1fr}}
-.res-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:13px;color:#5d6b7a}
+.res-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin:0 0 12px;font-size:13px;color:#5d6b7a}
 .res-head b{color:var(--ink);font-size:15px}
 .res-head .muted{color:#98a6b3;font-size:11.5px}
 .ask-ai{border:1px solid #bfe3d9;background:#f0faf7;color:#0f766e;border-radius:18px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -1868,6 +2299,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC
 .r-src{font-size:11px;color:#8a99a8;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .r-src .badge-src{padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:.3px}
 .paper-abs{font-size:12.8px;color:#4f6272;line-height:1.65;margin:0}
+.paper-noabs{font-size:12px;color:#8a99a8;line-height:1.5;margin:3px 0 6px;font-style:italic}
 .paper-abs .full{display:none}
 .paper-abs.open .short{display:none}
 .paper-abs.open .full{display:inline}
@@ -1881,11 +2313,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC
 .ai-card h3 .sub{font-size:10.5px;color:#8a99a8;font-weight:400;letter-spacing:.2px}
 .ai-out{font-size:13px;line-height:1.7;color:#3f4f5d;min-height:0;flex:1;overflow-y:auto;padding:2px 2px 4px}
 .ai-out .empty{color:#98a6b3;font-size:12.5px;line-height:1.8;padding:6px 2px}
-.ai-inp{display:flex;gap:6px;padding-top:10px;border-top:1px solid #eef3f7;margin-top:8px;flex:0 0 auto}
-.ai-inp input{flex:1;padding:9px 12px;border:1px solid #dce5ec;border-radius:8px;font-size:13px;outline:none}
-.ai-inp input:focus{border-color:#2e86c1;box-shadow:0 0 0 3px rgba(46,134,193,.1)}
-.ai-inp button{padding:8px 16px;background:linear-gradient(135deg,#0f766e,#1f6fa9);color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;white-space:nowrap}
-.ai-inp button:disabled{opacity:.55;cursor:default}
 .convlist{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;font-size:11px;flex:0 0 auto;min-height:24px}
 .conv-chip{flex:0 0 auto;background:#eef5fb;border:1px solid #d7e7f4;border-radius:12px;padding:3px 10px;cursor:pointer;color:var(--ink);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .conv-chip:hover{background:#d7e7f4}
@@ -2081,15 +2508,97 @@ a.stat:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(20,61,89,.08)
 .mode-toggle{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#4f6272;background:#fff;border:1px solid #dce6ee;border-radius:16px;padding:6px 10px;cursor:pointer;white-space:nowrap;user-select:none}
 .mode-toggle:hover{border-color:#9fc5dd;background:#f8fbfd}
 .mode-toggle input{accent-color:#1f6fa9;margin:0}
-.sbar{position:sticky;top:8px;z-index:6;background:var(--bg2);padding:6px 0;margin:-6px 0 6px;border-radius:8px}
-@media(max-width:1120px){.sbar{position:static;padding:0;margin:0 0 12px}}
+/* One primary control bar for both Search and Ask AI. It sits above the
+   two-column workspace, so the answering column ratio can never squeeze it
+   into (or over) the AI panel. */
+.sbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line2);border-radius:14px;padding:10px 12px;margin:0 0 14px;box-shadow:0 1px 3px rgba(20,61,89,.04)}
+.sbar .scope{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#2f6f63;background:#eef7f3;border:1px solid #d9ece5;border-radius:8px;padding:8px 10px;white-space:nowrap}
+.sbar .scope i{width:7px;height:7px;border-radius:50%;background:#2f8f6b;font-style:normal}
+.sbar input{flex:1 1 300px;min-width:200px;padding:11px 15px;font-size:14.5px;border:1.5px solid #d9e4ec;border-radius:9px;background:#fbfdfe}
+.sbar button{padding:11px 18px;border-radius:9px;font-size:13.5px;white-space:nowrap}
+.sbar .adv{position:relative;flex:0 0 auto}
+.sbar .adv summary{list-style:none;cursor:pointer;font-size:12px;font-weight:600;color:#4f6272;background:#fff;border:1.5px solid #dce6ee;border-radius:9px;padding:10px 12px;white-space:nowrap;user-select:none}
+.sbar .adv summary::-webkit-details-marker{display:none}
+.sbar .adv summary:after{content:' \25BE';font-size:10px;color:#8a99a8}
+.sbar .adv[open] summary{border-color:#9fc5dd;color:#1f6fa9;background:#f8fbfd}
+.adv-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:320px;background:#fff;border:1px solid #dce8f0;border-radius:12px;box-shadow:0 10px 30px rgba(20,61,89,.16);padding:11px 12px}
+.adv-pop label{display:flex;align-items:flex-start;gap:7px;font-size:12.2px;color:#33566e;line-height:1.45;padding:5px 2px;cursor:pointer}
+.adv-pop label input{flex:0 0 auto;margin-top:2px;accent-color:#1f6fa9}
+.adv-pop .adv-note{font-size:10.8px;color:#8a99a8;line-height:1.5;border-top:1px solid #eef3f7;margin-top:6px;padding-top:7px}
+/* ---- 3-mode workspace: Search / Deep Q&A / Site Assistant ---- */
+.mode-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.mode-tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 14px;border:1px solid #dce6ee;border-radius:10px;background:#fff;color:#4f6272;cursor:pointer;font-family:inherit;text-align:left;line-height:1.25}
+.mode-tab b{font-size:13px;font-weight:700}
+.mode-tab span{font-size:10.5px;color:#8a99a8}
+.mode-tab:hover{border-color:#9fc5dd;background:#f8fbfd}
+.mode-tab.active{border-color:#1f6fa9;background:#eef6fc;color:#143d59;box-shadow:inset 0 0 0 1px rgba(31,111,169,.08)}
+.mode-tab.active span{color:#1f6fa9}
+body.mode-search .ai-panel{display:none}
+body.mode-search .grid,body.mode-search.answering .grid{grid-template-columns:minmax(0,1fr)}
+body.mode-search .search-col{width:100%;max-width:1000px;margin:0 auto}
+body.mode-deep .search-col{display:none}
+body.mode-deep .grid,body.mode-deep.answering .grid{grid-template-columns:minmax(0,1fr)}
+body.mode-deep .ai-panel{position:static;top:auto;width:100%;max-width:1100px;margin:0 auto}
+body.mode-deep .ai-card{max-height:none}
+body.mode-deep .ai-out{max-height:none;overflow:visible}
+body.mode-deep #FOCUSBTN{display:none}
+body.mode-site .grid{display:none}
+body.mode-site .site-panel{display:block}
+.site-panel{display:none;margin:0 0 24px}
+.site-card{max-width:1100px;margin:0 auto;background:#fff;border:1px solid #eef3f7;border-radius:14px;padding:15px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.site-head{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eef3f7;padding-bottom:9px;margin-bottom:10px;color:#1a5276;font-size:15px}
+.site-head .sub{font-size:10.5px;color:#8a99a8;font-weight:400}
+.site-badge{font-size:10px;color:#1f5a96;background:#eef4fb;border-radius:10px;padding:2px 8px}
+.site-actions{display:flex;gap:6px;align-items:center}
+.site-log{min-height:180px}
+.site-empty{color:#98a6b3;font-size:12.5px;line-height:1.8;padding:8px 2px}
+.site-msg{display:flex;gap:10px;margin:10px 0}
+.site-msg.user{justify-content:flex-end}
+.site-bubble{max-width:86%;padding:9px 12px;border-radius:12px;font-size:13.2px;line-height:1.65;background:#f5f9fc;color:#2c3e50;border:1px solid #e6eef4}
+.site-msg.user .site-bubble{background:#1a5276;color:#fff;border-color:#1a5276;border-radius:12px 12px 3px 12px}
+.site-bubble p{margin:5px 0}
+.site-bubble ul,.site-bubble ol{margin:5px 0 8px;padding-left:20px}
+.site-bubble a{color:#1f6fa9}
+.site-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:9px;margin-top:8px;width:100%}
+.site-msg:not(.user)>div{flex:1;min-width:0}
+.site-card-mini{border:1px solid #e3edf3;border-radius:10px;padding:9px 11px;background:#fbfdff;font-size:12px;color:#3f4f5d}
+.site-card-mini h4{margin:0 0 5px;font-size:12px;color:#1a5276;font-weight:700}
+.site-card-mini dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:0}
+.site-card-mini dt{color:#7f8f9e;font-size:10.5px}
+.site-card-mini dd{margin:0;font-size:11.5px}
+.site-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.site-links a{font-size:11px;color:#1f6fa9;text-decoration:none;border:1px solid #dbe8f2;border-radius:6px;padding:2px 7px}
+.site-bar{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:11px}
+.site-bar .lbl{width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5d6b7a}
+.site-bar .track{flex:1;height:6px;background:#e7eef4;border-radius:3px;overflow:hidden}
+.site-bar .fill{display:block;height:100%;background:#1f6fa9;border-radius:3px}
+.site-bar .val{width:34px;text-align:right;color:#5d6b7a}
+.site-tablescroll{overflow-x:auto;margin-top:4px}
+.site-table{width:100%;min-width:460px;border-collapse:collapse;font-size:11px;margin-top:0}
+.site-table th,.site-table td{border:1px solid #e3ebf1;padding:4px 6px;text-align:left}
+.site-table th{background:#f2f7fb;color:#24506f}
+.site-paper{font-size:11.5px;line-height:1.5;margin:5px 0;padding-left:2px}
+.site-paper a{color:#1f6fa9;text-decoration:none}
+.site-paper .meta{color:#8a99a8;font-size:10.5px}
+.site-typing{color:#8a99a8;font-size:12px;padding:4px 2px}
+@media(max-width:1120px){.sbar{position:static;padding:10px 12px;margin:0 0 14px}}
 .grid{grid-template-columns:minmax(0,1fr) minmax(540px,.95fr);gap:18px}
 body.answering .grid{grid-template-columns:minmax(0,.62fr) minmax(620px,1.38fr)}
 body.focus-ai .grid{grid-template-columns:360px minmax(0,1fr)}
 body.focus-ai .search-col{opacity:.9}
-.ai-card{max-height:calc(100vh - 215px);border-radius:14px;padding:15px}
+.ai-panel{top:76px}
+.ai-card{max-height:calc(100vh - 96px);border-radius:14px;padding:15px}
 .ai-card h3{font-size:15.5px}
 .ai-head-actions{display:flex;gap:6px;align-items:center}
+.ai-qctx{display:none;align-items:center;gap:7px;flex:0 0 auto;background:#f7fbfd;border:1px solid #e2edf4;border-radius:8px;padding:5px 8px;margin:0 0 8px;font-size:11.5px;line-height:1.4}
+.ai-qctx.on{display:flex}
+.ai-qctx .qctx-lbl{flex:0 0 auto;font-size:9.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#8a99a8}
+.ai-qctx .qctx-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#24554c;font-weight:600;cursor:pointer}
+.ai-qctx .qctx-txt:hover{text-decoration:underline}
+.ai-qctx .qctx-top{flex:0 0 auto;border:1px solid #d7e7f4;background:#fff;color:#1f5a96;border-radius:6px;padding:2px 7px;font-size:10.5px;font-weight:600;cursor:pointer;font-family:inherit}
+.ai-qctx .qctx-top:hover{background:#1f5a96;color:#fff;border-color:#1f5a96}
+.conv-label{flex:0 0 auto;align-self:center;font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#9aa8b4;margin-right:2px}
+.conv-chip.active{background:#e3f0f9;border-color:#9fc5dd;color:#143d59;font-weight:600}
 .ai-out{font-size:13.5px}
 .answer{font-size:14.6px;line-height:1.82;max-width:78ch}
 .answer h2{font-size:16.5px;margin-top:18px}
@@ -2106,6 +2615,8 @@ body.focus-ai .search-col{opacity:.9}
 .r-actions a:hover,.r-actions button:hover{text-decoration:underline}
 mark{background:#fff1a8;color:inherit;border-radius:2px;padding:0 1px}
 .res-head .mode{background:#eef4fb;color:#1f5a96;border-radius:10px;padding:1px 7px;font-size:10.5px;font-weight:600}
+.res-head .res-q{color:#24554c;font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+.res-head .res-sub{font-size:10.5px;color:#98a6b3;font-weight:400}
 .ai-empty-title{font-weight:700;color:#33566e;font-size:13px;margin-bottom:3px}
 .ai-examples{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 .ai-examples button{font-size:11.5px;border:1px solid #dce8f0;background:#f8fbfd;color:#33566e;border-radius:14px;padding:4px 10px;cursor:pointer;font-family:inherit}
@@ -2120,48 +2631,183 @@ footer{background:#123f56;padding:18px 14px;margin-top:28px;text-align:center;fo
 .foot-meta{color:rgba(255,255,255,.62);font-size:11px;line-height:1.7}
 @media(max-width:1180px){.grid{grid-template-columns:minmax(0,1fr) minmax(480px,.95fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1120px){body.answering .grid,body.focus-ai .grid{grid-template-columns:1fr}.method-strip{grid-template-columns:1fr 1fr}.method-strip a{grid-column:1/-1}}
-@media(min-width:1121px){.sbar{top:64px}.ai-panel{top:64px}.ai-card{max-height:calc(100vh - 280px)}}
-@media(max-width:640px){ #pvdb-nav{position:relative!important;top:auto!important}.hero h1{font-size:20px}.hero p{font-size:12.5px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{display:block}.method-strip{grid-template-columns:1fr}.method-strip a{grid-column:auto}.sbar{flex-direction:row;flex-wrap:wrap;gap:8px}.sbar input{flex:1 1 100%}.sbar button{flex:1 1 100%}.mode-toggle{flex:0 0 auto}.answer{font-size:13.8px}.ai-card{max-height:none}.ai-out{max-height:62vh}}
+@media(min-width:1121px){.ai-panel{top:76px}.ai-card{max-height:calc(100vh - 96px)}}
+@media(max-width:640px){ #pvdb-nav{position:relative!important;top:auto!important}.hero h1{font-size:20px}.hero p{font-size:12.5px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{display:block}.method-strip{grid-template-columns:1fr}.method-strip a{grid-column:auto}.sbar{flex-direction:row;flex-wrap:wrap;gap:8px}.sbar .scope{display:none}.sbar input{flex:1 1 100%}.sbar button{flex:1 1 calc(50% - 5px)}.sbar .adv{flex:1 1 100%}.sbar .adv summary{display:block;text-align:center}.adv-pop{position:static;width:auto;margin-top:6px}.mode-toggle{flex:0 0 auto}.answer{font-size:13.8px}.ai-card{max-height:none}.ai-out{max-height:62vh}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body>
-<script src="/lib/site-nav.js?v=7"></script>
+.kb-sources{margin:14px 0 18px;border:1px solid #dce6ee;border-radius:12px;background:white;padding:0 14px;overflow-wrap:anywhere}
+.kb-sources summary{font-size:13px;cursor:pointer;font-weight:650;color:#194966;padding:13px 0}
+.kb-sources .stats{margin-top:4px}.kb-sources .method-strip{margin-bottom:12px}
+.main .mode-tab{align-items:center;justify-content:center;min-height:44px}
+.main :focus-visible{outline:3px solid #137a8c;outline-offset:2px}
+@media(max-width:640px){
+  .hero{padding:17px 18px}.hero-links{gap:8px 16px}
+  .main .mode-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .main .mode-tab{padding:8px 4px;text-align:center}
+  .main .mode-tab b{font-size:12px;line-height:1.3}
+  .main .sbar input{min-width:0;font-size:16px}
+  .main .grid,.main .site-panel,.main .ai-panel{min-width:0}
+  .main .kb-sources .stat{min-width:0;padding:10px}
+}
+</style></head><body class="mode-search">
+<script src="/lib/site-nav.js?v=20261218"></script>
+<script src="/lib/autofill-guard.js?v=6"></script>
 <script defer src="/lib/katex/katex.min.js"></script>
 <script defer src="/lib/katex/contrib/auto-render.min.js"></script>
-<script defer src="/lib/mermaid/mermaid.min.js"></script>
-<script defer src="/lib/echarts/echarts.min.js"></script>
+<script>
+/* 2026-12-07 perf: mermaid (825 KB) and echarts (331 KB) are only needed when
+   an answer contains a diagram/chart. Load them on first use instead of on
+   every page view. */
+window.pvdbLoadLib=function(src){
+  var c=window.__pvdbLibP||(window.__pvdbLibP={});
+  if(c[src])return c[src];
+  return c[src]=new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.async=true;s.onload=ok;s.onerror=no;document.head.appendChild(s);});
+};
+</script>
 
 <div class="hero"><div class="in">
-<h1>Plant Virus Knowledge Base</h1>
-<p>ICTV {{ictv}} &middot; DPV {{dpv}} &middot; CountryRegs {{regs}} ({{countries}} countries/regions) &middot; ViroidDB 9,691 &middot; Literature {{papers}} papers &mdash; retrieval with traceable citations for plant virology research.</p>
-<div class="hero-tags"><span class="pill">&#10022; BM25 + bge-m3 dense &middot; RRF</span><span class="pill">R@10 0.9362 &middot; 596 questions</span><span class="pill">Updated 2026-11-29</span></div>
-<div class="hero-links"><a href="/methods.html#kb-eval">Methods &amp; Figure 1</a><a href="/knowledge/research">Research report</a><a href="/alerts/#regulatory">Regulatory status</a><a href="/literature/">Literature</a></div>
+<h1 data-i18n="PVDP · Plant Virus Knowledge Base|PVDP · 植物病毒知识库">PVDP · Plant Virus Knowledge Base</h1>
+<p data-i18n="Search documents, ask a question with citations, or get help navigating PVDP.|检索文献与资料，获取带引文的回答，或请站内助手指引平台功能。">Search documents, ask a question with citations, or get help navigating PVDP.</p>
+<div class="hero-links"><a href="/literature/" data-i18n="Literature|文献追踪">Literature</a><a href="/knowledge/research" data-i18n="Research report|研究报告">Research report</a><a href="/alerts/#regulatory" data-i18n="Regulatory status|监管信息">Regulatory status</a><a href="/help/#kb-eval" data-i18n="Methods|方法">Methods</a></div>
 </div></div>
-<div class="main">
+<main class="main" id="main" tabindex="-1">
+<div class="mode-tabs" role="tablist" aria-label="Knowledge workspace mode">
+<button class="mode-tab active" id="TAB-search" aria-controls="panel-search" data-mode="search" role="tab" aria-selected="true" onclick="setMode('search')"><b data-i18n="Search|检索">Search</b></button>
+<button class="mode-tab" id="TAB-deep" aria-controls="panel-deep" data-mode="deep" role="tab" aria-selected="false" onclick="setMode('deep')"><b data-i18n="Deep Q&amp;A|深度问答">Deep Q&amp;A</b></button>
+<button class="mode-tab" id="TAB-site" aria-controls="SITE" data-mode="site" role="tab" aria-selected="false" onclick="setMode('site')"><b data-i18n="Site Assistant|站内助手">Site Assistant</b></button>
+</div>
+<div class="sbar">
+<span class="scope"><i></i>Knowledge base</span>
+<input id="q" type="search" autocomplete="off" readonly onfocus="this.readOnly=false" onmousedown="this.readOnly=false" ontouchstart="this.readOnly=false" onpaste="this.dataset.pvdbTyped='1'" oninput="if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(this.value)&&!this.dataset.pvdbTyped){this.value=''}" placeholder="Search documents, or type a question&hellip;" onkeydown="this.readOnly=false;this.dataset.pvdbTyped='1';if(event.key==='Enter')runActive()"><button id="RUNBTN" onclick="runActive()" title="Run the active mode">Search</button>
+<details class="adv" id="ADV"><summary title="Advanced AI retrieval options">Advanced</summary><div class="adv-pop"><label title="SAG2 multi-hop retrieval, 3 s budget, falls back to hybrid search"><input id="DEEP" type="checkbox"> Deep multi-hop (SAG2)</label><label title="Multi-hop retrieval with CountryRegs/DPV source quotas, 6 s budget"><input id="QUOTA" type="checkbox"> Source quotas (CountryRegs / DPV)</label><div class="adv-note">Applies to Deep Q&amp;A only. Deep runs an extra retrieval pass; quotas balance regulatory and DPV sources.</div></div></details>
+</div>
+<div class="examples" id="EXAMPLES"></div>
+<details class="kb-sources"><summary data-i18n="{{total}} indexed documents · Sources and retrieval methods|已索引 {{total}} 篇文档 · 来源与检索方法">{{total}} indexed documents · Sources and retrieval methods</summary>
 <div class="stats">
 <a class="stat" href="#q"><div class="val">{{total}}</div><div class="lbl">Documents</div><div class="sub">all indexed sources</div></a>
 <a class="stat" href="/literature/"><div class="val">{{papers}}</div><div class="lbl">Research Papers</div><div class="sub">with abstracts</div></a>
-<a class="stat" href="/explorer/"><div class="val">{{ictv}} + {{dpv}}</div><div class="lbl">ICTV + DPV</div><div class="sub">taxonomy &amp; descriptions</div></a>
+<a class="stat" href="/explore/"><div class="val">{{ictv}} + {{dpv}}</div><div class="lbl">ICTV + DPV</div><div class="sub">taxonomy &amp; descriptions</div></a>
 <a class="stat" href="/alerts/#regulatory"><div class="val">{{regs}}</div><div class="lbl">CountryRegs</div><div class="sub">{{countries}} countries/regions</div></a>
 </div>
 <div class="method-strip">
 <div><b>Retrieval</b>BM25 + bge-m3 dense &rarr; RRF &rarr; per-doc cap 2 &rarr; struct lookup/expand</div>
-<div><b>Evaluation</b>R@10 0.9362 &middot; 596 questions &middot; 0.96 s/query</div>
+<div><b data-i18n="Internal retrieval benchmark|内部检索评测">Internal retrieval benchmark</b><span data-i18n="Top-10 hit rate: 93.62% over 596 questions (not answer accuracy).|596 道题的前十命中率为 93.62%，不代表问答准确率。">Top-10 hit rate: 93.62% over 596 questions (not answer accuracy).</span></div>
 <div><b>Traceability</b>citation check &middot; evidence coverage &middot; source links</div>
-<a href="/methods.html#kb-eval">Figure 1 &amp; methods &rarr;</a>
+<a href="/help/#kb-eval">Figure 1 &amp; methods &rarr;</a>
 </div>
+</details>
 <div class="grid">
-<div class="search-col">
-<div class="sbar"><input id="q" placeholder="Search viruses, vectors, hosts, regulations..." onkeydown="if(event.key==='Enter')S()"><button onclick="S()">Search</button><label class="mode-toggle" title="SAG2 multi-hop retrieval, 3 s budget, falls back to BM25"><input id="DEEP" type="checkbox"> deep</label><label class="mode-toggle" title="Multi-hop retrieval with CountryRegs/DPV source quotas, 6 s budget"><input id="QUOTA" type="checkbox"> multi-hop</label></div>
-<div class="examples"><a href="javascript:Q('Tobacco mosaic virus transmission')">TMV transmission</a><a href="javascript:Q('Potyvirus host range and vector')">Potyvirus host &amp; vector</a><a href="javascript:Q('viroid replication mechanism')">Viroid replication</a><a href="javascript:Q('Geminiviridae whitefly transmission')">Geminiviridae vector</a><a href="javascript:Q('RT-RPA detection rice virus')">RT-RPA rice virus detection</a><a href="javascript:Q('recombinase polymerase assay plant virus')">RPA assays</a><a href="/knowledge/research">Research report &rarr;</a></div>
+<div class="search-col" id="panel-search" role="tabpanel" aria-labelledby="TAB-search">
 <div id="R"><div class="emp" id="E"><div class="ic">&#128269;</div>Search the knowledge base above</div></div>
 </div>
-<div class="ai-panel">
-<div class="ai-card"><h3><span>AI Q&amp;A <span class="sub">trace + citations</span></span><span class="ai-head-actions"><button class="newchat" onclick="toggleFocus()" id="FOCUSBTN">Focus</button><button class="newchat" onclick="newChat()">+ New chat</button></span></h3><div class="convlist" id="convList"><span style="color:#aaa">Loading history...</span></div><div id="AO" class="ai-out" role="log" aria-live="polite"><div class="empty"><div class="ai-empty-title">Ask about any plant virus</div><div>Taxonomy, host range, transmission, symptoms, genome structure, quarantine requirements. Retrieval steps, evidence checks, literature cards and citations are shown with the answer.</div><div class="ai-examples"><button onclick="askAIQuick('TMV genome structure')">TMV genome structure</button><button onclick="askAIQuick('Tomato yellow leaf curl virus host range')">TYLCV host range</button><button onclick="askAIQuick('Potyvirus transmission by aphids')">Potyvirus transmission</button><button onclick="askAIQuick('China quarantine requirements for tomato brown rugose fruit virus')">ToBRFV quarantine</button></div></div></div><div class="ai-inp"><input id="AQ" placeholder="Ask a question..." aria-label="Ask a question" onkeydown="if(event.key==='Enter')A()"><button id="ASKBTN" onclick="A()">Ask</button></div></div>
-</div></div></div>
-<footer><div class="foot-links"><a href="/">Plant Virus DB</a><a href="/virus360/">Virus 360</a><a href="/explorer/">Explorer</a><a href="/primers/">Primers</a><a href="/structures3d/">Structures 3D</a><a href="/alerts/#regulatory">Regulatory</a><a href="/country/">Country</a><a href="/literature/">Literature</a><a href="/reference/">Reference DB</a><a href="/methods.html">Methods</a></div><div class="foot-meta">{{total}} documents &middot; {{passages}} passages &middot; {{regs}} CountryRegs / {{countries}} countries &middot; R@10 0.9362 (596 questions) &middot; Updated 2026-11-29</div></footer>
+<div class="ai-panel" id="panel-deep" role="tabpanel" aria-labelledby="TAB-deep">
+<div class="ai-card"><h3><span>Deep Q&amp;A <span class="sub">trace + citations</span></span><span class="ai-head-actions"><button class="newchat" onclick="toggleFocus()" id="FOCUSBTN">Focus</button><button class="newchat" onclick="newChat()">+ New chat</button></span></h3><div class="convlist" id="convList"><span style="color:#aaa">Loading history...</span></div><div class="ai-qctx" id="AQCtx"><span class="qctx-lbl">Question</span><span class="qctx-txt" id="AQCtxText" onclick="reuseQuestion()" title="Put this question back in the search box"></span><button class="qctx-top" onclick="jumpAnswerTop()" title="Back to the start of this answer">&#8593; Top</button><button class="qctx-top" onclick="jumpAnswerEnd()" title="Jump to the end of this answer">&#8595; Latest</button></div><div id="AO" class="ai-out" role="log" aria-live="polite"><div class="empty"><div class="ai-empty-title">Evidence-grounded answers</div><div>Pick a suggestion above (it fills the search box), or type your own question, then run Deep Q&amp;A — the answer appears here with retrieval steps, evidence checks, literature cards and citations.</div></div></div></div>
+</div></div>
+<div class="site-panel" id="SITE" role="tabpanel" aria-labelledby="TAB-site">
+<div class="site-card">
+<div class="site-head"><span><b>Site Assistant</b> <span class="sub">live DB + site navigation</span></span><span class="site-actions"><span class="site-badge">/api/chat</span><button class="newchat" onclick="newSiteChat()">+ New chat</button></span></div>
+<div id="SITE_LOG" class="site-log"><div class="site-empty">Ask about a module, counts, primers, quarantine, or where to find something. For mechanism/evidence questions, use Deep Q&amp;A.</div></div>
+</div>
+</div>
+</main>
+<footer><div class="foot-links"><a href="/">PVDP</a><a href="/viruspage/">Virus Profiles</a><a href="/explore/">Explorer</a><a href="/primers/">Primers</a><a href="/structures3d/">Structures 3D</a><a href="/alerts/#regulatory">Regulatory</a><a href="/country/">Country</a><a href="/literature/">Literature</a><a href="/reference/">Reference DB</a><a href="/help/#methods">Methods</a></div><div class="foot-meta">{{total}} documents &middot; {{passages}} passages &middot; {{regs}} CountryRegs / {{countries}} countries</div></footer>
 <script>
 var BUSY=false, CONV_ID=null, MSGS=[], LAST_Q='', RAF=null, STICK=true;
 var AO=document.getElementById('AO');
+var MODE='search', SITE_MSGS=[], SITE_BUSY=false;
+function rememberQuery(mode,q){
+  try{
+    var u=new URL(location.href);
+    u.searchParams.set('mode',mode);
+    if(q)u.searchParams.set('q',q);else u.searchParams.delete('q');
+    u.searchParams.delete('aq');
+    history.replaceState(null,'',u);
+  }catch(e){}
+}
+var EXAMPLES={
+  search:[
+    {t:'TMV transmission',q:'Tobacco mosaic virus transmission'},
+    {t:'Potyvirus host & vector',q:'Potyvirus host range and vector'},
+    {t:'Viroid replication',q:'viroid replication mechanism'},
+    {t:'Geminiviridae vector',q:'Geminiviridae whitefly transmission'},
+    {t:'RT-RPA rice detection',q:'RT-RPA detection rice virus'},
+    {t:'RPA assays',q:'recombinase polymerase assay plant virus'}
+  ],
+  deep:[
+    {t:'TYLCV symptoms',q:'How does TYLCV cause symptoms?'},
+    {t:'Aphid vs whitefly',q:'Compare aphid and whitefly transmission of plant viruses'},
+    {t:'Viroid replication',q:'What is the evidence for viroid replication by rolling-circle mechanism?'},
+    {t:'Alphaflexiviridae',q:'Alphaflexiviridae genome organization and host range'},
+    {t:'Why no viroid proteins?',q:'Why do viroid genomes not encode proteins?'},
+    {t:'ToBRFV spread',q:'What evidence supports the rapid spread of tomato brown rugose fruit virus?'}
+  ],
+  site:[
+    {t:'TYLCV primers',q:'Where can I find TYLCV primers?'},
+    {t:'Primer counts',q:'How many primer pairs are indexed in the database?'},
+    {t:'3D structures',q:'Which module has 3D protein structures?'},
+    {t:'ToBRFV quarantine',q:'Where are the quarantine rules for tomato brown rugose fruit virus?'},
+    {t:'NCBI submission',q:'How do I submit sequences to NCBI?'},
+    {t:'Virus profile',q:'What does a virus profile page contain?'}
+  ]
+};
+function renderExamples(mode){
+  var box=document.getElementById('EXAMPLES');if(!box)return;
+  var list=EXAMPLES[mode]||EXAMPLES.search;
+  box.innerHTML='';
+  var lbl=document.createElement('span');lbl.className='ex-label';lbl.textContent=T(pageZh(),'Try','试试');box.appendChild(lbl);
+  list.forEach(function(x){
+    var a=document.createElement('a');
+    a.href='javascript:void(0)';a.textContent=x.t;a.title=x.q;
+    a.onclick=function(e){if(e)e.preventDefault();fillQ(x.q)};
+    box.appendChild(a);
+  });
+  if(mode==='search'){
+    var r=document.createElement('a');r.href='/knowledge/research';r.textContent=T(pageZh(),'Research report →','研究报告 →');box.appendChild(r);
+  }
+}
+function setMode(mode,silent){
+  if(mode!=='search'&&mode!=='deep'&&mode!=='site')mode='search';
+  MODE=mode;
+  document.body.classList.remove('mode-search','mode-deep','mode-site');
+  document.body.classList.add('mode-'+mode);
+  if(mode!=='deep')document.body.classList.remove('answering');
+  ['search','deep','site'].forEach(function(m){
+    var b=document.getElementById('TAB-'+m);
+    if(b){b.tabIndex=m===mode?0:-1;b.classList.toggle('active',m===mode);b.setAttribute('aria-selected',m===mode?'true':'false')}
+  });
+  var run=document.getElementById('RUNBTN');
+  if(run){run.disabled=false;run.textContent=mode==='search'?T(pageZh(),'Search','检索'):(mode==='deep'?T(pageZh(),'✦ Ask AI','✦ 问 AI'):T(pageZh(),'Send','发送'));}
+  var adv=document.getElementById('ADV');if(adv)adv.style.display=(mode==='deep')?'':'none';
+  var i=document.getElementById('q');
+  if(i)i.placeholder=mode==='search'?T(pageZh(),'Search documents…','检索文档…'):(mode==='deep'?T(pageZh(),'Ask a research question…','输入研究问题…'):T(pageZh(),'Ask about a module, counts, primers, quarantine…','问模块、计数、引物、检疫…'));
+  if(i)i.setAttribute('aria-label',document.getElementById('TAB-'+mode).innerText);
+  renderExamples(mode);
+  if(!silent)rememberQuery(mode,(i&&i.value||'').trim());
+}
+document.querySelector('.mode-tabs').addEventListener('keydown',function(e){
+  if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+  var tabs=Array.from(this.querySelectorAll('[role="tab"]'));
+  var i=tabs.indexOf(e.target);if(i<0)return;
+  if(e.key==='ArrowLeft')i=(i+tabs.length-1)%tabs.length;
+  else if(e.key==='ArrowRight')i=(i+1)%tabs.length;
+  else if(e.key==='Home')i=0;
+  else if(e.key==='End')i=tabs.length-1;
+  else return;
+  e.preventDefault();setMode(tabs[i].dataset.mode);tabs[i].focus();
+});
+document.addEventListener('pvdb:langchange',function(){
+  var i=document.getElementById('q');
+  i.setAttribute('aria-label',document.getElementById('TAB-'+MODE).innerText);
+  if(!BUSY&&!SITE_BUSY)setMode(MODE,true);
+});
+function runActive(){
+  var q=(document.getElementById('q').value||'').trim();if(!q)return;
+  if(MODE==='deep')A(q);else if(MODE==='site')sendSite(q);else S(q);
+}
+function newSiteChat(){
+  SITE_MSGS=[];SITE_BUSY=false;
+  var log=document.getElementById('SITE_LOG');
+  if(log)log.innerHTML='<div class="site-empty">Ask about a module, counts, primers, quarantine, or where to find something. For mechanism/evidence questions, use Deep Q&amp;A.</div>';
+}
 function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 function escBr(t){return esc(t).replace(/\n/g,'<br>')}
 var CUR_Q='', LAST_RESULTS=[];
@@ -2173,7 +2819,43 @@ function markTerms(s){
   try{return e.replace(new RegExp('('+terms.map(escRe).join('|')+')','ig'),'<mark>$1</mark>')}catch(x){return e}
 }
 function markBr(s){return markTerms(s).replace(/\n/g,'<br>')}
-function askAIQuick(q){var el=document.getElementById('AQ');if(el)el.value=q;A()}
+/* Search snippets come from raw corpus markdown (ICTV/DPV headers, "Book:",
+   "---" rules). Strip that scaffolding so the result card reads like prose. */
+function mdPlain(s){
+  return String(s==null?'':s)
+    .replace(/```[\s\S]*?```/g,' ')
+    .replace(/^\s*#{1,6}\s*/gm,'')
+    .replace(/^\s*[-*_]{3,}\s*$/gm,' ')
+    .replace(/\*\*([^*]+)\*\*/g,'$1')
+    .replace(/[*_`>]/g,'')
+    .replace(/[ \t]+/g,' ')
+    .replace(/\s*\n\s*/g,' ')
+    .trim();
+}
+function cleanSnippet(r){
+  var title=mdPlain(r&&r.title||'').toLowerCase();
+  var raw=String(r&&r.text||'');
+  // Work line by line: the ICTV overview passage stores "Book:", "Authors:"
+  // and "Citation:" lines whose value merely repeats the book title, plus a
+  // taxonomy bullet list that the Family/Genus chips already show.
+  var kept=[];
+  raw.split(/\r?\n/).forEach(function(line){
+    var t=mdPlain(line).replace(/^\s*[-*+\u2022]\s*/,'').trim();
+    if(!t)return;
+    if(/^[-*_\s]{3,}$/.test(t))return;
+    var m=t.match(/^(Book|Authors?|Citation|Further reading|References?|Resources?|Species List|Journal|Source|Family|Genus|Species)\s*:\s*(.*)$/i);
+    if(m)return;
+    if(/^(ICTV Report|DPV Description|Overview)$/i.test(t))return;
+    kept.push(t);
+  });
+  var secName=mdPlain(r&&r.section||'').toLowerCase();
+  if(secName&&kept.length&&mdPlain(kept[0]).toLowerCase()===secName)kept.shift();
+  var out=kept.join(' ').replace(/\s+/g,' ').replace(/^\s*[·:;,\-\s]+/,'').trim();
+  if(!out)out=mdPlain(raw);
+  return out;
+}
+function isBareEmail(v){return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v==null?"":v).trim())}
+function askAIQuick(q){A(q)}
 function askAbout(i){var r=(LAST_RESULTS||[])[i];if(r&&r.title)A(r.title)}
 function toggleFocus(){var on=document.body.classList.toggle('focus-ai');var b=document.getElementById('FOCUSBTN');if(b)b.textContent=on?T(pageZh(),'Exit focus','退出专注'):T(pageZh(),'Focus','专注')}
 function isZh(q){return /[\u4e00-\u9fff]/.test(String(q||''))}
@@ -2183,18 +2865,36 @@ function fmtMs(ms){if(ms==null)return '';if(ms<1000)return Math.round(ms)+' ms';
 function fmtNum(v){if(v==null||v==='')return '';if(isNaN(v))return String(v);return Number(v).toLocaleString()}
 function scrollBottom(){AO.scrollTop=AO.scrollHeight}
 AO.addEventListener('scroll',function(){STICK=(AO.scrollHeight-AO.scrollTop-AO.clientHeight)<80});
+function jumpAnswerTop(){
+  var ans=AO.querySelectorAll('.m-ai .answer');
+  if(!ans.length){AO.scrollTo({top:0,behavior:'smooth'});return}
+  var el=ans[ans.length-1];
+  var top=el.getBoundingClientRect().top-AO.getBoundingClientRect().top+AO.scrollTop-8;
+  AO.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+}
+function jumpAnswerEnd(){STICK=true;AO.scrollTo({top:AO.scrollHeight,behavior:'smooth'})}
+function reuseQuestion(){
+  var t=document.getElementById('AQCtxText');if(!t)return;
+  var q=(t.textContent||'').trim();if(!q)return;
+  var i=document.getElementById('q');if(!i)return;
+  i.value=q;i.focus();
+  try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}
+}
 
 /* ---------- search results ---------- */
 function srcClass(s){return s==='ICTV'?'t-ictv':s==='DPV'?'t-dpv':s==='Papers'?'t-pap':s==='Virus Profile'?'t-virus':s==='Primers'?'t-primer':s==='Structure'?'t-struct':s==='Literature'?'t-lit':'t-vdb'}
-function fieldChips(r){var m='';if(r.fields){if(r.fields.Family)m+='<span class="t-fam">'+esc(r.fields.Family)+'</span>';if(r.fields.Genus)m+='<span class="t-gen">'+esc(r.fields.Genus)+'</span>';if(r.fields.Acronym)m+='<span class="t-acr">'+esc(r.fields.Acronym)+'</span>'}return m}
-function paperFoot(p,extra){var h='';if(p.year)h+='<span class="tag">'+esc(p.year)+'</span>';if(p.journal)h+='<span>'+esc(p.journal)+'</span>';if(p.virus)h+='<span class="tag">'+esc(p.virus)+'</span>';if(p.host)h+='<span class="tag">'+esc(p.host)+'</span>';if(p.doi)h+='<a href="https://doi.org/'+esc(p.doi)+'" target="_blank" rel="noopener">DOI '+esc(p.doi)+'</a>';if(p.pmid)h+='<a href="https://pubmed.ncbi.nlm.nih.gov/'+esc(p.pmid)+'/" target="_blank" rel="noopener">PubMed</a>';if(extra)h+=extra;return h}
+function fieldChips(r){var m='';var title=mdPlain(r&&r.title||'').toLowerCase();if(r.fields){if(r.fields.Family&&mdPlain(r.fields.Family).toLowerCase()!==title)m+='<span class="t-fam">'+esc(r.fields.Family)+'</span>';if(r.fields.Genus)m+='<span class="t-gen">'+esc(r.fields.Genus)+'</span>';if(r.fields.Acronym)m+='<span class="t-acr">'+esc(r.fields.Acronym)+'</span>'}return m}
+function secLabel(r){if(!r||!r.section)return '';if(r.taxon&&!/^(Family|Genus|Species):/i.test(r.section))return r.taxon+' \u203a '+r.section;return r.section}
+function shortTag(v,n){v=String(v||'');return v.length>n?v.slice(0,n-1)+'…':v}
+function paperFoot(p,extra){var h='';if(p.year)h+='<span class="tag">'+esc(p.year)+'</span>';if(p.journal)h+='<span>'+esc(p.journal)+'</span>';if(p.virus)h+='<span class="tag" title="'+esc(p.virus)+'">'+esc(shortTag(p.virus,60))+'</span>';if(p.host)h+='<span class="tag" title="'+esc(p.host)+'">'+esc(shortTag(p.host,40))+'</span>';if(p.doi)h+='<a href="https://doi.org/'+esc(p.doi)+'" target="_blank" rel="noopener">DOI '+esc(p.doi)+'</a>';if(p.pmid)h+='<a href="https://pubmed.ncbi.nlm.nih.gov/'+esc(p.pmid)+'/" target="_blank" rel="noopener">PubMed</a>';if(extra)h+=extra;return h}
 function paperResult(r,i){
-  var p=r.paper||{};var abs=p.abstract||r.text||'';var cut=abs.length>280;var short=cut?abs.slice(0,280)+'…':abs;
+  var p=r.paper||{};var abs=p.abstract||'';var cut=abs.length>280;var short=cut?abs.slice(0,280)+'…':abs;
   var title=markTerms(p.title||r.title);
   var tlink=p.doi?'<a href="https://doi.org/'+esc(p.doi)+'" target="_blank" rel="noopener">'+title+'</a>':title;
   var h='<div class="r-card paper"><div class="r-src"><span class="badge-src t-pap">PAPER</span>'+(p.journal?'<span class="r-section">'+esc(p.journal)+'</span>':'')+'</div>';
   h+='<div class="r-title" style="margin-top:4px">'+tlink+'</div>';
-  h+='<p class="paper-abs" id="pa'+i+'"><span class="short">'+esc(short)+'</span><span class="full">'+esc(abs)+'</span></p>';
+  if(abs)h+='<p class="paper-abs" id="pa'+i+'"><span class="short">'+esc(short)+'</span><span class="full">'+esc(abs)+'</span></p>';
+  else h+='<div class="paper-noabs">'+T(pageZh(),'No abstract indexed — title and source metadata only.','未收录摘要——仅标题与来源元数据。')+'</div>';
   if(cut)h+='<a class="lit-more" onclick="toggleAbs(\'pa'+i+'\',this)">'+T(pageZh(),'Show abstract','展开摘要')+'</a>';
   h+='<div class="paper-foot">'+paperFoot(p)+'</div>';
   var acts='<div class="r-actions"><a href="/literature/?search='+encodeURIComponent(p.title||r.title)+'" target="_blank" rel="noopener">'+T(pageZh(),'Literature','文献库')+'</a>';
@@ -2203,15 +2903,15 @@ function paperResult(r,i){
   return h+acts+'</div>';
 }
 function genericResult(r,i){
-  var s=(r.text||'').substring(0,220);var more=(r.text||'').length>220;
-  var q=r.title||'';var tlink=markTerms(q);
+  var clean=cleanSnippet(r);var s=clean.substring(0,240);var more=clean.length>240;
+  var q=mdPlain(r.title||'');var tlink=markTerms(q);
   if(r.source==='DPV'||r.source==='ICTV'||r.source==='ViroidDB')tlink='<a href="/virus360/?q='+encodeURIComponent(q)+'" target="_blank" rel="noopener">'+tlink+'</a>';
   else if(r.source==='CountryRegs')tlink='<a href="/alerts/#regulatory" target="_blank" rel="noopener">'+tlink+'</a>';
-  var h='<div class="r-card"><div class="r-src"><span class="badge-src '+srcClass(r.source)+'">'+esc(r.source)+'</span>'+(r.section?'<span class="r-section">'+esc(r.section)+'</span>':'')+'</div>';
+  var sl=secLabel(r);var h='<div class="r-card"><div class="r-src"><span class="badge-src '+srcClass(r.source)+'">'+esc(r.source)+'</span>'+(sl?'<span class="r-section">'+esc(mdPlain(sl))+'</span>':'')+'</div>';
   h+='<div class="r-title">'+tlink+'</div>';
   var m=fieldChips(r);if(m)h+='<div class="r-meta">'+m+'</div>';
   h+='<div class="r-text" id="t'+i+'">'+markBr(s)+'</div>';
-  if(more)h+='<a class="r-tog" onclick="toggleText(\'t'+i+'\',\'f'+i+'\',this)">'+T(pageZh(),'Show more','展开')+'</a><div style="display:none" id="f'+i+'">'+escBr((r.text||'').substring(220))+'</div>';
+  if(more)h+='<a class="r-tog" onclick="toggleText(\'t'+i+'\',\'f'+i+'\',this)">'+T(pageZh(),'Show more','展开')+'</a><div style="display:none" id="f'+i+'">'+escBr(clean.substring(240))+'</div>';
   var acts='<div class="r-actions">';
   if(r.source==='DPV'||r.source==='ICTV'||r.source==='ViroidDB'){
     acts+='<a href="/virus360/?q='+encodeURIComponent(q)+'" target="_blank" rel="noopener">Virus 360</a>';
@@ -2225,22 +2925,108 @@ function genericResult(r,i){
 }
 function toggleText(id,fid,el){var e=document.getElementById(id),f=document.getElementById(fid);if(!e)return;var open=e.classList.toggle('exp');e.style.maxHeight=open?'none':'96px';if(f)f.style.display=open?'block':'none';el.textContent=open?T(pageZh(),'Show less','收起'):T(pageZh(),'Show more','展开')}
 function toggleAbs(id,el){var e=document.getElementById(id);if(!e)return;var open=e.classList.toggle('open');el.textContent=open?T(pageZh(),'Show less','收起'):T(pageZh(),'Show abstract','展开摘要')}
-async function S(qOverride){
+var SEARCH_LIMIT=20, SEARCH_MAX=40;
+async function S(qOverride, limitOverride){
   var q=(qOverride!=null?qOverride:document.getElementById('q').value).trim();if(!q)return;
+  setMode('search',true);rememberQuery('search',q);
+  var lim=Math.min(Math.max(parseInt(limitOverride,10)||SEARCH_LIMIT,1),SEARCH_MAX);
+  var _qe=document.getElementById('q');if(isBareEmail(q)&&_qe&&_qe.dataset.pvdbTyped!=='1'){_qe.value='';return;}
   LAST_Q=q;CUR_Q=q;LAST_RESULTS=[];document.body.classList.remove('answering');var E=document.getElementById('E');if(E)E.style.display='none';
-  document.getElementById('R').innerHTML='<div class="emp"><div class="spinner-border text-primary mb-2"></div><div>Searching...</div></div>';
+  document.getElementById('R').innerHTML='<div class="emp"><div class="spinner-border text-primary mb-2"></div><div>'+T(pageZh(),'Hybrid search…','混合检索中…')+'</div></div>';
   try{
-    var r=await fetch('/knowledge/search?q='+encodeURIComponent(q)+'&limit=10');
-    var d=await r.json();var ms=d.elapsed_ms||d.search_ms||0;
+    var r=await fetch('/knowledge/search?q='+encodeURIComponent(q)+'&limit='+lim);
+    var d=await r.json();var ms=(d.elapsed_ms!=null?d.elapsed_ms:(d.search_ms||0));
     if(!d.results||!d.results.length){document.getElementById('R').innerHTML='<div class="emp"><div class="ic">&#128533;</div><div>No results for "'+esc(q)+'"</div></div>';return}
     var zh=pageZh();
-    var h='<div class="res-head"><div><b>'+d.count+'</b> '+T(zh,'results','条结果')+' <span class="muted">&middot; '+fmtMs(ms)+'</span> <span class="mode">BM25</span></div><button class="ask-ai" onclick="askAI()">&#10022; '+T(zh,'AI deep answer','AI 深度回答')+'</button></div>';
+    var modeTxt=d.mode==='hybrid'?T(zh,'Hybrid · BM25 + dense','混合 · BM25 + 向量'):'BM25 · fast';
+    var modeTip=d.mode==='hybrid'?'BM25 + bge-m3 dense, fused with RRF':T(zh,'BM25 fallback (hybrid dense leg unavailable/timeout)','BM25 回退（混合检索超时/不可用）');
+    var cnt='<b>'+d.count+'</b>'+(d.has_more?' <span class="res-sub">/ '+d.total+'</span>':'')+' '+T(zh,'documents','篇文档');
+    var h='<div class="res-head"><div>'+cnt+' <span class="muted">&middot; '+fmtMs(ms)+(d.cached?' &middot; '+T(zh,'cached','缓存'):'')+'</span> <span class="mode" title="'+modeTip+'">'+modeTxt+'</span> <span class="res-sub">'+T(zh,'for','检索词')+' &ldquo;<span class="res-q">'+esc(q)+'</span>&rdquo;</span></div><button class="ask-ai" onclick="A(CUR_Q)">&#10022; '+T(zh,'Deep answer','深度回答')+'</button></div>';
     LAST_RESULTS=d.results||[];
     d.results.forEach(function(x,i){h+=x.source==='Papers'?paperResult(x,i):genericResult(x,i)});
+    if(d.has_more&&lim<SEARCH_MAX){
+      var next=Math.min(lim+SEARCH_LIMIT,SEARCH_MAX);
+      h+='<div class="more-wrap"><button class="more-btn" onclick="S(CUR_Q,'+next+')">'+T(zh,'Show more results','加载更多结果')+' ('+next+')</button></div>';
+    }
     document.getElementById('R').innerHTML=h;
   }catch(e){document.getElementById('R').innerHTML='<div class="emp"><div>Error: '+esc(e.message)+'</div></div>'}
 }
 function Q(q){document.getElementById('q').value=q;S()}
+function fillQ(q){var i=document.getElementById('q');if(!i)return;i.value=q;i.focus();try{i.setSelectionRange(q.length,q.length)}catch(e){}}
+
+/* ---------- Site Assistant (/api/chat + live DB cards) ---------- */
+function siteSafeHref(h){h=String(h||'').trim();return /^(https?:\/\/|\/)/i.test(h)?h:''}
+function siteKv(items){
+  var h='',n=0;
+  (items||[]).forEach(function(it){if(!it)return;h+='<dt>'+esc(it.label||'')+'</dt><dd>'+esc(it.value==null?'':it.value)+'</dd>';n++});
+  return n?'<dl>'+h+'</dl>':'';
+}
+function siteLinks(items){
+  var h='';
+  (items||[]).forEach(function(it){if(!it)return;var hr=siteSafeHref(it.href);if(!hr)return;h+='<a href="'+esc(hr)+'" target="_blank" rel="noopener">'+esc(it.label||it.href)+'</a>'});
+  return h?'<div class="site-links">'+h+'</div>':'';
+}
+function siteBlocks(list){
+  if(!Array.isArray(list)||!list.length)return '';
+  var out='';
+  list.forEach(function(b){
+    if(!b)return;
+    var t=b.type||'',inner='';
+    if(t==='links')inner=siteLinks(b.items);
+    else if(t==='species')inner=siteKv(b.fields)+siteLinks(b.links);
+    else if(t==='stats'||t==='fields')inner=siteKv(t==='stats'?b.items:b.fields);
+    else if(t==='bars'){
+      var rows=(b.items||[]).filter(function(x){return x&&!isNaN(+x.value)});
+      var max=1;rows.forEach(function(x){max=Math.max(max,+x.value)});
+      inner=rows.map(function(x){
+        var p=Math.max(2,Math.round(100*(+x.value)/max));
+        return '<div class="site-bar"><span class="lbl">'+esc(x.label||'')+'</span><span class="track"><span class="fill" style="width:'+p+'%"></span></span><span class="val">'+esc(x.value)+'</span></div>';
+      }).join('');
+    }else if(t==='table'){
+      var cols=b.columns||[],body=b.rows||[];
+      if(cols.length&&body.length){
+        inner='<div class="site-tablescroll"><table class="site-table"><thead><tr>'+cols.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>'+body.map(function(r){return '<tr>'+(r||[]).map(function(c){return '<td>'+esc(c==null?'':c)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>';
+      }
+    }else if(t==='papers'){
+      inner=(b.items||[]).map(function(p){
+        if(!p||!p.title)return '';
+        var title=siteSafeHref(p.href)?'<a href="'+esc(p.href)+'" target="_blank" rel="noopener">'+esc(p.title)+'</a>':esc(p.title);
+        var meta=[p.year,p.author,p.journal,p.doi?'DOI '+p.doi:''].filter(Boolean).map(esc).join(' · ');
+        return '<div class="site-paper">'+title+(meta?'<div class="meta">'+meta+'</div>':'')+'</div>';
+      }).join('');
+    }
+    if(!inner)return;
+    out+='<div class="site-card-mini">'+(b.title?'<h4>'+esc(b.title)+'</h4>':'')+inner+'</div>';
+  });
+  return out?'<div class="site-cards">'+out+'</div>':'';
+}
+async function sendSite(qOverride){
+  var q=(qOverride!=null?qOverride:document.getElementById('q').value).trim();
+  if(!q||SITE_BUSY)return;
+  setMode('site');rememberQuery('site',q);
+  var log=document.getElementById('SITE_LOG');if(!log)return;
+  var empty=log.querySelector('.site-empty');if(empty)empty.remove();
+  SITE_BUSY=true;
+  SITE_MSGS.push({role:'user',content:q});
+  log.insertAdjacentHTML('beforeend','<div class="site-msg user"><div class="site-bubble">'+esc(q)+'</div></div>');
+  var typing=document.createElement('div');
+  typing.className='site-msg';
+  typing.innerHTML='<div class="site-bubble site-typing">'+T(pageZh(),'Thinking…','思考中…')+'</div>';
+  log.appendChild(typing);
+  var input=document.getElementById('q');if(input)input.value='';
+  try{
+    var r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,context:'knowledge',conversation:SITE_MSGS.slice(-8),page_url:location.href})});
+    var d=await r.json();
+    var reply=d.reply||d.error||('HTTP '+r.status);
+    var blocks=siteBlocks(d.blocks);
+    typing.outerHTML='<div class="site-msg"><div class="site-bubble">'+mdRender(reply)+'</div></div>'+(blocks?'<div class="site-msg"><div>'+blocks+'</div></div>':'');
+    SITE_MSGS.push({role:'assistant',content:reply});
+  }catch(e){
+    typing.outerHTML='<div class="site-msg"><div class="site-bubble">'+esc(T(pageZh(),'Request failed: ','请求失败：')+e.message)+'</div></div>';
+  }
+  SITE_BUSY=false;
+  try{log.lastElementChild.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}
+}
 function askAI(){if(!LAST_Q){LAST_Q=document.getElementById('q').value.trim()}if(!LAST_Q)return;A(LAST_Q);try{document.querySelector('.ai-panel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
 
 /* ---------- markdown ---------- */
@@ -2255,6 +3041,15 @@ function inlineMd(s){
 }
 function splitRow(line){return line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(function(x){return x.trim()})}
 function isBlockStart(line){return /^\s*$/.test(line)||/^#{1,6}\s+/.test(line)||/^\s*[-*]\s+/.test(line)||/^\s*\d+\.\s+/.test(line)||/^>\s?/.test(line)||/^```/.test(line)||/^---+$/.test(line.trim())||/^\s*\|.*\|\s*$/.test(line)}
+/* Models sometimes wrap plain ranges/units in $...$ ("$10–15 nm$"); KaTeX
+   then parses the en dash as a minus and emits "range10–15nm" garbage. Strip
+   the delimiters from number/unit spans without LaTeX commands. */
+function deMathPlain(t){
+  return String(t||'').replace(/(^|[^$])\$([^$\n]{1,80})\$(?!\$)/g,function(m,pre,inner){
+    if(/\\[a-zA-Z]/.test(inner)||/[\^_=]/.test(inner)||!/[0-9]/.test(inner))return m;
+    return pre+inner;
+  });
+}
 function mdRender(text){
   var lines=String(text||'').replace(/\r\n/g,'\n').split('\n'),out=[],i=0;
   while(i<lines.length){
@@ -2386,7 +3181,7 @@ function renderAssistant(m,i){
   h+='<div class="agent-head"><span class="agent-dot"></span><b>Plant Virus Agent</b><span class="agent-time">'+(m.streaming?T(m.zh,'thinking','思考中'):fmtMs(m.elapsed))+'</span></div>';
   if((m.trace&&m.trace.length)||m.streaming||m.reasoning)h+=renderTrace(m,i);
   if(m.done&&m.evidence&&typeof m.evidence.coverage==='number'){var pc=Math.round(m.evidence.coverage*100);var evc=pc>=75?'ev-strong':(pc>=40?'ev-mid':'ev-weak');var evl=m.zh?(pc>=75?'证据充分':(pc>=40?'部分覆盖':'证据薄弱')):(pc>=75?'Strong evidence':(pc>=40?'Partial evidence':'Weak evidence'));h+='<div class="ev-bar"><span>'+evl+' '+pc+'%</span><div class="ev-track"><div class="ev-fill '+evc+'" style="width:'+pc+'%"></div></div></div>'}
-  if(m.content)h+='<div class="answer">'+mdRender(m.content)+'</div>';
+  if(m.content)h+='<div class="answer">'+mdRender(deMathPlain(m.content))+'</div>';
   if(m.done)h+=renderTools(m,i);
   if(m.done)h+=renderToolCards(m);
   if(m.done)h+=renderLiterature(m,i);
@@ -2394,10 +3189,15 @@ function renderAssistant(m,i){
   h+='</div>';return h;
 }
 function renderThread(forceBottom){
-  if(!MSGS.length){AO.innerHTML='<div class="empty"><div class="ai-empty-title">Ask about any plant virus</div><div>Taxonomy, host range, transmission, symptoms, genome structure, quarantine requirements. Retrieval steps, evidence checks, literature cards and citations are shown with the answer.</div><div class="ai-examples"><button onclick="askAIQuick(\'TMV genome structure\')">TMV genome structure</button><button onclick="askAIQuick(\'Tomato yellow leaf curl virus host range\')">TYLCV host range</button><button onclick="askAIQuick(\'Potyvirus transmission by aphids\')">Potyvirus transmission</button><button onclick="askAIQuick(\'China quarantine requirements for tomato brown rugose fruit virus\')">ToBRFV quarantine</button></div></div>';return}
+  var qc=document.getElementById('AQCtx'),qt=document.getElementById('AQCtxText');
+  if(!MSGS.length){if(qc)qc.classList.remove('on');if(qt)qt.textContent='';AO.innerHTML='<div class="empty"><div class="ai-empty-title">AI answers with trace + citations</div><div>Pick a suggestion above (it fills the search box), or type your own question, then click ✦ Ask AI — the answer appears here with retrieval steps, evidence checks, literature cards and citations.</div></div>';return}
   var h='';
   MSGS.forEach(function(m,i){h+=m.role==='user'?'<div class="m-user">'+esc(m.content)+'</div>':renderAssistant(m,i)});
   var st=AO.scrollTop;AO.innerHTML=h;
+  // Keep the current question visible above the answer pane: the history
+  // chip row is NOT the question, and the answer itself scrolls.
+  var lastQ='';for(var j=MSGS.length-1;j>=0;j--){if(MSGS[j].role==='user'){lastQ=MSGS[j].content;break}}
+  if(qc&&qt){if(lastQ){qt.textContent=lastQ;qc.classList.add('on')}else{qt.textContent='';qc.classList.remove('on')}}
   if(!MSGS.some(function(m){return m.streaming})){
     if(window.renderMathInElement){try{renderMathInElement(AO,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\(',right:'\)',display:false}],ignoredTags:['script','noscript','style','textarea','pre','code'],ignoredClasses:['cit','tool-card','lit-card','ref-row','mermaid-block']});}catch(e){}}
     try{enhMermaid()}catch(e){}
@@ -2429,7 +3229,14 @@ function citTipInit(){
 }
 function uiZh(){return !!(MSGS.length&&MSGS[MSGS.length-1].zh)}
 function enhMermaid(){
-  if(!window.mermaid)return;
+  var pending=AO.querySelectorAll('.mermaid-block:not([data-done])');
+  if(!pending.length)return;
+  if(!window.mermaid){
+    if(window._mermaidLoading)return;
+    window._mermaidLoading=true;
+    window.pvdbLoadLib('/lib/mermaid/mermaid.min.js').then(function(){window._mermaidLoading=false;enhMermaid()},function(){window._mermaidLoading=false});
+    return;
+  }
   if(!window._mermaidInit){try{mermaid.initialize({startOnLoad:false,theme:'neutral',securityLevel:'strict',flowchart:{useMaxWidth:true}});window._mermaidInit=true}catch(e){return}}
   var nodes=[];AO.querySelectorAll('.mermaid-block:not([data-done])').forEach(function(n){nodes.push(n);n.setAttribute('data-done','1')});
   if(!nodes.length)return;
@@ -2440,7 +3247,6 @@ function enhMermaid(){
   });
 }
 function enhTables(){
-  if(!window.echarts)return;
   AO.querySelectorAll('.answer table').forEach(function(tb){
     if(tb.parentElement&&tb.parentElement.classList.contains('tbl-wrap'))return;
     var rows=[].slice.call(tb.querySelectorAll('tbody tr'));
@@ -2462,6 +3268,14 @@ function enhTables(){
     btn.onclick=function(){
       var cd=wrap.parentNode.querySelector('.tbl-chart');
       if(cd){cd.remove();btn.textContent=T(uiZh(),'📊 Chart','📊 图表');return}
+      if(!window.echarts){
+        if(btn.dataset.loading)return;
+        btn.dataset.loading='1';btn.textContent=T(uiZh(),'Loading chart…','图表加载中…');
+        window.pvdbLoadLib('/lib/echarts/echarts.min.js').then(function(){
+          delete btn.dataset.loading;btn.textContent=T(uiZh(),'📊 Chart','📊 图表');btn.onclick();
+        },function(){delete btn.dataset.loading;btn.textContent=T(uiZh(),'Chart failed','图表加载失败')});
+        return;
+      }
       cd=document.createElement('div');cd.className='tbl-chart';wrap.parentNode.insertBefore(cd,bar.nextSibling);
       var chart=echarts.init(cd);var cats=[];var series=[];
       numCols.forEach(function(ci){var s={name:head[ci]||('col'+ci),type:'bar',data:[]};rows.forEach(function(r){s.data.push(parseFloat(String(r.children[ci].textContent).replace(/[,%\s]/g,''))||0)});series.push(s)});
@@ -2560,13 +3374,24 @@ async function streamAnswer(q,m){
   if(!m.done){m.streaming=false;m.done=true;m.elapsed=m.elapsed||(Date.now()-m.started);renderThread(true)}
 }
 async function A(qOverride){
-  var q=(qOverride!=null?qOverride:document.getElementById('AQ').value).trim();if(!q||BUSY)return;
-  BUSY=true;var btn=document.getElementById('ASKBTN');if(btn)btn.disabled=true;
-  document.getElementById('AQ').value='';
+  var q=(qOverride!=null?qOverride:document.getElementById('q').value).trim();if(!q||BUSY)return;
+  var _ae=document.getElementById('q');if(isBareEmail(q)&&_ae&&_ae.dataset.pvdbTyped!=='1'){_ae.value='';return;}
+  setMode('deep',true);rememberQuery('deep',q);
+  BUSY=true;var btn=document.getElementById('RUNBTN');if(btn)btn.disabled=true;
+  document.getElementById('q').value='';
   var started=Date.now();
   MSGS.push({role:'user',content:q});
   var m={role:'assistant',content:'',trace:[],literature:[],sources:[],evidence:null,citationValid:null,reasoning:'',streaming:true,done:false,traceOpen:true,started:started,elapsed:0,zh:isZh(q),query:q};
-  MSGS.push(m);renderThread(true);scrollBottom();document.body.classList.add('answering');
+  STICK=false;MSGS.push(m);renderThread(false);
+  // Anchor the new question at the top of the answer pane instead of jumping
+  // to the streaming tail (which used to clip the question out of view).
+  var us=AO.querySelectorAll('.m-user');
+  if(us.length){var rr=us[us.length-1].getBoundingClientRect(),ar=AO.getBoundingClientRect();AO.scrollTop+=rr.top-ar.top-8}
+  document.body.classList.add('answering');
+  // On narrow screens the answer panel sits below the fold; bring it into
+  // view (leaving room for the fixed site nav) instead of silently streaming
+  // into a panel the user cannot see.
+  try{var ap=document.querySelector('.ai-panel');if(ap){var ar2=ap.getBoundingClientRect();if(ar2.top>window.innerHeight-160||ar2.bottom<120){window.scrollTo({top:window.scrollY+ar2.top-80,behavior:'smooth'})}}}catch(e){}
   try{
     var de=document.getElementById('DEEP'), qe=document.getElementById('QUOTA');
     if((de&&de.checked)||(qe&&qe.checked)){
@@ -2588,19 +3413,33 @@ citTipInit();
 }
 
 /* ---------- history ---------- */
-function refreshConvs(){fetch('/knowledge/conversations').then(function(r){return r.json()}).then(function(d){var list=d.conversations||[];var seen={},seenT={};list=list.filter(function(c){var t=(c.title||'').trim();if(seen[c.id]||seenT[t])return false;seen[c.id]=1;seenT[t]=1;return true});document.getElementById('convList').innerHTML=list.length?list.map(function(c){return '<span class="conv-chip" onclick="loadConv(\''+c.id+'\')" title="'+esc(c.title)+'">'+esc(c.title.length>18?c.title.slice(0,18)+'…':c.title)+'<b onclick="event.stopPropagation();delConv(\''+c.id+'\')">&times;</b></span>'}).join(''):'<span style="color:#aaa">No history yet</span>'}).catch(function(){})}
+function refreshConvs(){fetch('/knowledge/conversations').then(function(r){return r.json()}).then(function(d){var list=d.conversations||[];var seen={},seenT={};list=list.filter(function(c){var t=(c.title||'').trim();if(seen[c.id]||seenT[t])return false;seen[c.id]=1;seenT[t]=1;return true});var html=list.length?'<span class="conv-label">Recent</span>'+list.map(function(c){return '<span class="conv-chip'+(c.id===CONV_ID?' active':'')+'" onclick="loadConv(\''+c.id+'\')" title="'+esc(c.title)+'">'+esc(c.title.length>18?c.title.slice(0,18)+'…':c.title)+'<b onclick="event.stopPropagation();delConv(\''+c.id+'\')">&times;</b></span>'}).join(''):'<span style="color:#aaa">No history yet</span>';document.getElementById('convList').innerHTML=html}).catch(function(){})}
 function newChat(){CONV_ID=null;MSGS=[];document.body.classList.remove('answering','focus-ai');var fb=document.getElementById('FOCUSBTN');if(fb)fb.textContent=T(pageZh(),'Focus','专注');renderThread()}
 function loadConv(id){fetch('/knowledge/conversations/'+id).then(function(r){return r.json()}).then(function(d){if(d.error)return;CONV_ID=id;MSGS=(d.messages||[]).map(function(m){if(m.role==='user')return {role:'user',content:m.content};return {role:'assistant',content:m.content,sources:m.sources||[],trace:[],literature:[],done:true,streaming:false,elapsed:0,zh:isZh(m.content),query:''}});renderThread(true)}).catch(function(){})}
 function delConv(id){fetch('/knowledge/conversations/'+id,{method:'DELETE'}).then(function(){refreshConvs();if(CONV_ID===id){CONV_ID=null;MSGS=[];renderThread()}}).catch(function(){})}
 refreshConvs();
+/* Advanced popover closes on outside click / Escape, so it can never sit on
+   top of the answer controls after the user has chosen a mode. */
+document.addEventListener('click',function(e){var d=document.getElementById('ADV');if(d&&d.open&&!d.contains(e.target))d.open=false});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){var d=document.getElementById('ADV');if(d)d.open=false}});
 
 /* citation click -> jump to the matching card */
 AO.addEventListener('click',function(e){
   var c=e.target.closest?e.target.closest('.cit'):null;
   if(c){var ref=c.getAttribute('data-ref');var refs=AO.querySelector('.refs');if(refs)refs.open=true;var el=document.querySelector('.tool-card[data-ref="'+ref+'"]')||document.querySelector('.lit-card[data-ref="'+ref+'"]')||document.querySelector('.ref-row[data-ref="'+ref+'"]');if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},1600)}}
 });
-/* deep links: ?q= search, ?aq= ask */
-try{var _p=new URLSearchParams(location.search);var _q=_p.get('q');if(_q){document.getElementById('q').value=_q;S()}var _aq=_p.get('aq');if(_aq){document.getElementById('AQ').value=_aq;A()}}catch(e){}
+/* deep links: ?mode=search|deep|site&q=..., legacy ?aq= (deep) */
+try{
+  var _p=new URLSearchParams(location.search);
+  var _m=_p.get('mode');
+  if(_m!=='search'&&_m!=='deep'&&_m!=='site')_m=_p.get('aq')?'deep':'search';
+  setMode(_m,true);
+  var _q=_p.get('q')||_p.get('aq');
+  if(_q&&!isBareEmail(_q)){
+    document.getElementById('q').value=_q;
+    if(_m==='deep')A(_q);else if(_m==='site')sendSite(_q);else S(_q);
+  }
+}catch(e){}
 </script></body></html>
 '''
 

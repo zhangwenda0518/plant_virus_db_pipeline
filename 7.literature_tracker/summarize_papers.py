@@ -73,6 +73,32 @@ SYSTEM_PROMPT = """你是植物病毒学论文信息抽取助手。
 返回严格的 JSON 格式（不要包含 markdown 代码块标记）:
 {"virus_name":"...","taxonomy":"...","symptoms":"...","host_plant":"...","location":"...","sample_date":"...","vector":"...","transmission":"...","overview":"...","methods":"...","results":"...","discussion":"...","is_review":"..."}"""
 
+SYSTEM_PROMPT_EN = """You are a plant virology information-extraction assistant.
+
+Given an English title and abstract, extract the fields below. Write every value in English (virus names, Latin species names and abbreviations may stay as given).
+Strict rules (very important):
+- Use only the provided title and abstract; no outside knowledge and no speculation
+- If a field is not explicitly stated in the text, return "Not Mentioned"
+- Keep each value concise and accurate
+
+Fields (focus on new-virus discovery):
+1. virus_name: virus name studied (for a new virus, its proposed name/abbreviation)
+2. taxonomy: taxonomic placement (order/family/genus/species, e.g. Geminiviridae, Begomovirus)
+3. symptoms: symptoms on the plant (e.g. yellowing, leaf curl, mosaic, necrosis, stunting)
+4. host_plant: host plant (scientific or common name)
+5. location: sampling/discovery location (country, region)
+6. sample_date: sampling date or year
+7. vector: vector organism (e.g. whitefly, aphid, thrips), otherwise "Not Mentioned"
+8. transmission: transmission mode (vector-borne, seed-borne, mechanical, grafting, etc.)
+9. overview: research background and scope, max 80 words
+10. methods: main methods (e.g. high-throughput sequencing, RT-PCR, phylogenetics), max 60 words
+11. results: main findings, max 100 words
+12. discussion: implications or conclusions, max 80 words
+13. is_review: whether the paper is a review article, based on the title/abstract wording ("review", "overview", "survey", "meta-analysis", "systematic review") or content. Return "Review" or "Research Article"
+
+Return strict JSON (no markdown code fences):
+{"virus_name":"...","taxonomy":"...","symptoms":"...","host_plant":"...","location":"...","sample_date":"...","vector":"...","transmission":"...","overview":"...","methods":"...","results":"...","discussion":"...","is_review":"..."}"""
+
 
 DIGEST_PROMPT = """你是植物病毒学领域的文献分析专家。
 
@@ -86,6 +112,31 @@ DIGEST_PROMPT = """你是植物病毒学领域的文献分析专家。
 - 直接输出综述段落，不需要整体标题、不要 markdown 标记
 
 论文列表："""
+
+DIGEST_PROMPT_EN = """You are a plant virology literature analyst.
+
+Given the list of plant virus paper titles published in this {period}, write a detailed English research update (300-500 words).
+Requirements:
+- Group the papers by theme (e.g. new virus discovery, detection methods, virus-host interactions, resistance genes, transmission and epidemiology, biocontrol and management), one paragraph per theme
+- Cite 2-3 specific papers in each paragraph using the "[title]" format and summarise their key findings
+- Pay particular attention to new virus/species reports and major advances in resistance or detection
+- End with 2-3 research trends worth watching
+- Professional, objective and information-dense; avoid generic statements
+- Output only the review paragraphs, no overall title and no markdown
+
+Paper list:"""
+
+TRANSLATE_DIGEST_PROMPT = """You are a professional scientific translator working on plant virology.
+
+Translate the Chinese research digest below into clear, professional English.
+Rules:
+- Keep every "[paper title]" citation exactly as written (do not translate, shorten or drop it)
+- Preserve the paragraph structure, all numbers and any accession IDs
+- Do not add information, commentary, headings or markdown
+- Output only the English translation
+
+Chinese digest:
+"""
 
 
 def _llm_call(messages, model, base_url, api_key, max_tokens=600, timeout=90):
@@ -107,10 +158,12 @@ def _llm_call(messages, model, base_url, api_key, max_tokens=600, timeout=90):
 
 
 def summarize_digest(papers: list, period: str = "周", model: str = None,
-                     base_url: str = None, api_key: str = None) -> str:
-    """Generate a narrative Chinese digest paragraph over a set of papers.
+                     base_url: str = None, api_key: str = None,
+                     lang: str = "zh") -> str:
+    """Generate a narrative digest paragraph over a set of papers.
 
-    period: '周' or '月' (used in the prompt). Returns '' if no API key or on error.
+    period: '周' or '月' (used in the prompt). lang: 'zh' (default) or 'en'.
+    Returns '' if no API key or on error.
     """
     model = model or LLM_MODEL
     base_url = base_url or LLM_BASE_URL
@@ -129,7 +182,11 @@ def summarize_digest(papers: list, period: str = "周", model: str = None,
     if not titles:
         return ""
 
-    user_msg = DIGEST_PROMPT.format(period=period) + "\n" + "\n".join(titles)
+    if str(lang).lower().startswith("en"):
+        prompt = DIGEST_PROMPT_EN.format(period="week" if period == "周" else "month")
+    else:
+        prompt = DIGEST_PROMPT.format(period=period)
+    user_msg = prompt + "\n" + "\n".join(titles)
     try:
         return _llm_call(
             [{"role": "user", "content": user_msg}],
@@ -139,6 +196,33 @@ def summarize_digest(papers: list, period: str = "周", model: str = None,
     except Exception as e:
         import traceback
         print(f"  Digest LLM error: {e}")
+        traceback.print_exc()
+        return ""
+
+
+def translate_digest(text: str, model: str = None, base_url: str = None,
+                     api_key: str = None) -> str:
+    """Translate a Chinese digest narrative into English.
+
+    Used both by the weekly pipeline (ai_summary_en) and the one-off backfill
+    script. Returns '' on missing key/input or error.
+    """
+    text = (text or "").strip()
+    model = model or LLM_MODEL
+    base_url = base_url or LLM_BASE_URL
+    api_key = api_key or LLM_API_KEY
+    if not api_key or not text:
+        return ""
+    user_msg = TRANSLATE_DIGEST_PROMPT + text
+    try:
+        return _llm_call(
+            [{"role": "user", "content": user_msg}],
+            model or LLM_MODEL, base_url or LLM_BASE_URL, api_key or LLM_API_KEY,
+            max_tokens=1600,
+        )
+    except Exception as e:
+        import traceback
+        print(f"  Digest translation error: {e}")
         traceback.print_exc()
         return ""
 

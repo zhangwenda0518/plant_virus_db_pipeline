@@ -1,0 +1,95 @@
+{
+  "study_type": "AI-assisted blinded review pilot (NOT human expert validation)",
+  "reviewers": [
+    "R1",
+    "R2"
+  ],
+  "model": "deepseek-chat",
+  "sample_n": 150,
+  "status": "pilot only; human expert evaluation not performed",
+  "per_dimension": {
+    "Correctness": {
+      "baseline_mean": 1.8667,
+      "later_mean": 1.8867,
+      "delta": 0.02,
+      "R1_baseline_mean": 1.8867,
+      "R1_later_mean": 1.9,
+      "R2_baseline_mean": 1.8467,
+      "R2_later_mean": 1.8733,
+      "n_baseline_scores": 300,
+      "n_later_scores": 300
+    },
+    "Completeness": {
+      "baseline_mean": 1.8833,
+      "later_mean": 1.9033,
+      "delta": 0.02,
+      "R1_baseline_mean": 1.9,
+      "R1_later_mean": 1.9067,
+      "R2_baseline_mean": 1.8667,
+      "R2_later_mean": 1.9,
+      "n_baseline_scores": 300,
+      "n_later_scores": 300
+    },
+    "Support": {
+      "baseline_mean": 1.66,
+      "later_mean": 1.6467,
+      "delta": -0.0133,
+      "R1_baseline_mean": 1.7733,
+      "R1_later_mean": 1.7333,
+      "R2_baseline_mean": 1.5467,
+      "R2_later_mean": 1.56,
+      "n_baseline_scores": 300,
+      "n_later_scores": 300
+    },
+    "Citation": {
+      "baseline_mean": 1.73,
+      "later_mean": 1.7167,
+      "delta": -0.0133,
+      "R1_baseline_mean": 1.8,
+      "R1_later_mean": 1.7733,
+      "R2_baseline_mean": 1.66,
+      "R2_later_mean": 1.66,
+      "n_baseline_scores": 300,
+      "n_later_scores": 300
+    },
+    "Uncertainty": {
+      "baseline_mean": 1.9708,
+      "later_mean": 1.917,
+      "delta": -0.0538,
+      "R1_baseline_mean": 1.9783,
+      "R1_later_mean": 1.9214,
+      "R2_baseline_mean": 1.9632,
+      "R2_later_mean": 1.9124,
+      "n_baseline_scores": 274,
+      "n_later_scores": 277
+    }
+  },
+  "inter_reviewer": {
+    "Correctness": {
+      "weighted_kappa": 0.859,
+      "n_pairs": 300,
+      "exact_agreement": 0.967
+    },
+    "Completeness": {
+      "weighted_kappa": 0.842,
+      "n_pairs": 300,
+      "exact_agreement": 0.967
+    },
+    "Support": {
+      "weighted_kappa": 0.5,
+      "n_pairs": 300,
+      "exact_agreement": 0.763
+    },
+    "Citation": {
+      "weighted_kappa": 0.589,
+      "n_pairs": 300,
+      "exact_agreement": 0.837
+    },
+    "Uncertainty": {
+      "weighted_kappa": 0.825,
+      "n_pairs": 262,
+      "exact_agreement": 0.977
+    }
+  },
+  "note": "Responses come from the archived 594-question old/new configurations (not the newly deployed RAG v2). The reviewer packet provided cited titles but not source excerpts, so Support/Citation ratings rely on title-level judgement and cannot independently verify claim-level grounding. AI reviewers are not human experts."
+}

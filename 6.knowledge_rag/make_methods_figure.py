@@ -38,13 +38,13 @@ LIGHT = "#f7f9fb"
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
-    "font.size": 8.4,
-    "axes.titlesize": 9.6,
-    "axes.labelsize": 8.2,
+    "font.size": 8.8,
+    "axes.titlesize": 10.0,
+    "axes.labelsize": 8.4,
     "axes.edgecolor": "#cfd8e3",
     "axes.linewidth": 0.8,
-    "xtick.labelsize": 7.8,
-    "ytick.labelsize": 8.0,
+    "xtick.labelsize": 8.0,
+    "ytick.labelsize": 8.2,
     "svg.fonttype": "none",
     "figure.facecolor": "white",
     "axes.facecolor": "white",
@@ -79,7 +79,7 @@ def panel_a(ax, corpus):
         ax.spines[spine].set_visible(False)
     for y, v in zip(ys, vals):
         ax.text(v * 1.14, y, format(v, ","), va="center", ha="left",
-                fontsize=8.2, color=INK, fontweight="bold")
+                fontsize=8.6, color=INK, fontweight="bold")
     ax.set_title("A · Document composition", loc="left", fontweight="bold",
                  color=INK, pad=26)
     ax.text(0.0, 1.035, "49,713 documents · 137,227 passages",
@@ -100,7 +100,7 @@ def panel_b(ax, prod):
     ax.set_ylim(-0.02, 1.06)
     ax.axis("off")
     ax.text(0.0, 1.015, "B · Retrieval and evaluation protocol",
-            transform=ax.transAxes, fontsize=9.6, fontweight="bold", color=INK)
+            transform=ax.transAxes, fontsize=10.0, fontweight="bold", color=INK)
     steps = [
         ("Query", "#eef5fb", BLUE, "user question"),
         ("Hybrid retrieval\nBM25 top-50  ∥  bge-m3 dense top-25", "#eaf5f1", TEAL,
@@ -115,10 +115,10 @@ def panel_b(ax, prod):
     x, w, h = 0.02, 0.56, 0.102
     ys = [0.88, 0.70, 0.52, 0.34, 0.16]
     for (text, fill, edge, note), y in zip(steps, ys):
-        box(ax, x, y, w, h, text, fill, edge, fs=7.7,
+        box(ax, x, y, w, h, text, fill, edge, fs=8.0,
             bold=text in ("Query",))
         ax.text(0.615, y + h / 2, note, va="center", ha="left",
-                fontsize=7.0, color=SLATE, style="italic")
+                fontsize=7.2, color=SLATE, style="italic")
     for y in ys[:-1]:
         ax.add_patch(FancyArrowPatch((x + w / 2, y - 0.006),
                                      (x + w / 2, y - 0.075),
@@ -143,31 +143,38 @@ def panel_c(ax, prod):
             f"n={ps['ICTV']['n']}", f"n={ps['Papers']['n']}"]
     vals = [prod["overall"]["r10"], ps["CountryRegs"]["r10"],
             ps["DPV"]["r10"], ps["ICTV"]["r10"], ps["Papers"]["r10"]]
+    cis = [prod["overall"]["ci95"], ps["CountryRegs"]["ci95"],
+           ps["DPV"]["ci95"], ps["ICTV"]["ci95"], ps["Papers"]["ci95"]]
     colors = [BLUE, GREEN, GREEN, GREEN, GREEN]
     ys = list(range(len(labels)))[::-1]
     bars = ax.barh(ys, vals, color=colors, height=0.58,
                    edgecolor="white", linewidth=0.6, zorder=3)
     bars[0].set_edgecolor(BLUE)
     bars[0].set_linewidth(1.3)
+    ax.errorbar(vals, ys,
+                xerr=[[v - c[0] for v, c in zip(vals, cis)],
+                      [c[1] - v for v, c in zip(vals, cis)]],
+                fmt="none", ecolor=INK, elinewidth=1.0, capsize=2.4,
+                capthick=1.0, zorder=4)
     ax.set_yticks(ys)
     ax.set_yticklabels([f"{l}\n{s}" if s else l for l, s in zip(labels, subs)],
                        linespacing=1.1)
-    ax.set_xlim(0.80, 1.00)
+    ax.set_xlim(0.80, 1.02)
     ax.set_xlabel("Recall@10", color=SLATE)
     ax.grid(axis="x", color="#dfe6ee", linewidth=0.6, linestyle=":", zorder=0)
     ax.set_axisbelow(True)
     for spine in ("top", "right"):
         ax.spines[spine].set_visible(False)
-    for y, v in zip(ys, vals):
-        ax.text(v + 0.004, y, f"{v:.3f}", va="center", ha="left",
-                fontsize=8.1, color=INK, fontweight="bold")
+    for y, v, c in zip(ys, vals, cis):
+        ax.text(c[1] + 0.005, y, f"{v:.3f}", va="center", ha="left",
+                fontsize=8.5, color=INK, fontweight="bold")
     ax.set_title("C · Retrieval quality", loc="left", fontweight="bold",
                  color=INK, pad=26)
-    ax.text(0.0, 1.035, "R@10 · 596 questions · top-10",
-            transform=ax.transAxes, fontsize=7.9, color=SLATE)
+    ax.text(0.0, 1.035, "R@10 · 596 questions · top-10 · 95% Wilson CI",
+            transform=ax.transAxes, fontsize=8.0, color=SLATE)
     ax.text(0.0, -0.235,
             "Reference (pre-expansion corpus): BM25 0.847 · ONNX rerank 0.906",
-            transform=ax.transAxes, fontsize=6.8, color=SLATE, style="italic")
+            transform=ax.transAxes, fontsize=7.0, color=SLATE, style="italic")
 
 
 def main() -> int:

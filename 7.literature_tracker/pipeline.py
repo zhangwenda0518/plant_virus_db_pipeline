@@ -186,7 +186,16 @@ def cmd_summarize(args):
                 print("No pending papers (need: ai_done falsy + abstract + PMID) "
                       "— nothing to summarize.")
 
-    summarize_papers(papers, force=args.force)
+    # 2026-12-07: checkpoint every 25 papers for full-master runs. Filtered
+    # runs (pmids/max_papers) must not checkpoint: writing the subset would
+    # truncate papers.json before the merge-back below.
+    _save_cb = None
+    if len(papers) == len(data.get("papers", [])):
+        def _save_cb():
+            data["papers"] = papers
+            with open(out_path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+    summarize_papers(papers, force=args.force, save_cb=_save_cb)
     # 合并回全量主库：`papers` 可能是过滤后的子集（pmids/max_papers），
     # 直接整体回写会把 papers.json 截断成子集（周任务曾因此蚕食主库）。
     if len(papers) != len(data.get("papers", [])):
@@ -367,13 +376,15 @@ def cmd_digest_weekly(args):
     """Build weekly digest JSONs."""
     from digest import build_weekly
     build_weekly(weeks_back=args.weeks_back, use_ai=not args.no_ai,
-                 since=getattr(args, "since", "2024-01-01"))
+                 since=getattr(args, "since", "2024-01-01"),
+                 use_ai_en=not getattr(args, "no_en", False))
 
 
 def cmd_digest_monthly(args):
     """Build monthly digest JSONs."""
     from digest import build_monthly
-    build_monthly(start=args.start, end=args.end, use_ai=not args.no_ai)
+    build_monthly(start=args.start, end=args.end, use_ai=not args.no_ai,
+                  use_ai_en=not getattr(args, "no_en", False))
 
 
 # ── Main CLI ──
@@ -441,6 +452,7 @@ Examples:
     p_dw.add_argument("--weeks-back", type=int, default=8, help="0 = all weeks since --since")
     p_dw.add_argument("--since", default="2024-01-01", help="Weekly cutoff date")
     p_dw.add_argument("--no-ai", action="store_true")
+    p_dw.add_argument("--no-en", action="store_true", help="Skip English digest translation")
     p_dw.set_defaults(func=cmd_digest_weekly)
 
     # digest-monthly
@@ -448,6 +460,7 @@ Examples:
     p_dm.add_argument("--start", default="2020-01", help="Start YYYY-MM")
     p_dm.add_argument("--end", default=None, help="End YYYY-MM")
     p_dm.add_argument("--no-ai", action="store_true")
+    p_dm.add_argument("--no-en", action="store_true", help="Skip English digest translation")
     p_dm.set_defaults(func=cmd_digest_monthly)
 
     args = parser.parse_args()

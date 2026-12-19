@@ -2,7 +2,7 @@
 """SAG2-style multi-hop retrieval pilot over the whole knowledge base.
 
 Index: SQLite FTS5 over every passage produced by PlantVirusKnowledgeBase
-(ICTV, DPV, ViroidDB, Papers, Antivirals, CountryRegs).
+(ICTV, DPV, ViroidDB, Papers, CNKI, Antivirals, CountryRegs).
 
 Query: BM25 top-100 -> JEV decision-model scoring (DeepSeek chat) -> expansion
 terms from selected passages -> second-round retrieval -> diversify -> top-k.

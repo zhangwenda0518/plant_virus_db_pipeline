@@ -1,9 +1,14 @@
-# 15. UniProt 植物宿主病毒蛋白结构模块（PDB 实验结构 + AFDB 官方模型）
+# 15. 植物病毒蛋白结构模块（UniProt / 代表基因组 / 多来源模型对账）
 
-> 数据源：UniProtKB（REST，release **2026_03**，抓取日 2026-10-01）。
-> 与 `14.rvpsd_structures`（RVPSD 的 AlphaFold2 第三方模型）互补：本模块是
-> **UniProt 官方交叉引用指向的结构** = RCSB PDB 实验解析结构 + EBI AlphaFoldDB 现役模型
-> + BFVD 簇代表结构覆盖对账。
+> 数据源：UniProtKB（REST，release **2026_03**，抓取日 2026-10-01）；Atlas 视图自
+> **2026-12-07** 起改用“每物种一个代表基因组”的植物病毒蛋白口径。
+> 与 `14.rvpsd_structures`（RVPSD 的 AlphaFold2 第三方模型）互补。
+>
+> **Atlas 当前口径（`/structures3d/atlas/`，2026-12-07）**：代表基因组索引 16,869 条 →
+> 剔除 3 个非植物基因组（3,315 条）与 24 个非植物物种（35 条）后，**13,519 条植物病毒
+> 蛋白 / 4,448 个物种**；其中 **12,734 条（94.2%）**有至少一个结构模型（RVPSD AF2 /
+> AF3 / ESMFold2 / SELF 自折叠 / Modeller 同源），**785 条**无任何结构。PDB/AFDB 因新索引
+> 无 `protein_ids` 映射，暂未计入。数据重建：`webapp/build_data_newu.py`。
 
 ## 一、查询口径（重要，2026-10-02 已收紧）
 

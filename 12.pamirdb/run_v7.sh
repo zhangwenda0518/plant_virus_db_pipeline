@@ -183,6 +183,18 @@ else
     echo "  [WARN] No result file found!"
 fi
 
+# ── Step 6: annotate + import into SQLite (production table) ──
+echo ""
+echo "[Step 6] Annotating and importing predictions..."
+if [ -f "$PROJ_DIR/scripts/annotate_predictions.py" ]; then
+    "$PYTHON" "$PROJ_DIR/scripts/annotate_predictions.py" || echo "  [WARN] annotate failed"
+fi
+if [ -f "$PROJ_DIR/data/predictions_v7_annotated.json" ]; then
+    "$PYTHON" "$PROJ_DIR/scripts/import_v7_to_db.py" || echo "  [WARN] import failed"
+else
+    echo "  [WARN] predictions_v7_annotated.json missing; DB not refreshed"
+fi
+
 # ── 完成 ──
 echo ""
 echo "============================================================"

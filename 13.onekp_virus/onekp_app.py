@@ -322,7 +322,20 @@ app.index_string = '''<!DOCTYPE html>
         {%css%}
     </head>
     <body>
-        <script>if(!/[?&]embed=1/.test(location.search))document.write('<script src="/lib/site-nav.js?v=7"><\\/script>');</script>
+        <script>
+        /* 2026-12-09: 1KP 仅管理员可见（与站内 nav 的 dev-only 同步） */
+        fetch('/account/whoami', {credentials: 'same-origin'})
+          .then(function (r) { return r.ok ? r.json() : {}; })
+          .then(function (d) {
+            if (!(d && (d.is_admin || d.role === 'admin'))) {
+              location.replace('/account/?error=administrator+required+for+1KP');
+            }
+          })
+          .catch(function () {
+            location.replace('/account/?error=administrator+required+for+1KP');
+          });
+        </script>
+        <script>if(!/[?&]embed=1/.test(location.search))document.write('<script src="/lib/site-nav.js?v=14"><\\/script>');</script>
         <script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('pvdb-embed');</script>
         <style>html.pvdb-embed #kp-badges,html.pvdb-embed #kp-hero{display:none!important}</style>
         {%app_entry%}

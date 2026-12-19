@@ -12,7 +12,7 @@ from neblab_rag.providers.llm.deepseek import DeepSeekProvider
 def provider() -> DeepSeekProvider:
     return DeepSeekProvider(
         base_url="https://api.example.com/v1",
-        api_key="sk-test",
+        api_key="sk-test",  # check_secrets: ignore (test fixture)
         default_model="deepseek-v3.2",
     )
 
