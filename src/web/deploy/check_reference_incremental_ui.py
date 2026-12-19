@@ -59,7 +59,7 @@ PAYLOAD = {
 
 
 def ck(cond, msg):
-    global checks, fails
+    global checks
     checks += 1
     if not cond:
         fails.append(msg)

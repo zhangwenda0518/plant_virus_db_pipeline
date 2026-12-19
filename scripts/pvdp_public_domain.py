@@ -51,7 +51,7 @@ def run():
                 v=brotli.compress(new,quality=5)
             put(c,c.read_bytes(),v)
     try:
-        m=src/web/site/'manifest-static.json';old=m.read_bytes();meta=json.loads(old)
+        m=docs/'manifest-static.json';old=m.read_bytes();meta=json.loads(old)
         paths=[]
         for folder,dirs,files in os.walk(docs):
             dirs[:]=[x for x in dirs if not x.startswith(('_','.')) and 'backup' not in x and '.bak' not in x and not (Path(folder)/x).is_symlink()]
