@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en" data-i18n-doc="Virus-Evolution — PlantVirusDB|病毒进化 — PlantVirusDB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Virus-Evolution｜病毒进化 — PlantVirusDB</title>
+<link rel="canonical" href="/tools/evolution/">
+<meta name="description" content="Virus-Evolution home: explore 210k+ plant-virus sequences, browse taxonomy, view example results, then open the workbench for browser-local SQUINT/MUSCLE alignment, FastTree + TreeTime dated trees, variation, RhizAeon recombination, ChronAeon clock audit and a migration map.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+:root{--green:#2c6e49;--green-d:#245a3c;--green-l:#eef5f1;--blue:#134e6f;--ink:#1d3d4f;--muted:#637787;--line:#e3e8ee;--bg:#f4f6f8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:#2c3e50;line-height:1.6}
+a{color:var(--green)}
+/* ---------- hero ---------- */
+.hero{background:linear-gradient(135deg,#134e6f,#2c6e49);color:#fff;padding:clamp(22px,3.4vw,38px) clamp(14px,3vw,30px)}
+.hero-grid{max-width:1680px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:clamp(20px,3.4vw,54px);align-items:center}
+.hero-main{min-width:0}
+.kicker{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#c7ecd9;margin-bottom:7px}
+.kicker::before{content:"";width:7px;height:7px;border-radius:50%;background:#8fe0b7;box-shadow:0 0 0 3px rgba(143,224,183,.2)}
+.hero h1{font-size:clamp(24px,3vw,38px);line-height:1.15;letter-spacing:-.02em}
+.hero .lead{font-size:14.5px;line-height:1.75;opacity:.94;margin-top:10px;max-width:760px}
+.cta{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;border:1px solid transparent;transition:background .14s,border-color .14s,color .14s}
+.btn.primary{background:#fff;color:#173d4f;border-color:#fff}
+.btn.primary:hover{background:#eaf7ef;border-color:#eaf7ef}
+.btn.ghost{background:rgba(255,255,255,.09);color:#fff;border-color:rgba(255,255,255,.4)}
+.btn.ghost:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.65)}
+/* ---------- library snapshot (hero right) ---------- */
+.snapshot{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:14px 16px;min-width:0;box-shadow:0 12px 34px rgba(4,26,39,.18)}
+.snap-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:12px;font-weight:700;color:#fff;letter-spacing:.01em}
+.snap-date{font-size:10.5px;font-weight:500;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums}
+.snap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.snap-item{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:9px 11px;display:flex;flex-direction:column;gap:1px}
+.snap-item b{font-size:20px;color:#fff;line-height:1.1;font-variant-numeric:tabular-nums}
+.snap-item span{font-size:10.5px;color:rgba(255,255,255,.72);line-height:1.3}
+.snap-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:11px;font-size:10.5px;color:rgba(255,255,255,.68)}
+.snap-foot a{color:#c7ecd9;font-weight:700;text-decoration:none}
+.snap-foot a:hover{text-decoration:underline}
+/* ---------- example result cards ---------- */
+.result-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.result-card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:10px;padding:15px 16px;box-shadow:0 1px 2px rgba(16,40,60,.04);transition:border-color .14s,transform .14s,box-shadow .14s}
+.result-card:hover{border-color:#9ecfb4;transform:translateY(-1px);box-shadow:0 10px 26px rgba(10,40,60,.09)}
+.rc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rc-tag{font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--green);line-height:1.2}
+.rc-name{font-size:16px;color:#153b52;line-height:1.25;margin:5px 0 4px}
+.rc-desc{font-size:11.5px;color:var(--muted);line-height:1.45}
+.rc-chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
+.rc-chip{background:var(--green-l);border:1px solid #dbe7e0;border-radius:6px;padding:4px 8px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.rc-chip b{font-size:13px;color:#1d5c3c;font-variant-numeric:tabular-nums;line-height:1.1}
+.rc-chip span{font-size:9.5px;color:#6b8a7b;white-space:nowrap}
+.pv-note{margin-top:10px;background:#fdf4e7;border:1px solid #ecd3ac;border-radius:8px;padding:9px 12px;font-size:11.5px;color:#7a4b00;line-height:1.55;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.pv-note b{color:#9a5b00}
+.pv-note a{color:#9a5b00;font-weight:700;text-decoration:none;white-space:nowrap}
+.pv-note a:hover{text-decoration:underline}
+.rc-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.rc-actions a{flex:1 1 auto;text-align:center;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;text-decoration:none;border:1px solid #b8cfc3;color:var(--green);background:#f7fbf8;white-space:nowrap}
+.rc-actions a:hover{background:var(--green);color:#fff;border-color:var(--green)}
+.rc-actions a.primary{background:var(--green);border-color:var(--green);color:#fff}
+.rc-actions a.primary:hover{background:var(--green-d)}
+/* ---------- content ---------- */
+.wrap{max-width:1680px;margin:0 auto;padding:28px clamp(14px,3vw,30px) 46px}
+.section{margin-top:30px}
+.section:first-child{margin-top:0}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.eyebrow{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--green)}
+.sec-head h2{font-size:clamp(18px,2vw,23px);color:#153b52;line-height:1.25;margin-top:3px;letter-spacing:-.01em}
+.sec-head p{font-size:12.5px;color:var(--muted);margin-top:4px;max-width:780px}
+.sec-link{font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+.sec-link:hover{text-decoration:underline}
+/* workflow */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.step{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 15px;display:flex;flex-direction:column;gap:5px;box-shadow:0 1px 2px rgba(16,40,60,.04)}
+.step-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.step-num{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:24px;padding:0 7px;border-radius:6px;background:var(--green-l);color:var(--green);font-size:11px;font-weight:800;letter-spacing:.04em;border:1px solid #dbe7e0}
+.step-tag{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8aa0b0;text-align:right}
+.step h3{font-size:14.5px;color:#153b52;line-height:1.3;margin-top:2px}
+.step p{font-size:12.3px;color:#5c6f7e;line-height:1.55;flex:1}
+.step a{font-size:11.5px;font-weight:700;text-decoration:none;margin-top:2px}
+.step a:hover{text-decoration:underline}
+/* entries */
+.entries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.entry{display:block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 17px;text-decoration:none;color:#2c3e50;transition:border-color .14s,transform .14s,box-shadow .14s}
+.entry:hover{border-color:#9ecfb4;transform:translateY(-1px);box-shadow:0 7px 20px rgba(10,40,60,.08)}
+.entry-k{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+.entry b{display:block;font-size:15px;color:#153b52;margin:3px 0 4px;line-height:1.35}
+.entry span{display:block;font-size:12.2px;color:var(--muted);line-height:1.55}
+.entry i{display:inline-block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--green);margin-top:8px}
+/* outputs */
+.outputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 15px;box-shadow:0 1px 2px rgba(16,40,60,.04)}
+.out-ic{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--green-l);color:var(--green);font-size:15px;font-weight:700;border:1px solid #dbe7e0;margin-bottom:7px}
+.out h3{font-size:13.5px;color:#153b52;line-height:1.3;margin-bottom:4px}
+.out p{font-size:12px;color:#5c6f7e;line-height:1.55}
+/* methods */
+.methods{margin-top:26px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:center}
+.methods b{font-size:13.5px;color:#153b52}
+.methods p{font-size:12.2px;color:#5c6f7e;line-height:1.6;margin-top:4px}
+.methods-links{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.methods-links a{font-size:11.5px;font-weight:700;text-decoration:none;padding:5px 10px;border-radius:6px;border:1px solid #cfe0d5;background:#f7fbf8;color:var(--green)}
+.methods-links a:hover{background:var(--green);color:#fff;border-color:var(--green)}
+footer{border-top:1px solid var(--line);margin-top:30px;padding:16px clamp(14px,3vw,30px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11.5px;color:#7b8794}
+footer a{color:var(--green);text-decoration:none}
+footer a:hover{text-decoration:underline}
+@media(max-width:1400px){.result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.outputs{grid-template-columns:repeat(2,minmax(0,1fr))}.result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.methods{grid-template-columns:1fr}.methods-links{justify-content:flex-start}}
+@media(max-width:1040px){.hero-grid{grid-template-columns:1fr;gap:18px}.hero .lead{max-width:none}.snap-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:680px){.steps,.entries,.outputs,.result-grid{grid-template-columns:1fr}.snap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script src="/lib/site-nav.js?v=e8c88fa58fca"></script>
+<script src="/i18n.js?v=9"></script>
+<script>
+/* Backward compatibility: before the split, /tools/evolution/index.html was the
+   workbench.  Forward every old deep link (job / species / step / vtab) to the
+   app, keeping the query string and fragment. */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search);
+    var ALIAS = {
+      /* removed MDMV bundle → replacement ToBRFV example */
+      'vgv_20261213_185649_e36d0da2': { job: 'vgv_20261213_232307_bfe929e0', species: '4285515bc3ce' }
+    };
+    var a = ALIAS[q.get('jobID')];
+    if (a) { q.set('jobID', a.job); q.set('species', a.species); }
+    if (q.has('jobID') || q.has('species') || q.has('acc') || q.has('step') || q.has('vtab')) {
+      location.replace('/tools/evolution/app/index.html?' + q.toString() + location.hash);
+    }
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-grid">
+    <div class="hero-main">
+      <div class="kicker" data-i18n="PlantVirusDB · Evolution module|PlantVirusDB · 进化模块">PlantVirusDB · Evolution module｜进化模块</div>
+      <h1>Virus-Evolution｜病毒进化</h1>
+      <p class="lead" data-i18n-html="An evolution workbench for the whole library: pick a Ref virus, slice its dated accessions by region/host/segment, then run <b>browser-local SQUINT / MUSCLE + FastTree + TreeTime</b> and inspect variation, RhizAeon recombination, ChronAeon clock audit, a dated tree and a migration map in the browser.|面向全库的进化工作台：选择参考病毒，按地区/宿主/片段切分带日期毒株，用 <b>浏览器本地 SQUINT / MUSCLE + FastTree + TreeTime</b> 运行，在浏览器里查看变异、RhizAeon 重组、ChronAeon 分子钟审计、定年树和迁移地图。">An evolution workbench for the whole library: pick a Ref virus, slice its dated accessions by region/host/segment, then run <b>browser-local SQUINT / MUSCLE + FastTree + TreeTime</b> and inspect variation, RhizAeon recombination, ChronAeon clock audit, a dated tree and a migration map in the browser.</p>
+      <div class="cta">
+        <a class="btn primary" href="/tools/evolution/app/index.html">Open the workbench｜进入工作台 →</a>
+        <a class="btn ghost" href="/tools/evolution/database.html">All sequences｜全库序列 ↗</a>
+        <a class="btn ghost" href="#examples">Example results｜示例结果 ↓</a>
+      </div>
+    </div>
+
+    <aside class="snapshot" aria-label="Library snapshot｜库快照">
+      <div class="snap-head">
+        <span data-i18n="Library snapshot|库快照">Library snapshot｜库快照</span>
+        <span class="snap-date">2026-12</span>
+      </div>
+      <div class="snap-grid">
+        <div class="snap-item"><b>210,741</b><span data-i18n="accessions|序列">accessions｜序列</span></div>
+        <div class="snap-item"><b>64,242</b><span data-i18n="complete genomes|完整基因组">complete genomes｜完整基因组</span></div>
+        <div class="snap-item"><b>5,116</b><span data-i18n="species|物种">species｜物种</span></div>
+        <div class="snap-item"><b>1,718</b><span data-i18n="species with ≥3 dated complete|可定年物种">species with ≥3 dated complete｜可定年物种</span></div>
+      </div>
+      <div class="snap-foot">
+        <span data-i18n="Collection / release range 1908–2026|采集/发布日期范围 1908–2026">Collection / release range 1908–2026｜采集/发布日期范围 1908–2026</span>
+        <a href="/tools/evolution/database.html" data-i18n="Open database|打开数据库">Open database｜打开数据库 →</a>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <section class="section" id="examples">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" data-i18n="Example results|示例结果">Example results｜示例结果</div>
+        <h2 data-i18n="Open a finished result before running your own|先看一个已算好的结果">Open a finished result before running your own｜先看一个已算好的结果</h2>
+        <p data-i18n="Real public jobs: a clean dated outbreak (ToBRFV, R² 0.73), two variation/annotation cohorts, and a PVY full-genome run.|真实公开任务：一个干净的定年爆发（ToBRFV，R² 0.73）、两个变异/注释队列，以及一个 PVY 全基因组任务。">Real public jobs: a clean dated outbreak (ToBRFV, R² 0.73), two variation/annotation cohorts, and a PVY full-genome run.</p>
+      </div>
+      <a class="sec-link" href="/tools/evolution/app/index.html">Run your own cohort｜运行自己的队列 →</a>
+    </div>
+    <div class="result-grid" id="exampleList"></div>
+  </section>
+
+  <section class="section" id="workflow">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" data-i18n="Workflow|流程">Workflow｜流程</div>
+        <h2 data-i18n="Six steps from the full library to a dated tree|从全库序列到定年树的六步">Six steps from the full library to a dated tree｜从全库序列到定年树的六步</h2>
+        <p data-i18n="New guest and account tasks are private. Save the result link and reopen it in this session or the account that owns the task. No email is required.|访客和账号的新任务均默认私有。请保存结果链接，在原会话或任务所属账号中打开。无需提供邮箱。">New guest and account tasks are private. Save the result link and reopen it in this session or the account that owns the task. No email is required.</p>
+      </div>
+      <a class="sec-link" href="/tools/evolution/app/index.html">Open the workbench｜进入工作台 →</a>
+    </div>
+    <div class="steps">
+      <article class="step">
+        <div class="step-top"><span class="step-num">00</span><span class="step-tag">Overview｜概览</span></div>
+        <h3 data-i18n="Ref-virus overview|参考病毒概览">Ref-virus overview｜参考病毒概览</h3>
+        <p data-i18n="Taxonomy, ICTV names, reference genome/CDS, hosts, symptoms, structures and downloads for the selected virus.|所选病毒的 taxonomy、ICTV 名称、参考基因组/CDS、宿主、症状、结构与下载。">Taxonomy, ICTV names, reference genome/CDS, hosts, symptoms, structures and downloads for the selected virus.</p>
+        <a href="/tools/evolution/app/index.html">Browse taxonomy｜按分类浏览 →</a>
+      </article>
+      <article class="step">
+        <div class="step-top"><span class="step-num">01</span><span class="step-tag">Timeline｜时间轴</span></div>
+        <h3 data-i18n="Timeline & distribution|时间与分布">Timeline &amp; distribution｜时间与分布</h3>
+        <p data-i18n="Collection-date timeline (GenBank release date marked * when collection date is missing), region/host grouping, map and trends.|采集日期时间轴（缺失时用 GenBank 发布日期并标 *），按地区/宿主分组，含地图与趋势。">Collection-date timeline (GenBank release date marked * when missing), region/host grouping, map and trends.</p>
+        <a href="/tools/evolution/app/index.html?step=explore">Open timeline｜打开时间轴 →</a>
+      </article>
+      <article class="step">
+        <div class="step-top"><span class="step-num">02</span><span class="step-tag">Select｜选株</span></div>
+        <h3 data-i18n="Select strains|选择毒株">Select strains｜选择毒株</h3>
+        <p data-i18n="Same segment, complete genomes, editable date/country/host; the ticked list drives the job.|同一片段、完整基因组，可临时编辑日期/国家/宿主；勾选列表直接进入任务。">Same segment, complete genomes, editable date/country/host; the ticked list drives the job.</p>
+        <a href="/tools/evolution/app/index.html?step=strains">Open strain table｜打开选株表 →</a>
+      </article>
+      <article class="step">
+        <div class="step-top"><span class="step-num">03</span><span class="step-tag">Run｜运行</span></div>
+        <h3 data-i18n="Run the pipeline|运行流程">Run the pipeline｜运行流程</h3>
+        <p data-i18n="Align locally in your browser with SQUINT or MUSCLE 3.8 (WASM), then build FastTree, TreeTime dating and mugration in one background job — no server-side MSA.|在浏览器本地用 SQUINT 或 MUSCLE 3.8（WASM）比对，再由后台一次跑完 FastTree 建树、TreeTime 定年与 mugration，无需服务器端多序列比对。">Align locally in your browser with SQUINT or MUSCLE 3.8 (WASM), then build FastTree, TreeTime dating and mugration in one background job — no server-side MSA.</p>
+        <a href="/tools/evolution/app/index.html?step=run">Open run panel｜打开运行面板 →</a>
+      </article>
+      <article class="step">
+        <div class="step-top"><span class="step-num">04</span><span class="step-tag">Variation｜变异</span></div>
+        <h3 data-i18n="Variation & annotation|变异与注释">Variation &amp; annotation｜变异与注释</h3>
+        <p data-i18n="Per-site variation, mutation map and spectrum, CDS/amino-acid consequences, conserved windows and primer design.|逐位点变异、突变图谱与频谱、CDS/氨基酸后果、保守窗口与引物设计。">Per-site variation, mutation map and spectrum, CDS/amino-acid consequences, conserved windows and primer design.</p>
+        <a href="/tools/evolution/app/index.html">See the workbench｜打开工作台 →</a>
+      </article>
+      <article class="step">
+        <div class="step-top"><span class="step-num">05</span><span class="step-tag">Recombination｜重组</span></div>
+        <h3 data-i18n="Recombination analysis|重组分析">Recombination analysis｜重组分析</h3>
+        <p data-i18n="RhizAeon browser WASM scan on the current job alignment: breakpoints, mosaic structure and hotspots/coldspots.|在当前任务比对上用浏览器本地 RhizAeon 扫描：断点、mosaic 结构与热点/冷点。">RhizAeon browser WASM scan on the current job alignment: breakpoints, mosaic structure and hotspots/coldspots.</p>
+        <a href="/tools/evolution/app/index.html">Open in workbench｜打开工作台 →</a>
+      </article>
+      <article class="step">
+        <div class="step-top"><span class="step-num">06</span><span class="step-tag">Dynamics｜动力学</span></div>
+        <h3 data-i18n="Evolutionary dynamics|进化动力学">Evolutionary dynamics｜进化动力学</h3>
+        <p data-i18n="Interactive dated tree, root-to-tip regression, LTT, molecular clock and an animated migration map.|交互式年代树、root-to-tip 回归、LTT、分子钟与动态迁移地图。">Interactive dated tree, root-to-tip regression, LTT, molecular clock and an animated migration map.</p>
+        <a href="/tools/evolution/app/index.html">See the workbench｜打开工作台 →</a>
+      </article>
+      <article class="step">
+        <div class="step-top"><span class="step-num">07</span><span class="step-tag">Clock audit｜分子钟审计</span></div>
+        <h3 data-i18n="Molecular clock audit|分子钟审计">Molecular clock audit｜分子钟审计</h3>
+        <p data-i18n="ChronAeon browser WASM clock diagnostics from the job alignment + tip dates: tMRCA, rates, outlier screening and AutoClock lineages.|用 ChronAeon 浏览器本地对任务比对 + 日期做分子钟诊断：tMRCA、速率、离群筛查与 AutoClock 谱系。">ChronAeon browser WASM clock diagnostics from the job alignment + tip dates: tMRCA, rates, outlier screening and AutoClock lineages.</p>
+        <a href="/tools/evolution/app/index.html">Open in workbench｜打开工作台 →</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="start">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" data-i18n="Start here|从这里开始">Start here｜从这里开始</div>
+        <h2 data-i18n="Three ways into the library|三种进入全库的方式">Three ways into the library｜三种进入全库的方式</h2>
+      </div>
+    </div>
+    <div class="entries">
+      <a class="entry" href="/tools/evolution/app/index.html">
+        <span class="entry-k">Taxonomy｜分类</span>
+        <b data-i18n="Browse Order → Family → Genus → Species|按目 → 科 → 属 → 种浏览">Browse Order → Family → Genus → Species｜按目 → 科 → 属 → 种浏览</b>
+        <span data-i18n="Counts on the tree show species per node and complete dated genomes per species.|树上数字：目/科/属为物种数，种为完整且有日期的基因组数。">Counts on the tree show species per node and complete dated genomes per species.</span>
+        <i data-i18n="Open taxonomy|打开分类树 →">Open taxonomy｜打开分类树 →</i>
+      </a>
+      <a class="entry" href="/tools/evolution/app/index.html">
+        <span class="entry-k">Search｜搜索</span>
+        <b data-i18n="Search any of 5,116 plant-virus species|搜索任意植物病毒物种（5,116 种）">Search any of 5,116 plant-virus species｜搜索任意植物病毒物种（5,116 种）</b>
+        <span data-i18n="Start from a species name, synonym or accession and land on its Ref-virus overview.|用物种名、异名或 accession 搜索，直接进入 Ref-virus 概览。">Start from a species name, synonym or accession and land on its Ref-virus overview.</span>
+        <i data-i18n="Open search|打开搜索 →">Open search｜打开搜索 →</i>
+      </a>
+      <a class="entry" href="/tools/evolution/database.html">
+        <span class="entry-k">Database｜数据库</span>
+        <b data-i18n="Filter and export all 210k+ accessions|筛选并导出全部 21 万+ 条序列">Filter and export all 210k+ accessions｜筛选并导出全部 21 万+ 条序列</b>
+        <span data-i18n="Filter by virus, host, country, year, segment and completeness; export the exact rows you see.|按病毒、宿主、国家、年份、片段与完整性筛选，导出当前结果。">Filter by virus, host, country, year, segment and completeness; export the exact rows you see.</span>
+        <i data-i18n="Open database|打开数据库 →">Open database｜打开数据库 →</i>
+      </a>
+    </div>
+  </section>
+
+  <section class="section" id="outputs">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow" data-i18n="What you get|你会得到">What you get｜你会得到</div>
+        <h2 data-i18n="Four result layers, one reproducible bundle|四层结果，一个可复现数据包">Four result layers, one reproducible bundle｜四层结果，一个可复现数据包</h2>
+        <p data-i18n="Each job keeps the alignment, tree, metadata and every derived table, so a result can be audited or re-used downstream.|每个任务保留比对、树、元数据与所有派生表，可复核或供下游复用。">Each job keeps the alignment, tree, metadata and every derived table, so a result can be audited or re-used downstream.</p>
+      </div>
+      <a class="sec-link" href="/tools/evolution/app/index.html">Run your own cohort｜运行自己的队列 →</a>
+    </div>
+    <div class="outputs">
+      <article class="out">
+        <div class="out-ic">◷</div>
+        <h3 data-i18n="Dated tree & clock|定年树与分子钟">Dated tree &amp; clock｜定年树与分子钟</h3>
+        <p data-i18n="TreeTime time tree, dated tips, root-to-tip R², substitution rate and LTT.|TreeTime 年代树、带日期末端、root-to-tip R²、替换速率与 LTT。">TreeTime time tree, dated tips, root-to-tip R², substitution rate and LTT.</p>
+      </article>
+      <article class="out">
+        <div class="out-ic">⇄</div>
+        <h3 data-i18n="Migration map|迁移地图">Migration map｜迁移地图</h3>
+        <p data-i18n="mugration events and corridors, animated by year; hidden when dating is unreliable.|mugration 事件与走廊，按年份播放；定年不可靠时自动隐藏。">mugration events and corridors, animated by year; hidden when dating is unreliable.</p>
+      </article>
+      <article class="out">
+        <div class="out-ic">▦</div>
+        <h3 data-i18n="Variation & annotation|变异与注释">Variation &amp; annotation｜变异与注释</h3>
+        <p data-i18n="Variant table, genome mutation map, amino-acid changes, polymorphism spectrum and conserved windows.|变异表、基因组突变图、氨基酸改变、多态频谱与保守窗口。">Variant table, genome mutation map, amino-acid changes, polymorphism spectrum and conserved windows.</p>
+      </article>
+      <article class="out">
+        <div class="out-ic">⤓</div>
+        <h3 data-i18n="Reproducible bundle|可复现数据包">Reproducible bundle｜可复现数据包</h3>
+        <p data-i18n="Aligned FASTA, tree, metadata, reference, variation/mutation/windows JSON and a ZIP; CDS can be sent to WALRUS.|比对 FASTA、树、元数据、参考、variation/mutation/windows JSON 与 ZIP；CDS 可送入 WALRUS。">Aligned FASTA, tree, metadata, reference, variation/mutation/windows JSON and a ZIP; CDS can be sent to WALRUS.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="methods">
+    <div>
+      <b data-i18n="Methods & limits|方法与限制">Methods &amp; limits｜方法与限制</b>
+      <p data-i18n="Browser-local SQUINT / MUSCLE · FastTree · TreeTime · mugration · RhizAeon · ChronAeon. Alignment runs in your browser via WebAssembly, so raw sequences are not sent for server-side MSA. TreeTime needs ≥3 dated tips; the dating-reliability gate needs ≥6 dated tips and R² ≥ 0.2, otherwise only the topology is shown. RhizAeon/ChronAeon also run locally in your browser on the job alignment; preprint tools complement the established engines. One segment per job. New guest and account tasks are private. Save the result link and reopen it in this session or the account that owns the task. No email is required.|浏览器本地 SQUINT / MUSCLE · FastTree · TreeTime · mugration · RhizAeon · ChronAeon。比对在浏览器里通过 WebAssembly 完成，原始序列不送服务器做多序列比对。TreeTime 至少需要 3 条带日期序列；定年可靠性门槛为 ≥6 条且有 R² ≥ 0.2，否则只显示拓扑。RhizAeon/ChronAeon 也在浏览器本地对任务比对结果运行，属预印本工具，与现有流程互补。每个任务只跑一个片段。访客和账号的新任务均默认私有。请保存结果链接，在原会话或任务所属账号中打开。无需提供邮箱。">Browser-local SQUINT / MUSCLE · FastTree · TreeTime · mugration · RhizAeon · ChronAeon. Alignment runs in your browser via WebAssembly. TreeTime needs ≥3 dated tips; reliability needs ≥6 dated tips and R² ≥ 0.2, otherwise only topology is shown. RhizAeon/ChronAeon run locally in your browser on the job alignment. One segment per job.</p>
+    </div>
+    <div class="methods-links">
+      <a href="/help/" data-i18n="Help & tutorials|帮助与教程">Help &amp; tutorials｜帮助与教程</a>
+      <a href="/tools/evolution/database.html" data-i18n="Database|数据库">Database｜数据库</a>
+      <a href="/tools/evolution/app/index.html" data-i18n="Workbench|工作台">Workbench｜工作台</a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span data-i18n="PlantVirusDB · Virus-Evolution|PlantVirusDB · 病毒进化">PlantVirusDB · Virus-Evolution｜病毒进化</span>
+  <span>SQUINT / MUSCLE · FastTree · TreeTime · mugration · RhizAeon · ChronAeon · <a href="/help/">Help｜帮助</a></span>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var EXAMPLES = [
+    {
+      job: 'vgv_20261213_232307_bfe929e0', species: '4285515bc3ce',
+      tag: 'RNA virus · Tobamovirus｜烟草花叶病毒属',
+      name: 'Tomato brown rugose fruit virus',
+      desc: '2019–2024 · 7 countries · full-length genomes',
+      chips: [['24', 'genomes｜基因组'], ['116', 'variable sites｜变异位点'], ['R² 0.73', 'clock fit｜钟拟合']],
+      actions: [
+        { label: 'Variation｜变异分析 →', step: 'result' },
+        { label: 'Dynamics｜进化动力学 →', step: 'tree' },
+        { label: 'Annotation｜注释 →', step: 'result', vtab: 'annotation' }
+      ]
+    },
+    {
+      job: 'vgv_20261213_234211_18771ee2', species: '3cc1163aac60',
+      tag: 'RNA virus · Potyvirus｜马铃薯Y病毒属',
+      name: 'Potato virus Y',
+      desc: '66 complete genomes · 1938–2016 · 27 countries',
+      chips: [['66', 'genomes｜基因组'], ['R² 0.09', 'clock fit｜钟拟合'], ['1.2e-3', 'rate｜速率']],
+      actions: [
+        { label: 'Variation｜变异分析 →', step: 'result' },
+        { label: 'Dynamics｜进化动力学 →', step: 'tree' },
+        { label: 'Annotation｜注释 →', step: 'result', vtab: 'annotation' }
+      ]
+    },
+    {
+      job: 'vgv_20261213_185205_330f5618', species: '4d0422c3b188',
+      tag: 'RNA virus · Cucumovirus · RNA3｜黄瓜花叶病毒',
+      name: 'Cucumber mosaic virus',
+      desc: '1977–2026 · 20 countries · RNA3',
+      chips: [['29', 'genomes｜基因组'], ['1,138', 'variable sites｜变异位点'], ['19', 'migration events｜迁移事件']],
+      actions: [
+        { label: 'Variation｜变异分析 →', step: 'result' },
+        { label: 'Annotation｜注释 →', step: 'result', vtab: 'annotation' }
+      ]
+    },
+    {
+      job: 'vgv_20261213_185205_06930ac9', species: '43d5d58f3901',
+      tag: 'Negative-sense RNA · Orthotospovirus · RNA-S｜番茄斑萎病毒',
+      name: 'Tomato spotted wilt virus',
+      desc: '1998–2025 · 10 countries · RNA-S',
+      chips: [['29', 'genomes｜基因组'], ['1,410', 'variable sites｜变异位点'], ['13', 'migration events｜迁移事件']],
+      actions: [
+        { label: 'Variation｜变异分析 →', step: 'result' },
+        { label: 'Annotation｜注释 →', step: 'result', vtab: 'annotation' }
+      ]
+    }
+  ];
+
+  function href(ex, action) {
+    var q = new URLSearchParams();
+    if (ex.species) q.set('species', ex.species);
+    q.set('jobID', ex.job);
+    q.set('step', action.step || 'result');
+    if (action.vtab) q.set('vtab', action.vtab);
+    return '/tools/evolution/app/index.html?' + q.toString();
+  }
+
+  function render() {
+    var box = document.getElementById('exampleList');
+    if (!box) return;
+    box.innerHTML = EXAMPLES.map(function (ex) {
+      var actions = ex.actions.map(function (a, i) {
+        return '<a' + (i === 0 ? ' class="primary"' : '') + ' href="' + href(ex, a) + '">' +
+          a.label + '</a>';
+      }).join('');
+      var chips = ex.chips.map(function (c) {
+        return '<div class="rc-chip"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>';
+      }).join('');
+      return '<article class="result-card">' +
+        '<div class="rc-top"><span class="rc-tag">' + ex.tag + '</span></div>' +
+        '<h3 class="rc-name">' + ex.name + '</h3>' +
+        '<p class="rc-desc">' + ex.desc + '</p>' +
+        '<div class="rc-chips">' + chips + '</div>' +
+        '<div class="rc-actions">' + actions + '</div>' +
+      '</article>';
+    }).join('');
+  }
+  render();
+})();
+</script>
+</body>
+</html>

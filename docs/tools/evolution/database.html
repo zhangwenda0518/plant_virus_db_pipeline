@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Database · All sequences｜全库序列 — Virus-Evolution</title>
+<meta name="description" content="Filter and export every plant-virus accession in PlantVirusDB (210k+ records).">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script src="/lib/site-nav.js?v=14"></script>
+<style>
+:root{--ink:#2c3e50;--muted:#64748b;--line:#e3e8ee;--green:#2c6e49;--green-d:#245a3c;--bg:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;line-height:1.55;font-size:14px}
+a{color:#1f6fa9;text-decoration:none}
+a:hover{text-decoration:underline}
+.hero{background:linear-gradient(135deg,#134e6f,#1a5276 55%,#0f766e);color:#fff;padding:22px 24px 18px}
+.hero h1{margin:0 0 6px;font-size:23px;letter-spacing:.2px}
+.hero p{margin:0;max-width:1100px;color:rgba(255,255,255,.86);font-size:13px}
+.hero .links{margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px}
+.hero .links a{color:#c7f0da}
+.wrap{max-width:1500px;margin:0 auto;padding:14px 18px 40px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(16,40,60,.04);padding:14px 16px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px;color:#1a3a5c}
+.controls{display:flex;flex-wrap:wrap;gap:9px 12px;align-items:flex-end}
+.controls label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted);font-weight:600;min-width:0;max-width:100%}
+.controls input,.controls select{font:inherit;font-size:12.5px;padding:6px 9px;border:1px solid #cfd8dc;border-radius:7px;background:#fff;color:var(--ink);min-width:0;max-width:100%}
+.controls input[type=number]{width:88px}
+.controls input[type=search]{min-width:280px}
+.controls .grow{flex:1 1 280px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:8px;padding:7px 14px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--green-d);border-color:var(--green-d)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--green);border-color:#cfe0d5}
+.btn.ghost:hover{background:#eef5f1}
+.btn.warn{background:#fff;color:#a15c00;border-color:#ecd3ac}
+.btn.warn:hover{background:#fdf4e7}
+.note{color:var(--muted);font-size:12px}
+.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px;color:var(--muted);font-size:12.5px}
+.status b{color:var(--ink)}
+.status .err{color:#b42318}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:calc(100vh - 300px);min-height:200px}
+table{border-collapse:collapse;width:100%;min-width:1180px;font-size:12.5px}
+thead th{position:sticky;top:0;z-index:2;background:#f1f5f9;color:#334155;text-align:left;font-weight:600;padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+thead th.no-sort{cursor:default}
+thead th .arrow{opacity:.55;font-size:10px;margin-left:3px}
+tbody td{padding:6px 9px;border-bottom:1px solid #eef2f6;vertical-align:top}
+tbody tr:nth-child(even){background:#fafcfe}
+tbody tr:hover{background:#eef7f1}
+.acc{font-weight:600;white-space:nowrap}
+.species{min-width:210px}
+.species a{color:#1a5276;font-weight:600}
+.mini{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.cmp{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.cmp-complete{background:#e6f4ea;color:#1d6b3a}
+.cmp-partial{background:#fff4e5;color:#9a5b00}
+.cmp-other{background:#eef2f6;color:#475569}
+.num{text-align:right;white-space:nowrap}
+.pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pager .spacer{flex:1}
+.pager button{border:1px solid #cfd8dc;background:#fff;color:var(--ink);border-radius:7px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+.pager button:hover:not(:disabled){background:#eef5f1;border-color:#b8cfc3}
+.pager button:disabled{opacity:.45;cursor:not-allowed}
+.pager input{width:62px;padding:5px 6px;border:1px solid #cfd8dc;border-radius:7px;font:inherit;font-size:12px;text-align:center}
+.empty{padding:38px 16px;text-align:center;color:var(--muted)}
+.legend{margin-top:8px;display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.foot{margin-top:8px;color:var(--muted);font-size:11.5px}
+@media(max-width:760px){
+  .hero{padding:18px 14px}
+  .wrap{padding:10px 10px 30px}
+  .controls input[type=search]{min-width:100%}
+  .controls .grow{flex-basis:100%}
+  .tablewrap{max-height:none}
+}
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>Database · All sequences｜全库序列</h1>
+  <p>Every plant-virus accession behind Virus-Evolution (210k+ records). Filter by virus, host, country, family, year, segment and completeness, then export the exact rows you see — or download the full table.</p>
+  <div class="links">
+    <a href="/tools/evolution/">← Virus-Evolution｜病毒进化</a>
+    <a href="/explorer/">Explorer｜病毒浏览器</a>
+    <a href="/viruspage/">Virus Profiles｜病毒全档</a>
+    <a href="/primers/">Detection Primers｜检测引物</a>
+    <a href="/structures3d/">Structures｜蛋白结构</a>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="panel" aria-labelledby="filtersTitle">
+    <h2 id="filtersTitle">Search &amp; filters｜检索与筛选</h2>
+    <div class="controls">
+      <label class="grow">Keyword · accession / virus / alias / host / country
+        <input id="q" type="search" autocomplete="off" placeholder="e.g. NC_001497, tobacco mosaic, Tomato brown rugose fruit virus…">
+      </label>
+      <label>Virus species｜物种
+        <input id="species" type="search" autocomplete="off" placeholder="e.g. Tobamovirus tabaci" list="speciesList">
+      </label>
+      <label>Family｜科
+        <select id="family"><option value="">All families</option></select>
+      </label>
+      <label>Country｜国家/地区
+        <select id="country"><option value="">All countries</option></select>
+      </label>
+      <label>Host｜宿主
+        <input id="host" type="search" autocomplete="off" placeholder="e.g. Solanum lycopersicum">
+      </label>
+      <label>From year｜起始年
+        <input id="yearFrom" type="number" inputmode="numeric" min="1900" max="2100" placeholder="1900">
+      </label>
+      <label>To year｜截止年
+        <input id="yearTo" type="number" inputmode="numeric" min="1900" max="2100" placeholder="2026">
+      </label>
+      <label>Completeness｜完整性
+        <select id="complete">
+          <option value="">All records</option>
+          <option value="complete">Complete only｜仅完整</option>
+          <option value="partial">Partial only｜仅部分</option>
+        </select>
+      </label>
+      <label>Segment｜片段
+        <select id="segment"><option value="">All segments</option></select>
+      </label>
+    </div>
+    <div class="controls" style="margin-top:10px;">
+      <button class="btn" id="apply" type="button">Search｜检索</button>
+      <button class="btn ghost" id="reset" type="button">Reset｜重置</button>
+      <button class="btn ghost" id="export" type="button" title="CSV of the current filters and sort">⤓ Export filtered CSV｜导出当前结果</button>
+      <button class="btn warn" id="exportAll" type="button" title="CSV of all 210k+ accessions (large download)">⤓ Download full table (CSV)｜下载全表</button>
+      <span class="note" id="facetNote"></span>
+    </div>
+    <datalist id="speciesList"></datalist>
+  </section>
+
+  <section class="panel" aria-labelledby="tableTitle">
+    <h2 id="tableTitle">Sequences｜序列</h2>
+    <div class="status" aria-live="polite">
+      <span id="countText">Loading…</span>
+      <span id="filterText"></span>
+      <span class="err" id="errorText"></span>
+    </div>
+    <div class="tablewrap">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th data-key="acc">Accession<span class="arrow"></span></th>
+            <th data-key="species">Species｜物种<span class="arrow"></span></th>
+            <th data-key="family">Family｜科<span class="arrow"></span></th>
+            <th data-key="segment">Segment｜片段<span class="arrow"></span></th>
+            <th data-key="length" class="num">Length｜长度<span class="arrow"></span></th>
+            <th data-key="complete">Completeness｜完整性<span class="arrow"></span></th>
+            <th data-key="year">Date｜日期<span class="arrow"></span></th>
+            <th data-key="country">Country｜国家<span class="arrow"></span></th>
+            <th data-key="host">Host｜宿主<span class="arrow"></span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="9" class="empty">Loading sequences…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button id="first" type="button">« First</button>
+      <button id="prev" type="button">‹ Prev</button>
+      <span class="note" id="pageLabel">Page 1 / 1</span>
+      <button id="next" type="button">Next ›</button>
+      <button id="last" type="button">Last »</button>
+      <label class="note" style="display:inline-flex;align-items:center;gap:5px;">Go to
+        <input id="pageInput" type="number" min="1" inputmode="numeric" aria-label="Page number">
+      </label>
+      <label class="note" style="display:inline-flex;align-items:center;gap:5px;">Rows
+        <select id="perPage" style="font:inherit;font-size:12px;padding:4px 6px;border:1px solid #cfd8dc;border-radius:6px;">
+          <option value="50">50</option>
+          <option value="100" selected>100</option>
+          <option value="200">200</option>
+          <option value="500">500</option>
+        </select>
+      </label>
+      <span class="spacer"></span>
+      <span class="note" id="pageNote"></span>
+    </div>
+    <div class="legend">
+      <span><span class="cmp cmp-complete">Complete</span> full genome/segment</span>
+      <span><span class="cmp cmp-partial">Partial</span> partial record</span>
+      <span>Date prefers Collection_Date; falls back to GenBank Release_Date.</span>
+    </div>
+    <div class="foot">
+      Source: Plant_Virus_Full.Info.tsv · accession set shared with Virus-Evolution.
+      Need per-virus AI summary, primer library or 3D structures? Open the species in
+      <a href="/tools/evolution/">Virus-Evolution</a> or <a href="/viruspage/">Virus Profiles</a>.
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var API = '/tools/evolution/api';
+  var state = { page: 1, per_page: 100, sort: 'year', dir: 'desc', total: 0, pages: 0, loading: false };
+  var FACETS = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function fmt(n) {
+    return (n == null || n === '') ? '—' : Number(n).toLocaleString();
+  }
+  function trim(v) { return String(v == null ? '' : v).trim(); }
+
+  function filters() {
+    return {
+      q: trim($('q').value),
+      species: trim($('species').value),
+      family: trim($('family').value),
+      country: trim($('country').value),
+      host: trim($('host').value),
+      year_from: trim($('yearFrom').value),
+      year_to: trim($('yearTo').value),
+      complete: trim($('complete').value),
+      segment: trim($('segment').value)
+    };
+  }
+
+  function queryString(extra) {
+    var p = new URLSearchParams();
+    var f = filters();
+    Object.keys(f).forEach(function (key) {
+      if (f[key]) p.set(key, f[key]);
+    });
+    p.set('sort', state.sort);
+    p.set('dir', state.dir);
+    if (extra) {
+      Object.keys(extra).forEach(function (key) {
+        if (extra[key] !== '' && extra[key] != null) p.set(key, extra[key]);
+      });
+    }
+    return p.toString();
+  }
+
+  function syncUrl() {
+    try {
+      var u = new URL(location.href);
+      var f = filters();
+      ['q', 'species', 'family', 'country', 'host', 'year_from', 'year_to', 'complete', 'segment'].forEach(function (key) {
+        if (f[key]) u.searchParams.set(key, f[key]);
+        else u.searchParams.delete(key);
+      });
+      u.searchParams.set('sort', state.sort);
+      u.searchParams.set('dir', state.dir);
+      if (state.page > 1) u.searchParams.set('page', state.page);
+      else u.searchParams.delete('page');
+      history.replaceState(null, '', u);
+    } catch (_) {}
+  }
+
+  function readUrl() {
+    try {
+      var p = new URLSearchParams(location.search);
+      ['q', 'species', 'family', 'country', 'host', 'year_from', 'year_to', 'complete', 'segment'].forEach(function (key) {
+        var el = $(key === 'q' ? 'q' : key === 'species' ? 'species' : key === 'family' ? 'family' :
+          key === 'country' ? 'country' : key === 'host' ? 'host' : key === 'year_from' ? 'yearFrom' :
+          key === 'year_to' ? 'yearTo' : key === 'complete' ? 'complete' : 'segment');
+        if (el && p.get(key)) el.value = p.get(key);
+      });
+      if (p.get('sort')) state.sort = p.get('sort');
+      if (p.get('dir')) state.dir = p.get('dir');
+      if (p.get('page')) state.page = Number(p.get('page')) || 1;
+    } catch (_) {}
+  }
+
+  function fillSelect(id, items, allLabel) {
+    var el = $(id);
+    if (!el) return;
+    var html = '<option value="">' + esc(allLabel) + '</option>';
+    (items || []).forEach(function (item) {
+      html += '<option value="' + esc(item.value) + '">' + esc(item.value) +
+        ' (' + Number(item.count).toLocaleString() + ')</option>';
+    });
+    el.innerHTML = html;
+  }
+
+  function fillSpeciesList(items) {
+    var list = $('speciesList');
+    if (!list) return;
+    var html = '';
+    (items || []).forEach(function (item) {
+      html += '<option value="' + esc(item.value) + '"></option>';
+    });
+    list.innerHTML = html;
+  }
+
+  async function loadFacets() {
+    try {
+      var resp = await fetch(API + '/sequences/facets', { cache: 'no-store' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      FACETS = await resp.json();
+      fillSelect('family', FACETS.families, 'All families');
+      fillSelect('country', FACETS.countries, 'All countries');
+      fillSelect('segment', FACETS.segments, 'All segments');
+      fillSpeciesList(FACETS.species);
+      if (FACETS.year_min) $('yearFrom').placeholder = FACETS.year_min;
+      if (FACETS.year_max) $('yearTo').placeholder = FACETS.year_max;
+      $('facetNote').textContent = Number(FACETS.total).toLocaleString() + ' accessions · ' +
+        (FACETS.families || []).length + ' families · ' + (FACETS.countries || []).length + ' countries';
+    } catch (err) {
+      $('facetNote').textContent = 'Facets unavailable (' + err.message + ') — keyword filters still work.';
+    }
+  }
+
+  function renderRows(rows) {
+    var tbody = $('tbody');
+    if (!rows || !rows.length) {
+      tbody.innerHTML = '<tr><td colspan="9" class="empty">No sequences match these filters.</td></tr>';
+      return;
+    }
+    var html = rows.map(function (row) {
+      var acc = esc(row.acc || '');
+      var accHref = row.track && row.length
+        ? '/tools/vgv/gb/?spe=' + encodeURIComponent(row.acc) + '&loc=' +
+          encodeURIComponent(row.acc + ':1..' + row.length) + '&track=seq+ref+pro+prodom'
+        : 'https://www.ncbi.nlm.nih.gov/nuccore/' + encodeURIComponent(row.acc);
+      var accTitle = row.track ? 'Open in VGV genome browser' : 'Open NCBI Nucleotide record';
+      var species = esc(row.species || '—');
+      var speciesHref = row.species
+        ? '/tools/evolution/?species=' + encodeURIComponent(row.species)
+        : '';
+      var cmp = row.complete === 'complete'
+        ? '<span class="cmp cmp-complete">Complete</span>'
+        : row.complete === 'partial'
+          ? '<span class="cmp cmp-partial">Partial</span>'
+          : '<span class="cmp cmp-other">' + esc(row.complete || '—') + '</span>';
+      var date = row.date || '';
+      var dateCell = date
+        ? esc(date) + '<span class="mini">' + esc(row.date_source === 'collection' ? 'collection' : 'GenBank release') + '</span>'
+        : '—';
+      return '<tr>' +
+        '<td class="acc"><a href="' + esc(accHref) + '" target="_blank" rel="noopener" title="' + esc(accTitle) + '">' + acc + '</a></td>' +
+        '<td class="species">' + (speciesHref ? '<a href="' + esc(speciesHref) + '">' + species + '</a>' : species) +
+          (row.genus ? '<span class="mini">' + esc(row.genus) + '</span>' : '') + '</td>' +
+        '<td>' + esc(row.family || '—') + '</td>' +
+        '<td>' + esc(row.segment || '—') + '</td>' +
+        '<td class="num">' + (row.length ? fmt(row.length) + ' nt' : '—') + '</td>' +
+        '<td>' + cmp + '</td>' +
+        '<td>' + dateCell + '</td>' +
+        '<td>' + esc(row.country || '—') + '</td>' +
+        '<td>' + esc(row.host || '—') + '</td>' +
+        '</tr>';
+    }).join('');
+    tbody.innerHTML = html;
+  }
+
+  function setPager(data) {
+    state.total = data.total;
+    state.pages = data.pages;
+    state.page = data.page;
+    var start = data.total ? (data.page - 1) * data.per_page + 1 : 0;
+    var end = Math.min(data.total, data.page * data.per_page);
+    $('countText').innerHTML = data.total
+      ? 'Showing <b>' + start.toLocaleString() + '–' + end.toLocaleString() + '</b> of <b>' +
+        data.total.toLocaleString() + '</b> accessions'
+      : 'No matching accessions';
+    $('pageLabel').textContent = 'Page ' + (data.pages ? data.page : 0) + ' / ' + data.pages;
+    $('pageInput').max = data.pages || 1;
+    $('pageInput').value = data.page || 1;
+    $('pageNote').textContent = data.pages ? data.pages.toLocaleString() + ' pages' : '';
+    $('first').disabled = $('prev').disabled = !data.pages || data.page <= 1;
+    $('last').disabled = $('next').disabled = !data.pages || data.page >= data.pages;
+    var active = filters();
+    var bits = [];
+    if (active.q) bits.push('q: ' + active.q);
+    if (active.species) bits.push('species: ' + active.species);
+    if (active.family) bits.push('family: ' + active.family);
+    if (active.country) bits.push('country: ' + active.country);
+    if (active.host) bits.push('host: ' + active.host);
+    if (active.year_from) bits.push('from ' + active.year_from);
+    if (active.year_to) bits.push('to ' + active.year_to);
+    if (active.complete) bits.push('completeness: ' + active.complete);
+    if (active.segment) bits.push('segment: ' + active.segment);
+    $('filterText').textContent = bits.length ? '· ' + bits.join(' · ') : '';
+  }
+
+  function updateSortArrows() {
+    document.querySelectorAll('#tbl thead th[data-key]').forEach(function (th) {
+      var arrow = th.querySelector('.arrow');
+      if (!arrow) return;
+      arrow.textContent = th.getAttribute('data-key') === state.sort
+        ? (state.dir === 'asc' ? '▲' : '▼') : '';
+    });
+  }
+
+  async function load(page) {
+    if (state.loading) return;
+    state.loading = true;
+    state.page = page || 1;
+    $('errorText').textContent = '';
+    $('countText').textContent = 'Loading…';
+    $('apply').disabled = true;
+    try {
+      var url = API + '/sequences?' + queryString({ page: state.page, per_page: state.per_page });
+      var resp = await fetch(url, { cache: 'no-store' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      var data = await resp.json();
+      renderRows(data.rows || []);
+      setPager(data);
+      updateSortArrows();
+      syncUrl();
+    } catch (err) {
+      $('countText').textContent = 'Request failed';
+      $('errorText').textContent = err.message + ' — retry or check /tools/evolution/api/health.';
+      $('tbody').innerHTML = '<tr><td colspan="9" class="empty">Could not load sequences. ' +
+        'The API may be restarting; try again in a moment.</td></tr>';
+    } finally {
+      state.loading = false;
+      $('apply').disabled = false;
+    }
+  }
+
+  function reset() {
+    ['q', 'species', 'family', 'country', 'host', 'yearFrom', 'yearTo', 'complete', 'segment'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.value = '';
+    });
+    state.sort = 'year';
+    state.dir = 'desc';
+    state.page = 1;
+    load(1);
+  }
+
+  function exportCsv(all) {
+    var url = API + '/sequences?' + (all ? 'format=csv' : queryString({ format: 'csv' }));
+    if (all) {
+      url = API + '/sequences?format=csv';
+    }
+    window.location.href = url;
+  }
+
+  function bind() {
+    $('apply').addEventListener('click', function () { state.page = 1; load(1); });
+    $('reset').addEventListener('click', reset);
+    $('export').addEventListener('click', function () { exportCsv(false); });
+    $('exportAll').addEventListener('click', function () {
+      if (window.confirm('Download the full table? This can be tens of MB for 210k+ rows.')) exportCsv(true);
+    });
+    ['q', 'species', 'host'].forEach(function (id) {
+      $(id).addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); state.page = 1; load(1); }
+      });
+    });
+    ['family', 'country', 'complete', 'segment', 'yearFrom', 'yearTo'].forEach(function (id) {
+      $(id).addEventListener('change', function () { state.page = 1; load(1); });
+    });
+    document.querySelectorAll('#tbl thead th[data-key]').forEach(function (th) {
+      th.addEventListener('click', function () {
+        var key = th.getAttribute('data-key');
+        if (key === state.sort) state.dir = state.dir === 'asc' ? 'desc' : 'asc';
+        else { state.sort = key; state.dir = key === 'year' || key === 'length' ? 'desc' : 'asc'; }
+        state.page = 1;
+        load(1);
+      });
+    });
+    $('first').addEventListener('click', function () { load(1); });
+    $('prev').addEventListener('click', function () { load(Math.max(1, state.page - 1)); });
+    $('next').addEventListener('click', function () { load(Math.min(state.pages || 1, state.page + 1)); });
+    $('last').addEventListener('click', function () { load(state.pages || 1); });
+    $('pageInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        var n = Math.max(1, Math.min(state.pages || 1, Number(e.target.value) || 1));
+        load(n);
+      }
+    });
+    $('perPage').addEventListener('change', function (e) {
+      state.per_page = Number(e.target.value) || 100;
+      load(1);
+    });
+  }
+
+  async function init() {
+    readUrl();
+    bind();
+    await loadFacets();
+    // Restore select values after facets have been injected.
+    var p = new URLSearchParams(location.search);
+    ['family', 'country', 'segment'].forEach(function (id) {
+      if (p.get(id)) $(id).value = p.get(id);
+    });
+    if (p.get('per_page')) {
+      state.per_page = Number(p.get('per_page')) || 100;
+      $('perPage').value = String(state.per_page);
+    }
+    load(state.page || 1);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

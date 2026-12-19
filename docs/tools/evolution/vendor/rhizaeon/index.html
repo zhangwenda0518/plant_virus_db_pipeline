@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RhizAeon | Continuous Metric Manifold Recombination Scanner</title>
+  <meta name="description" content="Dieter Rams inspired client-side WebAssembly recombination scanner for viral and bacterial genomes.">
+  <style>
+    /* Dieter Rams / Braun Industrial Design System: Less, but better. */
+    :root {
+      --canvas: #f2f1ed;
+      --surface: #ffffff;
+      --surface-subtle: #faf9f6;
+      --surface-recessed: #eae8e1;
+      --surface-hover: #e5e3dc;
+      
+      --border-hairline: #e0ded8;
+      --border-normal: #d0cecd;
+      --border-strong: #9c9a94;
+      
+      --text-primary: #121212;
+      --text-secondary: #585651;
+      --text-tertiary: #8a8882;
+      --text-dim: #b0aea8;
+      
+      --braun-orange: #ff4f00;
+      --braun-orange-hover: #eb4800;
+      --braun-orange-active: #cc3f00;
+      --braun-orange-tint: rgba(255, 79, 0, 0.08);
+      
+      --braun-dark: #222220;
+      --braun-dark-hover: #333330;
+      
+      --status-green: #15803d;
+      --status-green-bg: #ecfdf5;
+      --status-green-border: #a7f3d0;
+      
+      --status-red: #b91c1c;
+      --status-red-bg: #fef2f2;
+      --status-red-border: #fecaca;
+      
+      --status-orange: #c2410c;
+      --status-orange-bg: #fff7ed;
+      --status-orange-border: #fed7aa;
+      
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 32px 24px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* Masthead */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+      border-bottom: 2px solid var(--border-normal);
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand-header-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-emblem {
+      height: 56px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.06));
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .brand-emblem:hover {
+      transform: scale(1.05);
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand-model {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      background: var(--surface-recessed);
+      border: 1px solid var(--border-normal);
+      padding: 2px 7px;
+      border-radius: 3px;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    .masthead-tools {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Hardware Status LED */
+    .system-status-led {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border-normal);
+      padding: 5px 10px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .led-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--status-green);
+      box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.2);
+    }
+
+    .btn-neutral {
+      background: var(--surface);
+      border: 1px solid var(--border-normal);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 3px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.1s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .btn-neutral:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-neutral:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    /* Grid Architecture */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Physical Enclosure (Panels) */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border-normal);
+      border-radius: 4px;
+      padding: 22px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      margin-bottom: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title::before {
+      content: "";
+      width: 4px;
+      height: 12px;
+      background: var(--text-primary);
+      border-radius: 1px;
+    }
+
+    /* Program Station Presets */
+    .preset-bay {
+      background: var(--surface-recessed);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+
+    .preset-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 8px;
+    }
+
+    .preset-bank {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .station-btn {
+      background: var(--surface);
+      border: 1px solid var(--border-normal);
+      border-radius: 3px;
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.1s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .station-btn:hover {
+      background: #ffffff;
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+    }
+
+    .station-btn.active {
+      background: var(--braun-dark);
+      color: #ffffff;
+      border-color: var(--braun-dark);
+    }
+
+    .station-btn.active .station-tag {
+      background: var(--braun-orange);
+      color: #ffffff;
+    }
+
+    .station-tag {
+      font-size: 9px;
+      font-weight: 700;
+      background: var(--surface-recessed);
+      color: var(--text-tertiary);
+      padding: 2px 4px;
+      border-radius: 2px;
+    }
+
+    /* Tactile Dropzone */
+    .dropzone-bay {
+      background: var(--surface-subtle);
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 4px;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 14px;
+      transition: all 0.15s ease;
+    }
+
+    .dropzone-bay:hover, .dropzone-bay.dragover {
+      background: #ffffff;
+      border-color: var(--braun-orange);
+      box-shadow: 0 0 0 2px rgba(255, 79, 0, 0.16);
+    }
+
+    .dropzone-text {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .dropzone-sub {
+      font-size: 10.5px;
+      color: var(--text-tertiary);
+      margin-top: 3px;
+    }
+
+    /* Textarea */
+    textarea {
+      width: 100%;
+      height: 180px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-normal);
+      border-radius: 3px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-primary);
+      resize: vertical;
+      margin-bottom: 16px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+
+    textarea:focus {
+      background: #ffffff;
+      border-color: var(--text-primary);
+    }
+
+    textarea.dragover {
+      background: #ffffff;
+      border-color: var(--braun-orange);
+      box-shadow: 0 0 0 2px rgba(255, 79, 0, 0.16);
+    }
+
+    .panel.dragover-near {
+      border-color: var(--braun-orange);
+      box-shadow: 0 0 0 2px rgba(255, 79, 0, 0.14);
+    }
+
+    /* Linear Sliders / Rotary emulation */
+    .controls-group {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 3px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+    }
+
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .slider-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .slider-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 140px;
+      height: 4px;
+      background: var(--border-strong);
+      border-radius: 2px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      transition: background 0.1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: var(--braun-orange);
+    }
+
+    .slider-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      min-width: 28px;
+      text-align: right;
+    }
+
+    /* Braun Precision Segmented Switch */
+    .segmented-switch {
+      display: inline-flex;
+      background: var(--surface-recessed);
+      border: 1px solid var(--border-normal);
+      border-radius: 3px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segment-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 8px;
+      border-radius: 2px;
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+
+    .segment-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .segment-btn.active {
+      background: #ffffff;
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    /* The Iconic Braun Orange Button (ET66) */
+    .btn-braun-primary {
+      width: 100%;
+      background-color: var(--braun-orange);
+      color: #ffffff;
+      border: none;
+      padding: 14px 18px;
+      border-radius: 4px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 2px 0 #cc3f00, 0 3px 6px rgba(0, 0, 0, 0.12);
+      transition: all 0.08s ease;
+    }
+
+    .btn-braun-primary:hover:not(:disabled) {
+      background-color: var(--braun-orange-hover);
+    }
+
+    .btn-braun-primary:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #cc3f00;
+    }
+
+    .btn-braun-primary:disabled {
+      background-color: var(--border-strong);
+      background-image: linear-gradient(90deg, var(--braun-orange) var(--scan-progress, 0%), var(--border-strong) var(--scan-progress, 0%));
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+      cursor: not-allowed;
+      opacity: 1;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      transition: background-image 0.1s linear;
+    }
+
+    /* Save Alignment Dropdown */
+    .save-aln-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    .save-aln-menu {
+      display: none;
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 6px);
+      width: 350px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+      z-index: 200;
+      padding: 6px;
+    }
+
+    .save-aln-menu.open {
+      display: block;
+    }
+
+    .save-aln-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 8px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: background 0.1s ease;
+    }
+
+    .save-aln-item + .save-aln-item {
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .save-aln-item:hover {
+      background: var(--surface-hover);
+    }
+
+    .save-aln-item-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .save-aln-item-desc {
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* Instrument Status Banner */
+    .status-strip {
+      background: var(--surface);
+      border: 1px solid var(--border-normal);
+      border-radius: 4px;
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .status-strip.info {
+      border-left: 4px solid var(--text-primary);
+      color: var(--text-primary);
+    }
+
+    .status-strip.success {
+      border-left: 4px solid var(--status-green);
+      background: var(--status-green-bg);
+      color: var(--status-green);
+      border-color: var(--status-green-border);
+    }
+
+    .status-strip.alert {
+      border-left: 4px solid var(--braun-orange);
+      background: var(--status-orange-bg);
+      color: var(--status-orange);
+      border-color: var(--status-orange-border);
+    }
+
+    .status-strip.error {
+      border-left: 4px solid var(--status-red);
+      background: var(--status-red-bg);
+      color: var(--status-red);
+      border-color: var(--status-red-border);
+    }
+
+    /* Digital Instrument Readout (KPI Cards) */
+    .instrument-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .instrument-dial {
+      background: var(--surface);
+      border: 1px solid var(--border-normal);
+      border-radius: 3px;
+      padding: 14px 12px;
+      text-align: center;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    .dial-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .dial-val.accent {
+      color: var(--braun-orange);
+    }
+
+    .dial-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-top: 6px;
+    }
+
+    /* Results Table */
+    .table-chamber {
+      background: var(--surface);
+      border: 1px solid var(--border-normal);
+      border-radius: 4px;
+      overflow-x: auto;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 12px;
+    }
+
+    thead th {
+      background: var(--surface-recessed);
+      color: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-normal);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover td {
+      background: var(--surface-subtle);
+    }
+
+    tbody tr.selected-event-row td {
+      background: rgba(255, 79, 0, 0.16) !important;
+    }
+
+    tbody tr.selected-event-row {
+      border-left: 4px solid var(--braun-orange) !important;
+      box-shadow: inset 0 0 0 1px var(--braun-orange);
+    }
+
+    .tag-cassette {
+      background: var(--braun-orange-tint);
+      color: var(--braun-orange);
+      border: 1px solid rgba(255, 79, 0, 0.25);
+      padding: 2px 6px;
+      border-radius: 2px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .tag-crossover {
+      background: var(--surface-recessed);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      padding: 2px 6px;
+      border-radius: 2px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* Embedded Screen Bezel */
+    .screen-bezel {
+      background: var(--surface-recessed);
+      border: 1px solid var(--border-normal);
+      border-radius: 4px;
+      padding: 8px;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .screen-frame {
+      width: 100%;
+      height: 900px;
+      border: 1px solid var(--border-normal);
+      border-radius: 2px;
+      background: #ffffff;
+      display: block;
+    }
+
+    iframe#reportFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
+    /* Action Deck */
+    .action-deck {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    /* PlantVirusDB embedded mode (inside Virus-Evolution) */
+    html.embedded header { display: none !important; }
+    html.embedded .container { max-width: none; padding: 10px 12px; }
+    html.embedded .status-strip { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Masthead -->
+    <header>
+      <div class="brand-header-group">
+        <img src="assets/rhizaeon_emblem.png" alt="RhizAeon Emblem" class="brand-emblem">
+        <div class="brand-block">
+          <div class="brand-title">
+            RHIZAEON
+            <span class="brand-model" id="wasmVersionBadge">PA-FF 2.1 WASM &middot; v0.1.6 (2026-10-29)</span>
+          </div>
+          <div class="brand-sub">Continuous Metric Manifold Recombination Scanner &middot; Braun Industrial System</div>
+        </div>
+      </div>
+      <div class="masthead-tools">
+        <div class="system-status-led">
+          <div class="led-dot" id="systemLed"></div>
+          <span id="systemLedText">System: Standby</span>
+        </div>
+        <a class="btn-neutral" href="https://github.com/veg/rhizaeon-code" target="_blank" rel="noopener">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          Source [Git]
+        </a>
+      </div>
+    </header>
+
+    <!-- Workspace Grid -->
+    <div class="workspace-grid">
+      <!-- Input Control Deck -->
+      <div>
+        <div class="panel" id="inputPanel">
+          <div class="panel-header">
+            <div class="panel-title">Alignment Ingestion</div>
+            <div style="font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary);">01 // INPUT</div>
+          </div>
+
+          <!-- Station Presets -->
+          <div class="preset-bay">
+            <div class="preset-label">Program Presets (Empirical Controls)</div>
+            <div class="preset-bank">
+              <button class="station-btn" id="btn-pvy" onclick="loadExample('pvy')">
+                <span>01: PVY POTYVIRUS</span>
+                <span class="station-tag">25T/9.6K</span>
+              </button>
+              <button class="station-btn" id="btn-kal153" onclick="loadExample('kal153')">
+                <span>02: HIV-1 KAL153</span>
+                <span class="station-tag">12T/9.1K</span>
+              </button>
+              <button class="station-btn" id="btn-xbb" onclick="loadExample('xbb')">
+                <span>03: SARS2 XBB</span>
+                <span class="station-tag">18T/3.8K</span>
+              </button>
+              <button class="station-btn" id="btn-mtdna" onclick="loadExample('mtdna')">
+                <span>04: mtDNA NULL</span>
+                <span class="station-tag">79T/16K</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- File Target -->
+          <div class="dropzone-bay" id="dropZone" onclick="document.getElementById('fileInput').click()">
+            <div class="dropzone-text">Drop FASTA or Saved Analysis Here</div>
+            <div class="dropzone-sub">or drop into / around the sequence box below, or click to browse (.fasta, .fas, .fa, .txt, .rhizaeon.json, .json)</div>
+            <input type="file" id="fileInput" accept=".fasta,.fas,.fa,.fna,.txt,.json,.rhizaeon,application/json" style="display: none">
+          </div>
+
+          <!-- Text Input Bay -->
+          <textarea id="fastaInput" placeholder=">Taxon_A&#10;ATGCGATCGATC...&#10;>Taxon_B&#10;ATGCGATCGATC..." spellcheck="false"></textarea>
+
+          <!-- Instrument Tuning -->
+          <div class="controls-group">
+            <div style="margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hairline);">
+              <div style="font-size: 9.5px; color: var(--text-tertiary); line-height: 1.45; margin-bottom: 6px;">
+                <strong>&larr; Left (fewer landmarks):</strong> faster scans with coarser clade resolution. <strong>Right (more landmarks) &rarr;:</strong> finer clade and donor resolution across diverse cohorts at slightly higher compute cost.
+              </div>
+              <div class="slider-row">
+                <span class="slider-label">Metric Landmarks (K)</span>
+                <div class="slider-control">
+                  <input type="range" id="landmarksK" min="8" max="32" step="4" value="16" oninput="document.getElementById('kVal').innerText = this.value" onchange="if (window.latestScanResult) runScanner()">
+                  <span class="slider-num" id="kVal">16</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hairline);">
+              <div style="font-size: 9.5px; color: var(--text-tertiary); line-height: 1.45; margin-bottom: 6px;">
+                <strong>&larr; Left (lower stringency):</strong> relaxes continuous attention-trajectory excursion and velocity-reversal thresholds to detect weaker or shorter tracts. <strong>Right (higher stringency) &rarr;:</strong> restricts candidate breakpoints to high-amplitude trajectory shifts.
+              </div>
+              <div class="slider-row">
+                <span class="slider-label">Tier 2 Filter Stringency</span>
+                <div class="slider-control">
+                  <input type="range" id="tier2Stringency" min="0.25" max="2.50" step="0.05" value="1.00" oninput="document.getElementById('t2Val').innerText = parseFloat(this.value).toFixed(2) + 'x'" onchange="if (window.latestScanResult) runScanner()">
+                  <span class="slider-num" id="t2Val" style="min-width: 38px;">1.00x</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hairline);">
+              <div style="font-size: 9.5px; color: var(--text-tertiary); line-height: 1.45; margin-bottom: 6px;">
+                <strong>&larr; Left (lower stringency):</strong> relaxes Fisher's exact test, informative-SNP floor, and quartet Buneman split thresholds to retain subtle mosaic tracts. <strong>Right (higher stringency) &rarr;:</strong> enforces stricter sequence and topological verification to suppress borderline calls.
+              </div>
+              <div class="slider-row">
+                <span class="slider-label">Tier 3 Filter Stringency</span>
+                <div class="slider-control">
+                  <input type="range" id="tier3Stringency" min="0.25" max="2.50" step="0.05" value="1.00" oninput="document.getElementById('t3Val').innerText = parseFloat(this.value).toFixed(2) + 'x'" onchange="if (window.latestScanResult) runScanner()">
+                  <span class="slider-num" id="t3Val" style="min-width: 38px;">1.00x</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div>
+                <div class="slider-label">SNP Compression</div>
+                <div style="font-size: 9.5px; color: var(--text-tertiary); margin-top: 1px;">Auto: L &gt; 50k or density &lt; 0.10</div>
+              </div>
+              <div class="segmented-switch" id="snpCompressionSwitch">
+                <button type="button" class="segment-btn active" data-val="auto" onclick="setSnpMode('auto')">Auto</button>
+                <button type="button" class="segment-btn" data-val="on" onclick="setSnpMode('on')">Force ON</button>
+                <button type="button" class="segment-btn" data-val="off" onclick="setSnpMode('off')">Force OFF</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Braun Primary Trigger -->
+          <button class="btn-braun-primary" id="scanBtn" onclick="runScanner()">
+            <span id="btnIcon">●</span>
+            <span id="btnText">Scan For Recombination</span>
+          </button>
+        </div>
+
+        <div style="font-size: 11px; color: var(--text-tertiary); line-height: 1.6; padding: 0 4px; margin-bottom: 16px;">
+          <strong>Data Sovereignty Guarantee:</strong> All Buneman 4D projection, continuous attention tracking, and Due Diligence adjudication execute exclusively within your local browser thread via native WebAssembly. Zero sequences are transmitted over the network.
+        </div>
+
+        <!-- Manifold Architecture Card -->
+        <div class="panel" style="padding: 16px;">
+          <div class="panel-header" style="margin-bottom: 12px;">
+            <div class="panel-title">Manifold Resonator Topology</div>
+            <div style="font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary);">FIG // 01</div>
+          </div>
+          <div style="background: var(--surface-recessed); border: 1px solid var(--border-normal); border-radius: 3px; padding: 14px; text-align: center;">
+            <img src="assets/rhizaeon_emblem.png" alt="RhizAeon Continuous Trajectory Manifold" style="width: 100%; max-width: 280px; height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.05));">
+          </div>
+          <div style="font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary); line-height: 1.5; margin-top: 10px;">
+            <strong>PA-FF Topology:</strong> Continuous metric manifold tracking over 4D Buneman projection, <em>K</em> spectral landmarks, dynamic reticulation vectors, and zero-drift <code>[ROOT]</code> sink dissipation.
+          </div>
+        </div>
+      </div>
+
+      <!-- Instrument Output Deck -->
+      <div>
+        <!-- Status Notification Strip -->
+        <div id="statusAlert" class="status-strip info">
+          <span>Engine initialized. Ingest alignment data or select a station preset to begin scanning.</span>
+        </div>
+
+        <!-- Digital Readout Meters (KPIs) -->
+        <div class="instrument-grid" id="kpiGrid" style="display: none;">
+          <div class="instrument-dial">
+            <div class="dial-val" id="kpiStatus">—</div>
+            <div class="dial-label">Diagnosis</div>
+          </div>
+          <div class="instrument-dial">
+            <div class="dial-val" id="kpiTaxa">—</div>
+            <div class="dial-label">Taxa (N)</div>
+          </div>
+          <div class="instrument-dial">
+            <div class="dial-val" id="kpiLength">—</div>
+            <div class="dial-label">Length (L)</div>
+          </div>
+          <div class="instrument-dial">
+            <div class="dial-val" id="kpiInformative">—</div>
+            <div class="dial-label">Informative (M)</div>
+          </div>
+          <div class="instrument-dial">
+            <div class="dial-val accent" id="kpiEvents">—</div>
+            <div class="dial-label">Unique Events</div>
+          </div>
+          <div class="instrument-dial">
+            <div class="dial-val accent" id="kpiIsolates">—</div>
+            <div class="dial-label">Recombinant Isolates</div>
+          </div>
+          <div class="instrument-dial">
+            <div class="dial-val" id="kpiTime">—</div>
+            <div class="dial-label">Latency (ms)</div>
+          </div>
+        </div>
+
+        <!-- Output Chamber -->
+        <div id="resultsSection" style="display: none;">
+          <!-- Recombination Hotspot / Coldspot Genome Profile Card -->
+          <div class="panel" id="landscapePanel" style="padding: 18px; margin-bottom: 18px;">
+            <div class="panel-header" style="margin-bottom: 10px;">
+              <div>
+                <div class="panel-title">Genome-Wide Recombination Hotspot &amp; Coldspot Landscape</div>
+                <div style="font-size: 11px; color: var(--text-tertiary); margin-top: 2px;">
+                  Kernel-smoothed breakpoint density flux <span style="color: var(--braun-orange); font-weight: 700;">&Phi;<sub>bp</sub>(u)</span> and normalized empirical tract-coverage strain <span style="color: #0284c7; font-weight: 700;">&rho;(u)</span>. Click any hotspot peak or coldspot basin to inspect its genomic interval.
+                </div>
+              </div>
+              <div style="font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary);">01 // HOTSPOT &amp; COLDSPOT FLUX</div>
+            </div>
+            <div style="background: var(--surface-recessed); border: 1px solid var(--border-normal); border-radius: 3px; padding: 10px;">
+              <canvas id="mainLandscapeCanvas" height="128" style="width: 100%; height: 128px; display: block; cursor: crosshair;"></canvas>
+              <div id="mainLandscapeBadges" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-family: var(--font-mono); font-size: 10.5px;"></div>
+            </div>
+          </div>
+
+          <div class="panel" style="padding: 18px;">
+            <div class="panel-header">
+              <div class="panel-title">Recombination Event Roster (|E| = <span id="eventCountBadge">0</span>)</div>
+              <div style="font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary);">02 // VERIFIED EVENTS</div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-chamber">
+              <table id="eventsTable">
+                <thead>
+                  <tr>
+                    <th>Event ID</th>
+                    <th>Isolates</th>
+                    <th>Home Lineage</th>
+                    <th>Donor Lineage</th>
+                    <th>Topology</th>
+                    <th>Interval (bp)</th>
+                    <th>Tract Length</th>
+                    <th>Fisher Exact (p)</th>
+                    <th>Physical Metric (Z)</th>
+                  </tr>
+                </thead>
+                <tbody id="eventsTbody">
+                  <!-- Injected via JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="action-deck">
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="btn-neutral" id="saveFullAnalysisBtn" onclick="saveFullAnalysis()" style="border-color: var(--braun-orange); color: var(--braun-orange); font-weight: 600;">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  Save Full Analysis
+                </button>
+                <button class="btn-neutral" onclick="downloadHtmlReport()">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                  Export HTML Dossier
+                </button>
+                <button class="btn-neutral" onclick="downloadJsonResults()">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                  Export JSON Matrix
+                </button>
+                <div class="save-aln-dropdown" id="saveAlnDropdown">
+                  <button type="button" class="btn-neutral" id="saveAlnTriggerBtn" onclick="toggleSaveAlnMenu(event)">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    Save Alignment &#9662;
+                  </button>
+                  <div class="save-aln-menu" id="saveAlnMenu">
+                    <button type="button" class="save-aln-item" onclick="saveAlignmentExport('masked')">
+                      <div class="save-aln-item-title">1. Recombinant Regions Removed (Masked 'N')</div>
+                      <div class="save-aln-item-desc">Replaces detected recombinant tracts in recombinant sequences with 'N' symbols.</div>
+                    </button>
+                    <button type="button" class="save-aln-item" onclick="saveAlignmentExport('deconstructed')">
+                      <div class="save-aln-item-title">2. Recombinant Sequences Deconstructed</div>
+                      <div class="save-aln-item-desc">Splits recombinants into backbone ('N'-masked tracts) + separate 'N'-padded sequences per recombinant tract.</div>
+                    </button>
+                    <button type="button" class="save-aln-item" onclick="saveAlignmentExport('split')">
+                      <div class="save-aln-item-title">3. Split Alignment at Breakpoint Sites</div>
+                      <div class="save-aln-item-desc">Partitions alignment at all detected breakpoint coordinates into separate regional FASTA files.</div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <button class="btn-neutral" onclick="openFullscreenReport()">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                Fullscreen Monitor
+              </button>
+            </div>
+          </div>
+
+          <!-- Dossier Monitor Bezel -->
+          <div class="screen-bezel">
+            <div class="screen-frame">
+              <iframe id="reportFrame" title="Interactive Visualization Dossier"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WASM Engine Client Logic -->
+  <script type="module">
+    import * as wasmMod from './pkg/rhizaeon_wasm.js?v=0.1.6';
+    const init = wasmMod.default;
+    const {
+      engine_version,
+      engine_build_timestamp,
+      scan_fasta,
+      scan_fasta_html,
+      scan_fasta_bundle,
+      scan_fasta_bundle_with_progress
+    } = wasmMod;
+
+    let wasmReady = false;
+    let pendingBridgeLoad = null;
+    let latestScanResult = null;
+    let latestHtmlReport = null;
+    let latestLandscape = null;
+    let snpCompressionMode = 'auto';
+    let lastIngestedFilename = 'alignment';
+    let fullFastaBuffer = null;
+    let activeReportBlobUrl = null;
+
+    function setFastaContent(text) {
+      const str = text || '';
+      const el = document.getElementById('fastaInput');
+      if (str.length > 500000) {
+        fullFastaBuffer = str;
+        if (el) {
+          el.value = str.slice(0, 120000) + `\n... [Large alignment preview: ${str.length.toLocaleString()} characters buffered in memory for full scan]`;
+        }
+      } else {
+        fullFastaBuffer = null;
+        if (el) {
+          el.value = str;
+        }
+      }
+    }
+
+    function getFullFastaInput() {
+      if (fullFastaBuffer !== null) return fullFastaBuffer;
+      const el = document.getElementById('fastaInput');
+      return el ? el.value : '';
+    }
+    window.getFullFastaInput = getFullFastaInput;
+
+    window.setSnpMode = function(mode) {
+      snpCompressionMode = mode;
+      document.querySelectorAll('#snpCompressionSwitch .segment-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-val') === mode);
+      });
+    };
+
+    async function initWasm() {
+      try {
+        await init('./pkg/rhizaeon_wasm_bg.wasm?v=0.1.6');
+        wasmReady = true;
+        const ver = typeof engine_version === 'function' ? engine_version() : '0.1.6';
+        const ts = typeof engine_build_timestamp === 'function' ? engine_build_timestamp() : '2026-10-29';
+        const verBadge = document.getElementById('wasmVersionBadge');
+        if (verBadge) {
+          verBadge.innerHTML = `PA-FF 2.1 WASM &middot; v${ver} (${ts})`;
+        }
+        document.getElementById('systemLed').style.backgroundColor = 'var(--status-green)';
+        document.getElementById('systemLedText').innerText = `System: Ready (v${ver} · ${ts})`;
+        document.getElementById('statusAlert').className = 'status-strip info';
+        document.getElementById('statusAlert').innerHTML = `<strong>WASM Engine v${ver} (${ts}) Operational.</strong> Select an empirical station preset or drop a FASTA / saved analysis file.`;
+        if (window.parent !== window) {
+          try { window.parent.postMessage({ type: 'RHIZAEON_READY' }, location.origin); } catch (_e) {}
+        }
+        if (pendingBridgeLoad) {
+          const p = pendingBridgeLoad;
+          pendingBridgeLoad = null;
+          applyBridgeLoad(p);
+        }
+      } catch (err) {
+        console.error('WASM Init error:', err);
+        document.getElementById('systemLed').style.backgroundColor = 'var(--status-red)';
+        document.getElementById('systemLedText').innerText = 'System: Error';
+        document.getElementById('statusAlert').className = 'status-strip error';
+        document.getElementById('statusAlert').innerText = 'WebAssembly compilation failed: ' + err.message;
+      }
+    }
+    initWasm();
+
+    window.loadExample = async function(key) {
+      const urls = {
+        pvy: 'examples/pvy_example1.fasta',
+        kal153: 'examples/hiv1_kal153_crf02_ag.fasta',
+        xbb: 'examples/sars2_xbb_spike.fasta',
+        mtdna: 'examples/human_mtdna.fasta'
+      };
+
+      const labels = {
+        pvy: 'Station 01: Potato Virus Y (Darren Martin Benchmark)',
+        kal153: 'Station 02: HIV-1 KAL153 (CRF02_AG Circulating Form)',
+        xbb: 'Station 03: SARS-CoV-2 XBB Spike Recombinant',
+        mtdna: 'Station 04: Human mtDNA (Strictly Clonal Empirical Null)'
+      };
+
+      document.querySelectorAll('.station-btn').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById(`btn-${key}`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      document.getElementById('statusAlert').className = 'status-strip info';
+      document.getElementById('statusAlert').innerHTML = `Ingesting ${labels[key]}...`;
+
+      try {
+        const resp = await fetch(urls[key]);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const fasta = await resp.text();
+        lastIngestedFilename = urls[key].split('/').pop().replace(/\.[^.]+$/, '');
+        setFastaContent(fasta);
+        document.getElementById('statusAlert').className = 'status-strip success';
+        document.getElementById('statusAlert').innerHTML = `<strong>Loaded ${labels[key]}.</strong> Length: ${fasta.length.toLocaleString()} characters. Ready to execute.`;
+      } catch (e) {
+        document.getElementById('statusAlert').className = 'status-strip error';
+        document.getElementById('statusAlert').innerText = `Failed to load station preset: ${e.message}`;
+      }
+    };
+
+    const dropZone = document.getElementById('dropZone');
+    const fastaInputEl = document.getElementById('fastaInput');
+    const inputPanelEl = document.getElementById('inputPanel');
+    const fileInput = document.getElementById('fileInput');
+    if (fastaInputEl) {
+      fastaInputEl.addEventListener('input', () => {
+        fullFastaBuffer = null;
+      });
+    }
+
+    function hasDraggedFiles(e) {
+      if (!e.dataTransfer) return false;
+      if (e.dataTransfer.types && Array.from(e.dataTransfer.types).includes('Files')) return true;
+      return e.dataTransfer.files && e.dataTransfer.files.length > 0;
+    }
+
+    function clearDragHighlights() {
+      dropZone.classList.remove('dragover');
+      if (fastaInputEl) fastaInputEl.classList.remove('dragover');
+      if (inputPanelEl) inputPanelEl.classList.remove('dragover-near');
+    }
+
+    // Issue #26: Allow dropping FASTA files into #dropZone, into #fastaInput (immediately below),
+    // and slightly outside these boxes (anywhere in the input panel or window).
+    [dropZone, fastaInputEl, inputPanelEl].forEach((target) => {
+      if (!target) return;
+      target.addEventListener('dragover', (e) => {
+        if (!hasDraggedFiles(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = 'copy';
+        dropZone.classList.add('dragover');
+        if (fastaInputEl) fastaInputEl.classList.add('dragover');
+        if (inputPanelEl) inputPanelEl.classList.add('dragover-near');
+      });
+
+      target.addEventListener('dragleave', (e) => {
+        if (!target.contains(e.relatedTarget)) {
+          clearDragHighlights();
+        }
+      });
+
+      target.addEventListener('drop', (e) => {
+        if (!hasDraggedFiles(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        clearDragHighlights();
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          loadFile(e.dataTransfer.files[0]);
+        }
+      });
+    });
+
+    // Window-level safety net so files dropped slightly outside the input panel still ingest cleanly
+    window.addEventListener('dragover', (e) => {
+      if (!hasDraggedFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      dropZone.classList.add('dragover');
+      if (fastaInputEl) fastaInputEl.classList.add('dragover');
+    });
+
+    window.addEventListener('dragleave', (e) => {
+      if (!e.relatedTarget || e.relatedTarget.nodeName === 'HTML') {
+        clearDragHighlights();
+      }
+    });
+
+    window.addEventListener('drop', (e) => {
+      if (!hasDraggedFiles(e)) return;
+      e.preventDefault();
+      clearDragHighlights();
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        loadFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        loadFile(e.target.files[0]);
+      }
+    });
+
+    function synthesizeResultFromDossier(dossier) {
+      if (!dossier || typeof dossier !== 'object') return null;
+      const meta = dossier.metadata || {};
+      const bps = Array.isArray(dossier.breakpoints) ? dossier.breakpoints : [];
+      const eventsMap = new Map();
+      for (const bp of bps) {
+        const eid = bp.event_id || 1;
+        if (!eventsMap.has(eid)) {
+          const u1 = typeof bp.tract_start === 'number' ? bp.tract_start : bp.ci_left;
+          const u2 = typeof bp.tract_end === 'number' ? bp.tract_end : bp.ci_right;
+          eventsMap.set(eid, {
+            event_id: eid,
+            candidate_name: bp.recombinant || (bp.isolates && bp.isolates[0]) || 'Unknown',
+            isolates: Array.isArray(bp.isolates) && bp.isolates.length ? bp.isolates : (bp.recombinant ? [bp.recombinant] : []),
+            home_name: bp.parent_1 || 'Home',
+            donor_name: bp.parent_2 || 'Donor',
+            is_crossover: !String(bp.breakpoint_id || '').includes('('),
+            u1: u1 || 1,
+            u2: u2 || 1,
+            tract_length: Math.max(1, (u2 || 1) - (u1 || 1) + 1),
+            p_fisher: Math.exp(-(bp.log_likelihood_gain || 0)),
+            z_phys: bp.kinetic_z || 0
+          });
+        }
+      }
+      const events = Array.from(eventsMap.values()).sort((a, b) => a.event_id - b.event_id);
+      return {
+        num_taxa: meta.taxa_count || (Array.isArray(dossier.taxa) ? dossier.taxa.length : 0),
+        length: meta.alignment_length || 0,
+        informative_sites: meta.informative_sites || (dossier.signals && Array.isArray(dossier.signals.informative_snps) ? dossier.signals.informative_snps.length : 0),
+        is_non_recombinant_h0: events.length === 0,
+        run_time_ms: meta.execution_time_ms || 0,
+        events
+      };
+    }
+
+    function tryLoadSavedAnalysis(rawText, sourceName) {
+      const trimmed = (rawText || '').trim();
+      if (!trimmed.startsWith('{')) return false;
+      let parsed;
+      try {
+        parsed = JSON.parse(trimmed);
+      } catch (_err) {
+        return false;
+      }
+      if (!parsed || typeof parsed !== 'object') return false;
+      const isRhizaeonAnalysis = Boolean(
+        parsed.rhizaeon_analysis_format ||
+        (parsed.result && parsed.html) ||
+        (parsed.dossier && parsed.html)
+      );
+      if (!isRhizaeonAnalysis) return false;
+
+      const res = parsed.result || synthesizeResultFromDossier(parsed.dossier);
+      const htmlDoc = parsed.html || '';
+      const landscape = parsed.landscape || (parsed.dossier && parsed.dossier.landscape) || null;
+      if (!res || !htmlDoc) return false;
+
+      const cleanBase = (parsed.filename || sourceName || 'saved_analysis')
+        .replace(/\.(rhizaeon\.json|rhizaeon|json)$/i, '')
+        .replace(/\.[^.]+$/, '') || 'saved_analysis';
+      lastIngestedFilename = cleanBase;
+
+      if (typeof parsed.fasta === 'string' && parsed.fasta.trim().length > 0) {
+        setFastaContent(parsed.fasta);
+      } else if (parsed.dossier && parsed.dossier.sequences && Array.isArray(parsed.dossier.taxa)) {
+        const reconstructed = parsed.dossier.taxa
+          .filter(t => parsed.dossier.sequences[t])
+          .map(t => `>${t}\n${parsed.dossier.sequences[t]}`)
+          .join('\n');
+        if (reconstructed) {
+          setFastaContent(reconstructed);
+        }
+      }
+
+      if (parsed.parameters && typeof parsed.parameters === 'object') {
+        if (parsed.parameters.landmarks_k !== undefined) {
+          const kEl = document.getElementById('landmarksK');
+          if (kEl) {
+            kEl.value = parsed.parameters.landmarks_k;
+            document.getElementById('kVal').innerText = String(parsed.parameters.landmarks_k);
+          }
+        }
+        if (parsed.parameters.tier2_stringency !== undefined) {
+          const t2El = document.getElementById('tier2Stringency');
+          if (t2El) {
+            t2El.value = parsed.parameters.tier2_stringency;
+            document.getElementById('t2Val').innerText = parseFloat(parsed.parameters.tier2_stringency).toFixed(2) + 'x';
+          }
+        }
+        if (parsed.parameters.tier3_stringency !== undefined) {
+          const t3El = document.getElementById('tier3Stringency');
+          if (t3El) {
+            t3El.value = parsed.parameters.tier3_stringency;
+            document.getElementById('t3Val').innerText = parseFloat(parsed.parameters.tier3_stringency).toFixed(2) + 'x';
+          }
+        }
+        if (parsed.parameters.snp_compression_mode) {
+          window.setSnpMode(parsed.parameters.snp_compression_mode);
+        }
+      }
+
+      latestScanResult = res;
+      window.latestScanResult = res;
+      latestHtmlReport = htmlDoc;
+      latestLandscape = landscape;
+
+      renderOutput(res, res.run_time_ms || 0, htmlDoc, landscape, sourceName || cleanBase);
+      return true;
+    }
+
+    function loadFile(file) {
+      document.querySelectorAll('.station-btn').forEach(b => b.classList.remove('active'));
+      lastIngestedFilename = (file.name || 'alignment')
+        .replace(/\.(rhizaeon\.json|rhizaeon|json)$/i, '')
+        .replace(/\.[^.]+$/, '') || 'alignment';
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target.result || '';
+        if (tryLoadSavedAnalysis(content, file.name)) {
+          return;
+        }
+        setFastaContent(content);
+        document.getElementById('statusAlert').className = 'status-strip success';
+        document.getElementById('statusAlert').innerHTML = `<strong>Ingested File:</strong> ${file.name} (${content.length.toLocaleString()} characters). Ready to scan.`;
+      };
+      reader.readAsText(file);
+    }
+
+    function updateScanButtonProgress(scanBtn, btnText, pct, stageMsg) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      scanBtn.style.setProperty('--scan-progress', `${clamped}%`);
+      btnText.innerText = `Adjudicating Manifold Flux... ${clamped}%`;
+      if (stageMsg) {
+        document.getElementById('statusAlert').innerHTML = `<span class="spinner" style="border-top-color:var(--text-primary); border-color:rgba(0,0,0,0.15)"></span> <strong>[${clamped}%]</strong> ${stageMsg}`;
+      }
+    }
+
+    function runScanInWorker(fasta, title, k, compressArg, tier2Stringency, tier3Stringency, onProgress) {
+      return new Promise((resolve, reject) => {
+        const jsUrl = new URL('./pkg/rhizaeon_wasm.js?v=0.1.5', window.location.href).href;
+        const wasmUrl = new URL('./pkg/rhizaeon_wasm_bg.wasm?v=0.1.5', window.location.href).href;
+        const workerCode = `
+          import init, { scan_fasta_bundle_with_progress, scan_fasta_bundle } from ${JSON.stringify(jsUrl)};
+          self.onmessage = async (ev) => {
+            try {
+              const { fasta, title, k, compressArg, tier2Stringency, tier3Stringency } = ev.data;
+              await init(${JSON.stringify(wasmUrl)});
+              let bundle;
+              if (typeof scan_fasta_bundle_with_progress === 'function') {
+                bundle = scan_fasta_bundle_with_progress(
+                  fasta,
+                  title,
+                  k,
+                  compressArg,
+                  tier2Stringency,
+                  tier3Stringency,
+                  (frac, msg) => {
+                    self.postMessage({ type: 'progress', frac, msg });
+                  }
+                );
+              } else {
+                bundle = scan_fasta_bundle(fasta, title, k, compressArg, tier2Stringency, tier3Stringency);
+              }
+              self.postMessage({ type: 'done', bundle });
+            } catch (err) {
+              self.postMessage({ type: 'error', message: err && err.message ? err.message : String(err) });
+            }
+          };
+        `;
+        let worker;
+        let blobUrl;
+        try {
+          const blob = new Blob([workerCode], { type: 'application/javascript' });
+          blobUrl = URL.createObjectURL(blob);
+          worker = new Worker(blobUrl, { type: 'module' });
+        } catch (err) {
+          if (blobUrl) URL.revokeObjectURL(blobUrl);
+          reject(err);
+          return;
+        }
+        worker.onmessage = (ev) => {
+          const d = ev.data;
+          if (!d) return;
+          if (d.type === 'progress') {
+            onProgress(d.frac, d.msg);
+          } else if (d.type === 'done') {
+            worker.terminate();
+            URL.revokeObjectURL(blobUrl);
+            resolve(d.bundle);
+          } else if (d.type === 'error') {
+            worker.terminate();
+            URL.revokeObjectURL(blobUrl);
+            reject(new Error(d.message));
+          }
+        };
+        worker.onerror = (err) => {
+          worker.terminate();
+          URL.revokeObjectURL(blobUrl);
+          reject(err);
+        };
+        worker.postMessage({ fasta, title, k, compressArg, tier2Stringency, tier3Stringency });
+      });
+    }
+
+    window.runScanner = async function() {
+      const fasta = getFullFastaInput().trim();
+      if (fasta.startsWith('{') && tryLoadSavedAnalysis(fasta, 'Saved Analysis')) {
+        return;
+      }
+
+      if (!wasmReady) {
+        alert('WebAssembly engine initializing. Please allow 1-2 seconds.');
+        return;
+      }
+
+      if (!fasta || !fasta.startsWith('>')) {
+        document.getElementById('statusAlert').className = 'status-strip error';
+        document.getElementById('statusAlert').innerText = 'Invalid format. Input must be a FASTA alignment starting with ">" or a saved RhizAeon analysis file.';
+        return;
+      }
+
+      const k = parseInt(document.getElementById('landmarksK').value, 10) || 16;
+      const tier2Stringency = parseFloat(document.getElementById('tier2Stringency').value) || 1.0;
+      const tier3Stringency = parseFloat(document.getElementById('tier3Stringency').value) || 1.0;
+      const scanBtn = document.getElementById('scanBtn');
+      const btnIcon = document.getElementById('btnIcon');
+      const btnText = document.getElementById('btnText');
+
+      scanBtn.disabled = true;
+      btnIcon.innerHTML = '<span class="spinner"></span>';
+      let currentPct = 2;
+      let latestStageMsg = 'Parsing FASTA alignment...';
+      updateScanButtonProgress(scanBtn, btnText, currentPct, latestStageMsg);
+
+      document.getElementById('systemLed').style.backgroundColor = 'var(--braun-orange)';
+      document.getElementById('systemLedText').innerText = 'System: Active';
+      document.getElementById('statusAlert').className = 'status-strip info';
+
+      await new Promise(r => setTimeout(r, 25));
+
+      try {
+        const t0 = performance.now();
+        const compressArg = snpCompressionMode === 'auto' ? undefined : (snpCompressionMode === 'on');
+        let res, htmlDoc, landscape = null;
+
+        try {
+          const bundle = await runScanInWorker(
+            fasta,
+            "RhizAeon Continuous Trajectory Dossier",
+            k,
+            compressArg,
+            tier2Stringency,
+            tier3Stringency,
+            (frac, msg) => {
+              const stagePct = Math.round((frac || 0) * 100);
+              if (stagePct >= currentPct) currentPct = stagePct;
+              if (msg) latestStageMsg = msg;
+              updateScanButtonProgress(scanBtn, btnText, currentPct, latestStageMsg);
+            }
+          );
+          res = bundle.result;
+          htmlDoc = bundle.html;
+          landscape = bundle.landscape;
+        } catch (_workerFallbackErr) {
+          if (typeof scan_fasta_bundle_with_progress === 'function') {
+            const bundle = scan_fasta_bundle_with_progress(
+              fasta,
+              "RhizAeon Continuous Trajectory Dossier",
+              k,
+              compressArg,
+              tier2Stringency,
+              tier3Stringency,
+              (frac, msg) => {
+                const stagePct = Math.round((frac || 0) * 100);
+                if (stagePct >= currentPct) currentPct = stagePct;
+                if (msg) latestStageMsg = msg;
+                updateScanButtonProgress(scanBtn, btnText, currentPct, latestStageMsg);
+              }
+            );
+            res = bundle.result;
+            htmlDoc = bundle.html;
+            landscape = bundle.landscape;
+          } else if (typeof scan_fasta_bundle === 'function') {
+            const bundle = scan_fasta_bundle(fasta, "RhizAeon Continuous Trajectory Dossier", k, compressArg, tier2Stringency, tier3Stringency);
+            res = bundle.result;
+            htmlDoc = bundle.html;
+            landscape = bundle.landscape;
+          } else {
+            res = scan_fasta(fasta, k, compressArg, tier2Stringency, tier3Stringency);
+            htmlDoc = scan_fasta_html(fasta, "RhizAeon Continuous Trajectory Dossier", k, compressArg, tier2Stringency, tier3Stringency);
+          }
+        }
+
+        updateScanButtonProgress(scanBtn, btnText, 100, 'Complete');
+        const elapsed = performance.now() - t0;
+
+        latestScanResult = res;
+        window.latestScanResult = res;
+        latestHtmlReport = htmlDoc;
+        latestLandscape = landscape;
+
+        renderOutput(res, elapsed, htmlDoc, landscape);
+      } catch (err) {
+        console.error('Scan error:', err);
+        document.getElementById('statusAlert').className = 'status-strip error';
+        document.getElementById('statusAlert').innerText = 'Execution Fault: ' + (err.message || err);
+      } finally {
+        scanBtn.disabled = false;
+        scanBtn.style.removeProperty('--scan-progress');
+        btnIcon.innerText = '●';
+        btnText.innerText = 'Scan For Recombination';
+        const ver = typeof engine_version === 'function' ? engine_version() : '0.1.5';
+        const ts = typeof engine_build_timestamp === 'function' ? engine_build_timestamp() : '2026-10-29';
+        document.getElementById('systemLed').style.backgroundColor = 'var(--status-green)';
+        document.getElementById('systemLedText').innerText = `System: Ready (v${ver} · ${ts})`;
+      }
+    };
+
+    function renderOutput(res, clientMs, htmlDoc, landscape, loadedFromFile) {
+      document.getElementById('kpiGrid').style.display = 'grid';
+      document.getElementById('resultsSection').style.display = 'block';
+      renderMainLandscape(res, landscape);
+
+      const statusEl = document.getElementById('kpiStatus');
+      const prefixLabel = loadedFromFile
+        ? `Loaded Saved Analysis (${loadedFromFile})`
+        : `Scan Complete (${clientMs.toFixed(1)} ms)`;
+      if (res.is_non_recombinant_h0 || res.events.length === 0) {
+        statusEl.innerText = 'CLONAL H₀';
+        statusEl.className = 'dial-val';
+        document.getElementById('statusAlert').className = 'status-strip success';
+        document.getElementById('statusAlert').innerHTML = `<strong>${prefixLabel}.</strong> Null hypothesis H₀ accepted. The cohort is strictly clonal with zero reticulations.`;
+      } else {
+        statusEl.innerText = `${res.events.length} EVENTS`;
+        statusEl.className = 'dial-val accent';
+        document.getElementById('statusAlert').className = 'status-strip alert';
+        document.getElementById('statusAlert').innerHTML = `<strong>${prefixLabel}.</strong> Recombinant reticulation swarm verified. Detected ${res.events.length} distinct event(s).`;
+      }
+
+      document.getElementById('kpiTaxa').innerText = res.num_taxa.toLocaleString();
+      document.getElementById('kpiLength').innerText = res.length.toLocaleString();
+      document.getElementById('kpiInformative').innerText = res.informative_sites.toLocaleString();
+      let totalIsolates = new Set();
+      for (const ev of res.events) {
+        if (ev.isolates) {
+          ev.isolates.forEach(i => totalIsolates.add(i));
+        } else if (ev.candidate_name) {
+          totalIsolates.add(ev.candidate_name);
+        }
+      }
+      
+      document.getElementById('kpiEvents').innerText = res.events.length;
+      document.getElementById('kpiIsolates').innerText = totalIsolates.size;
+      document.getElementById('kpiTime').innerText = (res.run_time_ms || clientMs).toFixed(1);
+      document.getElementById('eventCountBadge').innerText = res.events.length;
+
+      const tbody = document.getElementById('eventsTbody');
+      tbody.innerHTML = '';
+
+      if (res.events.length === 0) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td colspan="9" style="text-align: center; color: var(--text-tertiary); padding: 24px;">No recombination events detected (Null Hypothesis H₀ accepted).</td>`;
+        tbody.appendChild(tr);
+      } else {
+        for (const ev of res.events) {
+          const tr = document.createElement('tr');
+          tr.setAttribute('data-event-id', ev.event_id);
+          tr.setAttribute('data-isolates', ev.isolates.join(','));
+          const typeTag = ev.is_crossover 
+            ? '<span class="tag-crossover">Crossover</span>' 
+            : '<span class="tag-cassette">Cassette</span>';
+          const isolatesDisplay = ev.isolates.join(', ');
+          tr.innerHTML = `
+            <td style="font-weight: 700; color: var(--braun-orange);">#${ev.event_id}</td>
+            <td style="font-weight: 700; color: var(--text-primary);" title="${isolatesDisplay}">${ev.isolates.length} Isolates <span style="font-size:10px; font-weight:normal; color:var(--text-tertiary)">(${isolatesDisplay.length > 20 ? isolatesDisplay.substring(0,20)+'...' : isolatesDisplay})</span></td>
+            <td style="color: var(--text-secondary);">${ev.home_name}</td>
+            <td style="font-weight: 700; color: var(--braun-orange);">${ev.donor_name}</td>
+            <td>${typeTag}</td>
+            <td>${ev.u1.toLocaleString()} &ndash; ${ev.u2.toLocaleString()}</td>
+            <td>${ev.tract_length.toLocaleString()} bp</td>
+            <td>${ev.p_fisher < 1e-300 ? '< 1e-300' : ev.p_fisher.toExponential(2)}</td>
+            <td style="font-weight: 700;">${ev.z_phys.toFixed(2)}</td>
+          `;
+          tr.style.cursor = 'pointer';
+          tr.onclick = () => {
+            document.querySelectorAll('#eventsTbody tr').forEach(r => r.classList.remove('selected-event-row'));
+            tr.classList.add('selected-event-row');
+            const frame = document.getElementById('reportFrame');
+            if (frame && frame.contentWindow) {
+              if (typeof frame.contentWindow.inspectEventById === 'function') {
+                frame.contentWindow.inspectEventById(ev.event_id);
+              } else if (typeof frame.contentWindow.inspectEvent === 'function') {
+                const bId = ev.is_crossover ? `BP_${ev.event_id}` : `BP_${ev.event_id} (5')`;
+                frame.contentWindow.inspectEvent(bId, ev.isolates[0], ev.home_name, ev.donor_name, Math.max(1, ev.u1 - 45), Math.min(res.length, ev.u2 + 45), ev.event_id);
+              }
+              const matrixEl = frame.contentDocument && frame.contentDocument.getElementById('matrix-container');
+              if (matrixEl) {
+                matrixEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              } else {
+                frame.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+            }
+          };
+          tbody.appendChild(tr);
+        }
+      }
+
+      const frame = document.getElementById('reportFrame');
+      if (activeReportBlobUrl) {
+        URL.revokeObjectURL(activeReportBlobUrl);
+        activeReportBlobUrl = null;
+      }
+      if (htmlDoc && htmlDoc.length > 500000 && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+        frame.removeAttribute('srcdoc');
+        activeReportBlobUrl = URL.createObjectURL(new Blob([htmlDoc], { type: 'text/html;charset=utf-8' }));
+        frame.src = activeReportBlobUrl;
+      } else {
+        frame.removeAttribute('src');
+        frame.srcdoc = htmlDoc;
+      }
+      if (window.parent !== window) {
+        try {
+          window.parent.postMessage({
+            type: 'RHIZAEON_SCAN_DONE',
+            num_taxa: res.num_taxa,
+            events: res.events.length,
+            informative_sites: res.informative_sites,
+            elapsed_ms: res.run_time_ms || clientMs
+          }, location.origin);
+        } catch (_e) {}
+      }
+    }
+
+    function renderMainLandscape(res, landscape) {
+      const canvas = document.getElementById('mainLandscapeCanvas');
+      const badgesEl = document.getElementById('mainLandscapeBadges');
+      if (!canvas || !landscape) return;
+      const pos = landscape.grid_x || landscape.positions || [];
+      if (pos.length === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const W = Math.max(540, rect.width || 760);
+      const H = 128;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      const padL = 44, padR = 16, padT = 16, padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const L = Math.max(1, res.length || pos[pos.length - 1]);
+      const xOf = (p) => padL + ((p - 1) / Math.max(1, L - 1)) * plotW;
+
+      const strain = landscape.cumulative_strain || landscape.tract_coverage_strain || [];
+      const flux = landscape.flux_phi || landscape.breakpoint_flux || [];
+      const maxPhi = Math.max(1.0, ...flux, (landscape.hotspot_threshold || 0.45) * 1.15);
+      const maxRho = Math.max(1e-6, ...(strain.length ? strain : [1.0]));
+      const yOfPhi = (val) => padT + (1.0 - Math.max(0, Math.min(1, val / maxPhi))) * plotH;
+      const yOfRho = (val) => padT + (1.0 - Math.max(0, Math.min(1, val / maxRho)) * 0.90) * plotH;
+
+      // Highlight coldspot basins (conserved) and hotspot peaks (enriched)
+      (landscape.coldspots || []).forEach(c => {
+        const cStart = c.start !== undefined ? c.start : c.start_pos;
+        const cEnd = c.end !== undefined ? c.end : c.end_pos;
+        const x1 = xOf(cStart), x2 = Math.max(x1 + 2, xOf(cEnd));
+        ctx.fillStyle = 'rgba(2, 132, 199, 0.09)';
+        ctx.fillRect(x1, padT, x2 - x1, plotH);
+        ctx.strokeStyle = 'rgba(2, 132, 199, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x1, padT, x2 - x1, plotH);
+      });
+      (landscape.hotspots || []).forEach(h => {
+        const hStart = h.start !== undefined ? h.start : h.start_pos;
+        const hEnd = h.end !== undefined ? h.end : h.end_pos;
+        const x1 = xOf(hStart), x2 = Math.max(x1 + 3, xOf(hEnd));
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.14)';
+        ctx.fillRect(x1, padT, x2 - x1, plotH);
+        ctx.strokeStyle = 'rgba(234, 88, 12, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x1, padT, x2 - x1, plotH);
+      });
+
+      // Reference threshold dashed lines
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(234, 88, 12, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(padL, yOfPhi(landscape.hotspot_threshold || 0.45));
+      ctx.lineTo(padL + plotW, yOfPhi(landscape.hotspot_threshold || 0.45));
+      ctx.stroke();
+      ctx.restore();
+
+      // Plot axes & grid
+      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + plotH);
+      ctx.lineTo(padL + plotW, padT + plotH);
+      ctx.stroke();
+
+      // Area & line for tract coverage strain rho(u)
+      if (strain.length === pos.length) {
+        ctx.beginPath();
+        ctx.moveTo(xOf(pos[0]), padT + plotH);
+        for (let i = 0; i < pos.length; i++) ctx.lineTo(xOf(pos[i]), yOfRho(strain[i]));
+        ctx.lineTo(xOf(pos[pos.length - 1]), padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(2, 132, 199, 0.14)';
+        ctx.fill();
+
+        ctx.beginPath();
+        for (let i = 0; i < pos.length; i++) {
+          if (i === 0) ctx.moveTo(xOf(pos[i]), yOfRho(strain[i]));
+          else ctx.lineTo(xOf(pos[i]), yOfRho(strain[i]));
+        }
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+
+      // Line for breakpoint density flux Phi_bp(u)
+      if (flux.length === pos.length) {
+        ctx.beginPath();
+        for (let i = 0; i < pos.length; i++) {
+          if (i === 0) ctx.moveTo(xOf(pos[i]), yOfPhi(flux[i]));
+          else ctx.lineTo(xOf(pos[i]), yOfPhi(flux[i]));
+        }
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+      }
+
+      // Axis labels
+      ctx.fillStyle = '#525252';
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(maxPhi.toFixed(1), padL - 6, padT + 6);
+      ctx.fillText('0.0', padL - 6, padT + plotH);
+      ctx.textAlign = 'center';
+      const ticks = 5;
+      for (let t = 0; t <= ticks; t++) {
+        const p = Math.round(1 + (t / ticks) * (L - 1));
+        const x = xOf(p);
+        ctx.fillText(p.toLocaleString() + ' bp', x, H - 5);
+      }
+
+      // Interactive badges
+      badgesEl.innerHTML = '';
+      (landscape.hotspots || []).forEach((h, idx) => {
+        const hStart = h.start !== undefined ? h.start : h.start_pos;
+        const hEnd = h.end !== undefined ? h.end : h.end_pos;
+        const hPeak = h.peak_flux !== undefined ? h.peak_flux : (h.fold_enrichment || 1.0);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-neutral';
+        b.style.cssText = 'padding: 3px 8px; font-size: 10px; border-color: rgba(234,88,12,0.45); color: #c2410c; background: rgba(234,88,12,0.08);';
+        b.innerHTML = `&#9650; Hotspot #${idx + 1}: ${hStart.toLocaleString()}&ndash;${hEnd.toLocaleString()} bp (&Phi;<sub>peak</sub>=${hPeak.toFixed(2)}, ${h.event_count} events)`;
+        b.onclick = () => focusIframeWindow(hStart, hEnd);
+        badgesEl.appendChild(b);
+      });
+      (landscape.coldspots || []).forEach((c, idx) => {
+        const cStart = c.start !== undefined ? c.start : c.start_pos;
+        const cEnd = c.end !== undefined ? c.end : c.end_pos;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-neutral';
+        b.style.cssText = 'padding: 3px 8px; font-size: 10px; border-color: rgba(2,132,199,0.4); color: #0369a1; background: rgba(2,132,199,0.07);';
+        b.innerHTML = `&#9660; Coldspot #${idx + 1}: ${cStart.toLocaleString()}&ndash;${cEnd.toLocaleString()} bp (${(cEnd - cStart + 1).toLocaleString()} bp conserved basin)`;
+        b.onclick = () => focusIframeWindow(cStart, cEnd);
+        badgesEl.appendChild(b);
+      });
+      if ((landscape.hotspots || []).length === 0 && (landscape.coldspots || []).length === 0) {
+        badgesEl.innerHTML = `<span style="color: var(--text-tertiary);">Uniformly clonal profile across ${L.toLocaleString()} bp (0 enriched hotspots; entire alignment is a recombination coldspot).</span>`;
+      }
+
+      canvas.onclick = (e) => {
+        const r = canvas.getBoundingClientRect();
+        const clickX = e.clientX - r.left;
+        const bp = Math.round(1 + Math.max(0, Math.min(1, (clickX - padL) / plotW)) * (L - 1));
+        const halfSpan = Math.max(250, Math.round(L * 0.08));
+        focusIframeWindow(Math.max(1, bp - halfSpan), Math.min(L, bp + halfSpan));
+      };
+    }
+
+    function focusIframeWindow(u1, u2) {
+      const frame = document.getElementById('reportFrame');
+      if (frame && frame.contentWindow) {
+        const pad = Math.max(120, Math.round((u2 - u1) * 0.25));
+        if (typeof frame.contentWindow.jumpTo === 'function') {
+          frame.contentWindow.jumpTo(Math.max(1, u1 - pad), u2 + pad);
+          frame.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (typeof frame.contentWindow.focusGenomicInterval === 'function') {
+          frame.contentWindow.focusGenomicInterval(u1, u2);
+          frame.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }
+
+    function highlightRosterEvent(eventId, recombinant) {
+      const rows = document.querySelectorAll('#eventsTbody tr');
+      let targetRow = null;
+      if (eventId !== null && eventId !== undefined) {
+        targetRow = document.querySelector(`#eventsTbody tr[data-event-id="${eventId}"]`);
+      }
+      if (!targetRow && recombinant) {
+        for (const row of rows) {
+          const isos = row.getAttribute('data-isolates');
+          if (isos && isos.split(',').includes(recombinant)) {
+            targetRow = row;
+            break;
+          }
+        }
+      }
+      rows.forEach(r => r.classList.remove('selected-event-row'));
+      if (targetRow) {
+        targetRow.classList.add('selected-event-row');
+        const chamber = targetRow.closest('.table-chamber');
+        if (chamber && chamber.scrollHeight > chamber.clientHeight) {
+          const cRect = chamber.getBoundingClientRect();
+          const rRect = targetRow.getBoundingClientRect();
+          const relTop = (rRect.top - cRect.top) + chamber.scrollTop;
+          chamber.scrollTop = Math.max(0, Math.round(relTop - chamber.clientHeight / 2 + rRect.height / 2));
+        }
+      }
+    }
+
+    function applyBridgeLoad(p) {
+      const fasta = String(p.fasta || '').trim();
+      if (!fasta) return;
+      lastIngestedFilename = p.filename || 'evolution_alignment';
+      setFastaContent(fasta);
+      document.getElementById('statusAlert').className = 'status-strip info';
+      document.getElementById('statusAlert').innerHTML = `<strong>Loaded current Virus-Evolution alignment.</strong> ${fasta.length.toLocaleString()} characters · running locally in your browser.`;
+      if (p.autoRun !== false) {
+        runScanner();
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      if (e.origin && e.origin !== window.location.origin) return;
+      if (e.data && e.data.type === 'RHIZAEON_EVENT_SELECTED') {
+        highlightRosterEvent(e.data.eventId, e.data.recombinant);
+      } else if (e.data && e.data.type === 'RHIZAEON_LOAD_ALIGNMENT') {
+        const p = { fasta: e.data.fasta, filename: e.data.filename, autoRun: e.data.autoRun };
+        if (wasmReady) applyBridgeLoad(p);
+        else pendingBridgeLoad = p;
+      }
+    });
+
+    if (new URLSearchParams(window.location.search).get('embed') === '1' || window.self !== window.top) {
+      document.documentElement.classList.add('embedded');
+    }
+
+    window.saveFullAnalysis = function() {
+      if (!latestScanResult || !latestHtmlReport) {
+        alert('Please complete or load a RhizAeon analysis before saving.');
+        return;
+      }
+      const ver = typeof engine_version === 'function' ? engine_version() : '0.1.5';
+      const ts = typeof engine_build_timestamp === 'function' ? engine_build_timestamp() : '2026-10-29';
+      const base = (lastIngestedFilename || 'alignment').replace(/[^a-zA-Z0-9._-]+/g, '_');
+      const fullFasta = getFullFastaInput() || '';
+      const bundle = {
+        rhizaeon_analysis_format: '1.0',
+        engine_version: ver,
+        engine_build_timestamp: ts,
+        saved_at: new Date().toISOString(),
+        filename: lastIngestedFilename || 'alignment',
+        parameters: {
+          landmarks_k: parseInt(document.getElementById('landmarksK').value, 10) || 16,
+          tier2_stringency: parseFloat(document.getElementById('tier2Stringency').value) || 1.0,
+          tier3_stringency: parseFloat(document.getElementById('tier3Stringency').value) || 1.0,
+          snp_compression_mode: snpCompressionMode
+        },
+        fasta: fullFasta.length <= 50000000 ? fullFasta : '',
+        result: latestScanResult,
+        landscape: latestLandscape,
+        html: latestHtmlReport
+      };
+      const blob = new Blob([JSON.stringify(bundle)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${base}.rhizaeon.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    };
+
+    window.downloadHtmlReport = function() {
+      if (!latestHtmlReport) return;
+      const blob = new Blob([latestHtmlReport], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rhizaeon_report.html';
+      a.click();
+    };
+
+    window.downloadJsonResults = function() {
+      if (!latestScanResult) return;
+      const blob = new Blob([JSON.stringify(latestScanResult, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rhizaeon_summary.json';
+      a.click();
+    };
+
+    window.openFullscreenReport = function() {
+      if (!latestHtmlReport) return;
+      const win = window.open('', '_blank');
+      win.document.write(latestHtmlReport);
+      win.document.close();
+    };
+
+    window.toggleSaveAlnMenu = function(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('saveAlnMenu');
+      if (menu) menu.classList.toggle('open');
+    };
+
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('saveAlnDropdown');
+      const menu = document.getElementById('saveAlnMenu');
+      if (menu && dropdown && !dropdown.contains(e.target)) {
+        menu.classList.remove('open');
+      }
+    });
+
+    function parseInputFastaRecords(rawFasta) {
+      const lines = (rawFasta || '').split(/\r?\n/);
+      const records = [];
+      let curHeader = null;
+      let curChunks = [];
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        if (line.startsWith('>')) {
+          if (curHeader !== null) {
+            const token = curHeader.split(/\s+/)[0] || 'taxon';
+            records.push({ header: curHeader, token, seq: curChunks.join('') });
+          }
+          curHeader = line.slice(1).trim();
+          curChunks = [];
+        } else if (curHeader !== null) {
+          curChunks.push(line.replace(/\s+/g, ''));
+        }
+      }
+      if (curHeader !== null) {
+        const token = curHeader.split(/\s+/)[0] || 'taxon';
+        records.push({ header: curHeader, token, seq: curChunks.join('') });
+      }
+      return records;
+    }
+
+    function triggerFastaDownload(filename, content) {
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    window.saveAlignmentExport = function(mode) {
+      const menu = document.getElementById('saveAlnMenu');
+      if (menu) menu.classList.remove('open');
+
+      const rawFasta = getFullFastaInput().trim();
+      const records = parseInputFastaRecords(rawFasta);
+      if (!records.length || !latestScanResult) {
+        alert('Please run a recombination scan on a valid FASTA alignment before exporting.');
+        return;
+      }
+
+      const L = records[0].seq.length;
+      const events = latestScanResult.events || [];
+      const base = (lastIngestedFilename || 'alignment').replace(/[^a-zA-Z0-9._-]+/g, '_');
+
+      // Map taxon name/token -> list of recombinant intervals [u1, u2] (1-based inclusive)
+      const tractsByTaxon = new Map();
+      for (const ev of events) {
+        const u1 = Math.max(1, Math.min(L, ev.u1));
+        const u2 = Math.max(u1, Math.min(L, ev.u2));
+        const isos = (ev.isolates && ev.isolates.length > 0)
+          ? ev.isolates
+          : (ev.candidate_name ? [ev.candidate_name] : []);
+        for (const iso of isos) {
+          if (!tractsByTaxon.has(iso)) tractsByTaxon.set(iso, []);
+          tractsByTaxon.get(iso).push({
+            u1,
+            u2,
+            eventId: ev.event_id,
+            donor: ev.donor_name || 'Donor',
+            home: ev.home_name || 'Home'
+          });
+        }
+      }
+
+      const getTractsForRecord = (rec) => {
+        return tractsByTaxon.get(rec.header) || tractsByTaxon.get(rec.token) || [];
+      };
+
+      if (mode === 'masked') {
+        // Option 1: Save input alignment with recombinant regions removed (replaced with 'N')
+        const outLines = [];
+        for (const rec of records) {
+          const tracts = getTractsForRecord(rec);
+          if (!tracts.length) {
+            outLines.push(`>${rec.header}\n${rec.seq}`);
+          } else {
+            const chars = rec.seq.split('');
+            for (const t of tracts) {
+              for (let p = t.u1 - 1; p <= t.u2 - 1 && p < chars.length; p++) {
+                chars[p] = 'N';
+              }
+            }
+            outLines.push(`>${rec.header}\n${chars.join('')}`);
+          }
+        }
+        triggerFastaDownload(`${base}_recombinant_regions_removed.fasta`, outLines.join('\n') + '\n');
+      } else if (mode === 'deconstructed') {
+        // Option 2: Recombinant sequences deconstructed into substituent parts:
+        // backbone with 'N' in recombinant regions + new sequence for each recombinant tract padded with 'N'
+        const outLines = [];
+        for (const rec of records) {
+          const tracts = getTractsForRecord(rec).slice().sort((a, b) => a.u1 - b.u1 || a.u2 - b.u2);
+          if (!tracts.length) {
+            outLines.push(`>${rec.header}\n${rec.seq}`);
+          } else {
+            const backbone = rec.seq.split('');
+            for (const t of tracts) {
+              for (let p = t.u1 - 1; p <= t.u2 - 1 && p < backbone.length; p++) {
+                backbone[p] = 'N';
+              }
+            }
+            outLines.push(`>${rec.token}_backbone\n${backbone.join('')}`);
+            tracts.forEach((t, idx) => {
+              const tractChars = new Array(rec.seq.length).fill('N');
+              for (let p = t.u1 - 1; p <= t.u2 - 1 && p < rec.seq.length; p++) {
+                tractChars[p] = rec.seq[p];
+              }
+              outLines.push(`>${rec.token}_recomb_tract_${idx + 1}_${t.u1}_${t.u2}\n${tractChars.join('')}`);
+            });
+          }
+        }
+        triggerFastaDownload(`${base}_deconstructed_substituent_parts.fasta`, outLines.join('\n') + '\n');
+      } else if (mode === 'split') {
+        // Option 3: Alignments split at recombination breakpoint sites
+        // B unique interior breakpoint cutpoints demarcate B + 1 contiguous alignment regions [start, end]
+        const cutSet = new Set();
+        for (const ev of events) {
+          const u1 = Math.max(1, Math.min(L, ev.u1));
+          const u2 = Math.max(u1, Math.min(L, ev.u2));
+          if (u1 > 1) cutSet.add(u1 - 1);
+          if (u2 < L) cutSet.add(u2);
+        }
+        const cuts = Array.from(cutSet).filter(c => c >= 1 && c < L).sort((a, b) => a - b);
+        const regions = [];
+        let prev = 1;
+        for (const c of cuts) {
+          if (c >= prev) {
+            regions.push([prev, c]);
+            prev = c + 1;
+          }
+        }
+        if (prev <= L) {
+          regions.push([prev, L]);
+        }
+
+        regions.forEach((reg, idx) => {
+          const [rStart, rEnd] = reg;
+          const regLines = records.map(rec => `>${rec.header}\n${rec.seq.slice(rStart - 1, rEnd)}`);
+          const padIdx = String(idx + 1).padStart(2, '0');
+          setTimeout(() => {
+            triggerFastaDownload(
+              `${base}_region_${padIdx}_${rStart}_${rEnd}.fasta`,
+              regLines.join('\n') + '\n'
+            );
+          }, idx * 140);
+        });
+      }
+    };
+  </script>
+</body>
+</html>
