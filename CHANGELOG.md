@@ -1,3 +1,10 @@
+## 2026-12-20 — PVDP platform source release
+
+- Prepare the full-platform source release tag for the software, web interface, analysis workbench, API/MCP/skills code, tests and bilingual documentation.
+- Ship explicit bilingual output-format headings, table-of-contents labels and footer navigation; live English and Chinese checks report zero findings.
+- Record green GitHub Actions on the release candidate, including the complete Conda pytest workflow, data-integrity checks, documentation links and browser-based i18n checks.
+- This software source release does not convert the RC2 database candidate into an approved fixed data edition, and it does not claim independent expert or user evaluation results.
+
 ## 2026-12-19 — Bilingual repository guide
 
 - Separate English and Simplified Chinese entry points for the five layers, documentation, counts, licensing and maintenance.
