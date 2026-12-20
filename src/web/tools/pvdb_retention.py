@@ -774,7 +774,7 @@ class Sweeper:
         root = (self.cfg.get("analyze") or {}).get("jobs")
         if not root or not os.path.isdir(root):
             return
-        job_re = re.compile(r"^anl_\d{8}_\d{6}_[0-9a-f]{8}$")
+        job_re = re.compile(r"^anl_\d{8}_\d{6}_[0-9a-f]{8,32}$")
         is_job = lambda name, path: os.path.isfile(os.path.join(path, "state.json")) or bool(job_re.match(name))
         for path in list(self._iter_job_dirs(root, is_job)):
             state = self._read_json(os.path.join(path, "state.json"))

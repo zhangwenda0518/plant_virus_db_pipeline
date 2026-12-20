@@ -413,7 +413,7 @@ def _extract_submission() -> Tuple[str, Any, str, str]:
 def _new_job_id(runtime: _Runtime) -> str:
     for _ in range(32):
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-        jid = "anl_%s_%s" % (stamp, secrets.token_hex(4))
+        jid = "anl_%s_%s" % (stamp, secrets.token_hex(16))
         if JOB_ID_RE.fullmatch(jid) and not (runtime.jobs_dir / jid).exists():
             return jid
     raise RuntimeError("could not allocate job id")
@@ -561,7 +561,7 @@ def create_app(jobs_dir: Optional[str] = None, queue_max: Optional[int] = None) 
             "ok": True,
             "job_id": job_id,
             "status": "queued",
-            "visibility": "private",
+            "visibility": "unlisted", "access_model": "capability_link",
             "status_url": urls["status_url"],
             "result_url": urls["result_url"],
             "download_url": urls["download_url"],

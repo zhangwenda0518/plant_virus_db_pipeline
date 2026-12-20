@@ -1,7 +1,7 @@
 /* ============================================================
- * Plant Virus DB — standalone Agent Workspace (/agent/)
+ * PVDP — standalone Agent Workspace (/agent/)
  * ============================================================
- * Projects + conversations + server-side per-owner history for the PVDB
+ * Projects + conversations + server-side per-owner history for the PVDP
  * Agent (/api/agent/chat/stream).  Reuses the same 37-tool registry, MCP
  * skills, confirmation gate and browser-local WASM directives as the
  * site-wide AI Assistant.
@@ -724,7 +724,7 @@
       state.serverProviders = state.meta.server_providers;
     } else {
       state.serverProviders = [{
-        id: 'server', name: 'PVDB Server', description: 'Server-managed API',
+        id: 'server', name: 'PVDP Server', description: 'Server-managed API',
         custom: false, models: state.models
       }];
     }
@@ -776,12 +776,12 @@
   function builtinProviders() {
     var list = (Array.isArray(state.serverProviders) && state.serverProviders.length)
       ? state.serverProviders
-      : [{ id: 'server', name: 'PVDB Server', description: 'Server-managed API', custom: false, models: state.models }];
+      : [{ id: 'server', name: 'PVDP Server', description: 'Server-managed API', custom: false, models: state.models }];
     return list.map(function (p) {
       var pid = String(p.id || 'server');
       return {
         id: pid,
-        name: String(p.name || (pid === 'ofm-free' ? 'OFM Free' : 'PVDB Server')),
+        name: String(p.name || (pid === 'ofm-free' ? 'OFM Free' : 'PVDP Server')),
         description: String(p.description || ''),
         custom: false,
         free: !!(p.free || pid === 'ofm-free'),
@@ -797,7 +797,7 @@
     var list = builtinProviders();
     var hit = list.filter(function (p) { return p.id === 'server'; })[0];
     return hit || list[0] || {
-      id: 'server', name: 'PVDB Server', custom: false, free: false, base_url: '',
+      id: 'server', name: 'PVDP Server', custom: false, free: false, base_url: '',
       models: state.models.map(function (m) { return { id: m.id, label: m.label || m.id, description: m.description || '' }; })
     };
   }

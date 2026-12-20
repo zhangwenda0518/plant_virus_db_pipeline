@@ -58,11 +58,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC
 <meta name="description" content="Unified submission portal for plant-virus sequences, symptom photos, protein structures and detection primers; every submission enters an administrator review queue before it can reach the database.">
 <meta property="og:site_name" content="Plant Virus Database Platform">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Submit Data — Plant Virus DB">
+<meta property="og:title" content="Submit Data — PVDP">
 <meta property="og:description" content="Unified submission portal for plant-virus sequences, symptom photos, protein structures and detection primers; every submission enters an administrator review queue before it can reach the database.">
 <meta property="og:url" content="https://plantvirusdb.top/submit.html">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Submit Data — Plant Virus DB">
+<meta name="twitter:title" content="Submit Data — PVDP">
 <meta name="twitter:description" content="Unified submission portal for plant-virus sequences, symptom photos, protein structures and detection primers; every submission enters an administrator review queue before it can reach the database.">
 <meta name="theme-color" content="#1a5276">
 <!--#[/site-meta]-->
@@ -376,7 +376,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC
     var rows = collect();
     var body = '### Data submission — ' + TYPES[current].label + '\n\n| Field | Value |\n|---|---|\n';
     rows.forEach(function (r) { body += '| ' + r[0] + ' | ' + String(r[1]).replace(/\|/g, '\\|') + ' |\n'; });
-    body += '\n**Files**: ' + FILES[current] + '\n\n---\n_Submitted via Plant Virus DB Submit page_';
+    body += '\n**Files**: ' + FILES[current] + '\n\n---\n_Submitted via PVDP Submit page_';
     return body;
   }
 

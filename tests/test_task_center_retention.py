@@ -197,6 +197,11 @@ def test_queue_snapshot_and_counts_include_legacy_active_aliases(registry):
                              "wait_seconds", "running_seconds"}
         assert "12345" not in item["job_id_masked"]
     assert jobs.queue_counts() == {"queued": 1, "running": 2}
+    assert jobs.queue_service_counts() == [
+        {"service": "analyze", "queued": 1, "running": 0},
+        {"service": "docking", "queued": 0, "running": 1},
+        {"service": "fold", "queued": 0, "running": 1},
+    ]
 
 
 # --------------------------------------------------------------------------- #

@@ -560,7 +560,7 @@ def test_analyze_page_wizard_markup():
         "submit-spinner", "submit-label", "submit-status", "submit-error",
         "result-panel", "result-status-badge", "result-progress",
         "result-progress-bar", "result-stage", "result-error", "result-summary",
-        "result-blocks", "result-downloads", "run-another", "recent-queue",
+        "result-blocks", "result-downloads", "run-another",
         "schema-error", "protein-toggle-wrap",
     ):
         assert required_id in ids, required_id
@@ -579,6 +579,7 @@ def test_analyze_page_wizard_markup():
     assert "Reset defaults" in text
     assert "Submit" in text
     assert "/task-center/" in text
+    assert 'id="recent-queue"' not in text
 
 
 def test_analyze_js_contract_and_syntax():
@@ -612,15 +613,23 @@ def test_analyze_js_contract_and_syntax():
         "details",
         "advanced",
         "local datasets",
-        "task-center/api/queue",
+        "PUBLIC_EXAMPLES",
+        "loadPublicExample",
+        "/examples/output/end_to_end/",
+        "Read-only public example; no job was submitted.",
         "mask",
         "parseFasta",
     ]
     for token in required_strings:
         assert token in js, token
+    assert "task-center/api/queue" not in js
+    assert "loadRecentQueue" not in js
     for key in ("classification", "annotation", "host_vector", "symptoms", "quarantine",
                 "primers", "identity", "phylogeny", "evidence", "summary", "blocks", "manifest"):
         assert key in js, key
+    # Regression: an empty className passed to DOMTokenList.add aborted every submission.
+    assert 'if (message && ok) status.classList.add("wb-is-ok");' in js
+    assert 'classList.add(ok ?' not in js
     for line in ("raw", "result-page-link"):
         assert line in js or line in ANALYZE_PAGE.read_text(encoding="utf-8")
     node = shutil.which("node")

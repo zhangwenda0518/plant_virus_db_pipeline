@@ -288,12 +288,12 @@ def hero_block(eyebrow: str, h1_en: str, h1_zh: str, lead_en: str, lead_zh: str,
 
 def version_badge(schema: dict[str, Any]) -> str:
     return (
-        '<div class="legend"><b>%s</b> · <span data-i18n="Schema|架构">Schema</span> %s · '
+        '<div class="legend">%s · <span data-i18n="Schema|架构">Schema</span> %s · '
         '<span data-i18n="Generated|生成日期">Generated</span> %s · '
         '<span data-i18n="Data version|数据版本">Data version</span> %s · '
         '<span data-i18n="Source|来源">Source</span> %s</div>'
     ) % (
-        esc("PlantVirusDB · Analysis tools registry"),
+        '<b>%s</b>' % inline_bilingual("PVDP · Analysis tools registry", "PVDP · 分析工具注册表"),
         code(schema.get("schema", "")),
         code(schema.get("generated", "")),
         code(schema.get("data_version", "")),
@@ -339,11 +339,11 @@ def build_parameter_wiki(schema: dict[str, Any]) -> str:
     general = schema.get("general") or {}
     tools = sorted(schema.get("tools") or [], key=lambda t: (t.get("order", 0), t.get("id", "")))
     hero = hero_block(
-        "PLANTVIRUSDB · ANALYSIS TOOLS",
+        "PVDP · ANALYSIS TOOLS",
         "Parameter Wiki",
         "参数百科",
-        "Every tunable job parameter across the PVDB analysis workflow and tool pages: type, default, range or options, and plain-language help.",
-        "汇总 PVDB 分析工作流与各工具页的所有可调参数：类型、默认值、范围或选项及通俗说明。",
+        "Every tunable job parameter across the PVDP analysis workflow and tool pages: type, default, range or options, and plain-language help.",
+        "汇总 PVDP 分析工作流与各工具页的所有可调参数：类型、默认值、范围或选项及通俗说明。",
         [
             ("Output Formats", "/help/output-formats.html"),
             ("API & Tools", "/help/api-tools.html"),
@@ -354,11 +354,18 @@ def build_parameter_wiki(schema: dict[str, Any]) -> str:
 
     body_parts: list[str] = [version_badge(schema)]
     toc_items: list[tuple[str, str]] = [("General options", "general")]
+    toc_translations: dict[str, str] = {"general": "通用选项"}
     for sec in general.get("sections") or []:
-        toc_items.append((sec.get("title", sec.get("id", "")), "general-%s" % sec.get("id", "")))
+        anchor = "general-%s" % sec.get("id", "")
+        label = sec.get("title", sec.get("id", ""))
+        toc_items.append((label, anchor))
+        toc_translations[anchor] = sec.get("title_zh") or label
     for tool in tools:
-        toc_items.append((tool.get("name", tool.get("id", "")), tool.get("docs_anchor") or tool.get("id", "")))
-    body_parts.append(toc(toc_items))
+        anchor = tool.get("docs_anchor") or tool.get("id", "")
+        label = tool.get("name", tool.get("id", ""))
+        toc_items.append((label, anchor))
+        toc_translations[anchor] = tool.get("name_zh") or label
+    body_parts.append(toc(toc_items, toc_translations))
 
     # General sections
     body_parts.append('<h2 class="sec" id="general" data-i18n="General options|通用选项">General options</h2>')
@@ -480,9 +487,9 @@ def build_parameter_wiki(schema: dict[str, Any]) -> str:
         % esc("See also:")
     )
     return page(
-        "Parameter Wiki — Plant Virus DB",
-        "参数百科 — 植物病毒数据库",
-        "Generated parameter reference for the PVDB analysis workflow and tool pages: type, default, range or options and help text from data/site/analysis_tools.json.",
+        "Parameter Wiki — PVDP",
+        "参数百科 — PVDP",
+        "Generated parameter reference for the PVDP analysis workflow and tool pages: type, default, range or options and help text from data/site/analysis_tools.json.",
         "/help/parameter-wiki.html",
         hero,
         "\n".join(body_parts),
@@ -493,7 +500,7 @@ def build_output_formats(schema: dict[str, Any]) -> str:
     general = schema.get("general") or {}
     tools = sorted(schema.get("tools") or [], key=lambda t: (t.get("order", 0), t.get("id", "")))
     hero = hero_block(
-        "PLANTVIRUSDB · ANALYSIS TOOLS",
+        "PVDP · ANALYSIS TOOLS",
         "Output Formats & Interpretation",
         "输出格式与解读",
         "What every workflow and tool writes: files, columns, directory trees, provenance conventions and honest downstream notes.",
@@ -606,8 +613,8 @@ def build_output_formats(schema: dict[str, Any]) -> str:
         % (inline_bilingual("See also:", "另见："), legend_links)
     )
     return page(
-        "Output Formats — Plant Virus DB",
-        "输出格式 — 植物病毒数据库",
+        "Output Formats — PVDP",
+        "输出格式 — PVDP",
         "Generated reference for analysis-tool output files, manifest and summary conventions, provenance columns, directory trees and downstream notes.",
         "/help/output-formats.html",
         hero,
@@ -623,7 +630,7 @@ def json_c_body_example(tool: dict[str, Any]) -> str:
         return (
             '{\n'
             '  "fasta": "%s",\n'
-            '  "title": "PVDB analysis",\n'
+            '  "title": "PVDP analysis",\n'
             '  "params": {"min_len": 50, "max_sequences": 20, "kmer_k": 21, '
             '"min_containment": 0.30, "tree_top_n": 5}\n'
             '}' % fasta
@@ -643,7 +650,7 @@ def json_c_body_example(tool: dict[str, Any]) -> str:
 def build_api_tools(schema: dict[str, Any]) -> str:
     tools = sorted(schema.get("tools") or [], key=lambda t: (t.get("order", 0), t.get("id", "")))
     hero = hero_block(
-        "PLANTVIRUSDB · ANALYSIS TOOLS",
+        "PVDP · ANALYSIS TOOLS",
         "API & Tool Endpoints",
         "API 与工具端点",
         "Execution contracts for every analysis tool: launch URLs, submit endpoints or launch-only mode, response fields, and copy-ready curl / JavaScript snippets.",
@@ -666,10 +673,14 @@ def build_api_tools(schema: dict[str, Any]) -> str:
         )
     )
     toc_items: list[tuple[str, str]] = [("Tool overview", "overview")]
+    toc_translations: dict[str, str] = {"overview": "工具总览", "launch-only": "仅启动工具"}
     for tool in tools:
-        toc_items.append((tool.get("name", tool.get("id", "")), tool.get("docs_anchor") or tool.get("id", "")))
+        anchor = tool.get("docs_anchor") or tool.get("id", "")
+        label = tool.get("name", tool.get("id", ""))
+        toc_items.append((label, anchor))
+        toc_translations[anchor] = tool.get("name_zh") or label
     toc_items.append(("Launch-only tools", "launch-only"))
-    parts.append(toc(toc_items))
+    parts.append(toc(toc_items, toc_translations))
 
     # Overview table
     parts.append('<h2 class="sec" id="overview" data-i18n="Tool overview|工具总览">Tool overview</h2>')
@@ -690,7 +701,7 @@ def build_api_tools(schema: dict[str, Any]) -> str:
             "</tr>"
             % (
                 esc(tool.get("docs_anchor") or tool.get("id", "")),
-                esc(tool.get("name", "")),
+                inline_bilingual(tool.get("name", ""), tool.get("name_zh") or tool.get("name", "")),
                 esc(tool.get("id", "")),
                 esc(tool.get("kind", "")),
                 esc(tool.get("launch_url", "")),
@@ -833,7 +844,7 @@ def build_api_tools(schema: dict[str, Any]) -> str:
                     '  headers: { "Content-Type": "application/json" },\n'
                     "  body: JSON.stringify({\n"
                     '    fasta,\n'
-                    '    title: "PVDB analysis",\n'
+                    '    title: "PVDP analysis",\n'
                     '    params: { min_len: 200, max_sequences: 20, kmer_k: 21, min_containment: 0.30, tree_top_n: 5 }\n'
                     "  })\n"
                     "});\n"
@@ -852,7 +863,7 @@ def build_api_tools(schema: dict[str, Any]) -> str:
                     '  -F "task=blastn" \\\n'
                     '  -F "max_target_seqs=25" \\\n'
                     '  -F "max_hsps=25" \\\n'
-                    '  -F "name=PVDB demo"\n'
+                    '  -F "name=PVDP demo"\n'
                     '\n# poll job; result page is /taxablast/?job=<id>\n'
                     'curl -sS "%s/taxablast/api/jobs/<job_id>"\n'
                     'curl -sS -o result.zip "%s/taxablast/api/jobs/<job_id>/download.zip"'
@@ -878,7 +889,7 @@ def build_api_tools(schema: dict[str, Any]) -> str:
                     'form.append("task", "blastn");\n'
                     'form.append("max_target_seqs", "25");\n'
                     'form.append("max_hsps", "25");\n'
-                    'form.append("name", "PVDB demo");\n'
+                    'form.append("name", "PVDP demo");\n'
                     'const res = await fetch("/taxablast/api/jobs", { method: "POST", body: form });\n'
                     'if (!res.ok) throw new Error("HTTP " + res.status + ": " + await res.text());\n'
                     "const data = await res.json();  // {job: {id, status, ...}}\n"
@@ -978,9 +989,9 @@ def build_api_tools(schema: dict[str, Any]) -> str:
         % esc("See also:")
     )
     return page(
-        "API & Tool Endpoints — Plant Virus DB",
-        "API 与工具端点 — 植物病毒数据库",
-        "Generated execution contracts for PVDB analysis tools: launch URLs, submit endpoints, request fields, response fields and curl/JavaScript examples for end_to_end, TaxaBLAST and Evolution.",
+        "API & Tool Endpoints — PVDP",
+        "API 与工具端点 — PVDP",
+        "Generated execution contracts for PVDP analysis tools: launch URLs, submit endpoints, request fields, response fields and curl/JavaScript examples for end_to_end, TaxaBLAST and Evolution.",
         "/help/api-tools.html",
         hero,
         "\n".join(parts),

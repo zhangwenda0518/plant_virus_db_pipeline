@@ -2,11 +2,20 @@
 from __future__ import annotations
 
 import re
+import time
+import uuid
 from pathlib import Path
 
 
 GUEST = re.compile(r'g_[a-f0-9]{32}')
-JOB_ID = re.compile(r'vgv_[0-9]{8}_[0-9]{6}_[a-f0-9]{8}')
+TOKEN_PATTERN = r'(?:[a-f0-9]{32}|[a-f0-9]{8})'
+JOB_ID = re.compile(r'vgv_[0-9]{8}_[0-9]{6}_' + TOKEN_PATTERN)
+PHYLO_JOB_ID = re.compile(r'phylo_[0-9]{8}_[0-9]{6}_' + TOKEN_PATTERN)
+
+
+def new_job_id(prefix='vgv'):
+    """Create a high-entropy capability token while retaining readable timing."""
+    return prefix + '_' + time.strftime('%Y%m%d_%H%M%S') + '_' + uuid.uuid4().hex
 
 
 def approved(row):

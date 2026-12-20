@@ -114,6 +114,16 @@ def test_default_first_party_session_lifetime(monkeypatch):
         assert 'Max-Age=60' in setter(Response(), *args, max_age=60).headers['Set-Cookie']
 
 
+def test_capability_job_ids_use_128_bit_tokens_and_accept_legacy():
+    for prefix, regex in (("vgv", policy.JOB_ID), ("phylo", policy.PHYLO_JOB_ID)):
+        new_id = policy.new_job_id(prefix)
+        assert regex.fullmatch(new_id)
+        assert len(new_id.rsplit("_", 1)[-1]) == 32
+        assert regex.fullmatch(prefix + "_20250101_120000_aa11bb22")
+        assert not regex.fullmatch(prefix + "_20250101_120000_aa11bb22c")
+        assert not regex.fullmatch(prefix + "_20250101_120000_" + "a" * 16)
+
+
 def test_anonymous_task_ownership(monkeypatch):
     app = Flask('isolated-access-policy')
     with app.test_request_context('/', headers={'Cookie': 'pvdb_guest='+GUEST}):

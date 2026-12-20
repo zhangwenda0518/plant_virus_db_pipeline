@@ -55,8 +55,8 @@
         "id": "version",
         "title": "Schema and data versioning",
         "title_zh": "Schema 与数据版本",
-        "body": "This registry is the single source of truth for tool metadata, parameters, execution contracts and output descriptions. It uses schema pvdb-analysis-tools/1.0, was generated on 2026-12-17 and refers to PVDB data version 2026-12-07. The three generated help pages (parameter-wiki.html, output-formats.html and api-tools.html) are rebuilt deterministically from docs/data/analysis_tools.json; do not edit them by hand.",
-        "body_zh": "本注册表是工具元数据、参数、执行契约与输出说明的唯一来源。Schema 为 pvdb-analysis-tools/1.0，生成日期 2026-12-17，对应 PVDB 数据版本 2026-12-07。三个生成帮助页（parameter-wiki.html、output-formats.html、api-tools.html）均由 docs/data/analysis_tools.json 确定性构建；请勿手工编辑。"
+        "body": "This registry is the single source of truth for tool metadata, parameters, execution contracts and output descriptions. It uses schema pvdb-analysis-tools/1.0, was generated on 2026-12-17 and refers to PVDP data version 2026-12-07. The three generated help pages (parameter-wiki.html, output-formats.html and api-tools.html) are rebuilt deterministically from data/site/analysis_tools.json; do not edit them by hand.",
+        "body_zh": "本注册表是工具元数据、参数、执行契约与输出说明的唯一来源。Schema 为 pvdb-analysis-tools/1.0，生成日期 2026-12-17，对应 PVDP 数据版本 2026-12-07。三个生成帮助页（parameter-wiki.html、output-formats.html、api-tools.html）均由 data/site/analysis_tools.json 确定性构建；请勿手工编辑。"
       },
       {
         "id": "interpretation",
@@ -135,7 +135,7 @@
       "id": "end_to_end",
       "order": 10,
       "category": "workflow",
-      "name": "PVDB End-to-End Workflow",
+      "name": "PVDP End-to-End Workflow",
       "name_zh": "植物病毒全流程分析（推荐）",
       "tagline": "Sequence → classification, annotation, host/vector, symptoms, quarantine, primers, identity tree and evidence provenance in one job.",
       "tagline_zh": "一条序列一次任务完成分类、注释、宿主/媒介、症状、检疫、引物、同一性树与证据溯源。",
@@ -237,7 +237,7 @@
           "label": "Job title",
           "label_zh": "任务标题",
           "type": "text",
-          "default": "PVDB analysis",
+          "default": "PVDP analysis",
           "min": null,
           "max": null,
           "step": null,
@@ -354,8 +354,8 @@
         }
       ],
       "output_tree": "end_to_end/\n├── manifest.json\n├── summary.tsv\n├── classification.json\n├── annotation.json\n├── host_vector.json\n├── symptoms.json\n├── quarantine.json\n├── primers.json\n├── identity.json\n├── phylogeny.json\n└── evidence.json",
-      "evidence_note": "The workflow reports what is recorded in the local PVDB datasets: a classification is similarity-based, host/vector and quarantine entries are curated records rather than field confirmation, primer rows are unvalidated candidates unless a validation release exists, and absence of a record is not evidence that the virus is absent. Verify quotes, accessions and source URLs before citing or acting on a result.",
-      "evidence_note_zh": "本工作流报告本地 PVDB 数据集中已记录的内容：分类基于相似性，宿主/媒介与检疫条目是策展记录而非田间确认，除非存在验证版本否则引物行是未验证候选，缺少记录也不代表病毒不存在。引用或依据结果行动前，请核对引文、accession 与来源 URL。",
+      "evidence_note": "The workflow reports what is recorded in the local PVDP datasets: a classification is similarity-based, host/vector and quarantine entries are curated records rather than field confirmation, primer rows are unvalidated candidates unless a validation release exists, and absence of a record is not evidence that the virus is absent. Verify quotes, accessions and source URLs before citing or acting on a result.",
+      "evidence_note_zh": "本工作流报告本地 PVDP 数据集中已记录的内容：分类基于相似性，宿主/媒介与检疫条目是策展记录而非田间确认，除非存在验证版本否则引物行是未验证候选，缺少记录也不代表病毒不存在。引用或依据结果行动前，请核对引文、accession 与来源 URL。",
       "runtime_note": "Server job. Runs classification, ORF annotation, database lookups, identity top hits and a neighbour-joining tree in one queued job. Typical run is a few seconds to a couple of minutes for 20 records or fewer; results remain available for the server's retention window. The example input is available at /examples/input/tmv_NC_001367.1.fasta.",
       "runtime_note_zh": "服务器任务。一次排队任务内完成分类、ORF 注释、数据库查询、同一性 top hits 与邻接树。20 条及以下记录通常数秒到数分钟；结果在服务器保留窗口内可访问。示例输入位于 /examples/input/tmv_NC_001367.1.fasta。",
       "downstream_note": "Use the manifest and summary to archive parameters with any figure; the Newick tree can be opened in iTOL/FigTree for styling, and evidence quotes should be checked against source_url before publication.",
@@ -695,8 +695,8 @@
       "output_tree": "orfann_job/\n├── orfs_annotated.tsv\n├── orfs.tsv\n├── orfs.faa\n├── orfs.gff3\n├── genome.fna\n├── linear_map.svg\n├── circular_map.svg\n├── report.html\n└── orfann_<key>_ncbi_submission.zip",
       "evidence_note": "Automatic ORF calls and protein annotations are hypotheses supported by sequence similarity and tiered evidence (E0–E7); overlapping ORFs, non-ATG starts and short ORFs are common in plant viruses and require review. A low evidence tier or a missing hit does not prove absence of a protein.",
       "evidence_note_zh": "自动 ORF 判定与蛋白注释是由序列相似性和分层证据（E0–E7）支持的假设；植物病毒中重叠 ORF、非 ATG 起始和短 ORF 很常见，需要复核。证据层级低或缺少命中并不证明该蛋白不存在。",
-      "runtime_note": "Launch-only in the wizard: no unified programmatic job endpoint is confirmed, so the wizard copies FASTA to the clipboard (best-effort) and opens /orfann/ in a new tab. The page accepts FASTA (up to 25 records, 400 kb per sequence, 8 MB per upload) or GenBank with CDS features; ORF prediction runs in-process with local reference-library annotation. The current upload form fixes the genetic code to NCBI table 1 (standard) and does not expose bacterial/mitochondrial tables; the legacy mode field is accepted only for compatibility and the workbench runs unified PVDB annotation.",
-      "runtime_note_zh": "向导中仅启动：未确认统一的程序化任务端点，因此向导会尽力把 FASTA 复制到剪贴板，并在新标签页打开 /orfann/。页面接受 FASTA（最多 25 条、单条 400 kb、单次上传 8 MB）或含 CDS 特征的 GenBank；ORF 预测在当前进程内完成，并使用本地参考库做蛋白注释。当前上传表单将遗传密码固定为 NCBI 表 1（标准），未暴露细菌/线粒体表；旧 mode 字段仅作兼容接受，工作台统一走 PVDB 注释。"
+      "runtime_note": "Launch-only in the wizard: no unified programmatic job endpoint is confirmed, so the wizard copies FASTA to the clipboard (best-effort) and opens /orfann/ in a new tab. The page accepts FASTA (up to 25 records, 400 kb per sequence, 8 MB per upload) or GenBank with CDS features; ORF prediction runs in-process with local reference-library annotation. The current upload form fixes the genetic code to NCBI table 1 (standard) and does not expose bacterial/mitochondrial tables; the legacy mode field is accepted only for compatibility and the workbench runs unified PVDP annotation.",
+      "runtime_note_zh": "向导中仅启动：未确认统一的程序化任务端点，因此向导会尽力把 FASTA 复制到剪贴板，并在新标签页打开 /orfann/。页面接受 FASTA（最多 25 条、单条 400 kb、单次上传 8 MB）或含 CDS 特征的 GenBank；ORF 预测在当前进程内完成，并使用本地参考库做蛋白注释。当前上传表单将遗传密码固定为 NCBI 表 1（标准），未暴露细菌/线粒体表；旧 mode 字段仅作兼容接受，工作台统一走 PVDP 注释。"
     },
     {
       "id": "primers",
@@ -806,8 +806,8 @@
           "step": null,
           "unit": "",
           "options": [],
-          "help": "Optional label for the job; if empty the backend assigns a default 'PlantVirusDB job <job_id>' title.",
-          "help_zh": "可选任务标签；留空时后端使用默认标题 'PlantVirusDB job <job_id>'。",
+          "help": "Optional label for the job; if empty the backend assigns a default 'PVDP job <job_id>' title.",
+          "help_zh": "可选任务标签；留空时后端使用默认标题 'PVDP job <job_id>'。",
           "advanced": false,
           "affects_runtime": false,
           "local_only": false

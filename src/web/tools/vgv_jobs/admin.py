@@ -186,7 +186,7 @@ JOBS_BODY = """
   {% if not jobs %}<div class="empty" data-i18n="No jobs match this filter.|没有符合筛选条件的任务。">No jobs match this filter.</div>{% endif %}
   </div>
 </div>
-<p class="hint" style="margin-top:12px" data-i18n="New guest and account tasks are private. Only publish a reviewed result with documented permission from the submitter. A previous guest flag is not permission.|访客和账号的新任务均默认私有。只有在结果已审核并有提交者书面授权时才可公开。旧的访客标记不代表授权。">New guest and account tasks are private. Only publish a reviewed result with documented permission from the submitter. A previous guest flag is not permission.</p>
+<p class="hint" style="margin-top:12px" data-i18n="New guest and account tasks are unlisted and excluded from individual public queue entries. Only publish a reviewed result with documented permission from the submitter. A previous guest flag is not permission.|访客和账号的新任务默认不公开列出，也不作为单条记录进入公共队列。只有在结果已审核并有提交者书面授权时才可公开。旧的访客标记不代表授权。">New guest and account tasks are unlisted and excluded from individual public queue entries. Only publish a reviewed result with documented permission from the submitter. A previous guest flag is not permission.</p>
 """
 
 USERS_BODY = """

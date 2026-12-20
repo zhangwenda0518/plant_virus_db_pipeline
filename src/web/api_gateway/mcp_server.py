@@ -695,8 +695,8 @@ def agent_log(limit: int = 20) -> str:
 # Phylodynamics tools (Evolution Analysis job service, /tools/evolution/api)
 # ---------------------------------------------------------------------------
 
-_VGV_JOB_RE = re.compile(r'^vgv_[0-9]{8}_[0-9]{6}_[0-9a-f]{8}$')
-_PHYLO_JOB_RE = re.compile(r'^phylo_[0-9]{8}_[0-9]{6}_[0-9a-f]{8}$')
+_VGV_JOB_RE = re.compile(r'^vgv_[0-9]{8}_[0-9]{6}_([0-9a-f]{32}|[0-9a-f]{8})$')
+_PHYLO_JOB_RE = re.compile(r'^phylo_[0-9]{8}_[0-9]{6}_([0-9a-f]{32}|[0-9a-f]{8})$')
 
 
 def _phylo_request(method, path, payload=None, params=None, timeout=TIMEOUT):

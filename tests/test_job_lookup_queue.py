@@ -351,7 +351,7 @@ def test_api_lookup_permissions_and_payload(tc_app, registry):
     assert resp.get_json() == {"ok": False, "error": "not_found"}
 
 
-def test_api_queue_endpoint_masks_and_counts(tc_app, registry):
+def test_api_queue_endpoint_is_aggregate_only(tc_app, registry):
     base = time.time()
     queued_id = "an_queue_20261217_aaaa1111"
     running_id = "tb_queue_20261217_bbbb2222"
@@ -374,26 +374,20 @@ def test_api_queue_endpoint_masks_and_counts(tc_app, registry):
     resp = client.get("/task-center/api/queue")
     assert resp.status_code == 200
     assert "no-store" in resp.headers.get("Cache-Control", "")
+    assert "Set-Cookie" not in resp.headers
     data = resp.get_json()
-    assert data["ok"] is True
+    assert data["ok"] is True and data["detail_level"] == "aggregate"
     assert isinstance(data["generated_at"], (int, float))
     assert data["totals"] == {"queued": 1, "running": 1}
-    queue = data["queue"]
-    assert len(queue) == 2
-    assert [item["status"] for item in queue] == ["queued", "running"]
-    assert queue[0]["job_id_masked"] == jobs.mask_job_id(queued_id)
-    assert queue[1]["job_id_masked"] == jobs.mask_job_id(running_id)
-    assert queue[0]["wait_seconds"] >= 90
-    assert queue[0]["running_seconds"] == 0
-    assert queue[1]["running_seconds"] >= 10
-    assert queue[1]["wait_seconds"] == 0
-    for item in queue:
-        assert set(item) == {
-            "service", "job_id_masked", "status", "created",
-            "wait_seconds", "running_seconds"}
+    assert data["services"] == [
+        {"service": "analyze", "queued": 1, "running": 0},
+        {"service": "taxablast", "queued": 0, "running": 1},
+    ]
+    assert "queue" not in data
 
     body = resp.get_data(as_text=True)
-    for raw in (queued_id, running_id, done_id):
+    for raw in (queued_id, running_id, done_id, jobs.mask_job_id(queued_id),
+                jobs.mask_job_id(running_id)):
         assert raw not in body
     for secret in ("queue secret title", "running secret title",
                    "complete secret title", "g_" + "c" * 32,
@@ -401,16 +395,15 @@ def test_api_queue_endpoint_masks_and_counts(tc_app, registry):
         assert secret not in body
 
     lim = client.get("/task-center/api/queue?limit=1").get_json()
-    assert len(lim["queue"]) == 1
-    assert lim["totals"] == {"queued": 1, "running": 1}
     bad = client.get("/task-center/api/queue?limit=abc").get_json()
-    assert bad["ok"] is True and len(bad["queue"]) == 2
+    assert lim["services"] == bad["services"] == data["services"]
+    assert "queue" not in lim and "queue" not in bad
 
 
 # --------------------------------------------------------------------------- #
 # Task Center HTML page additions
 # --------------------------------------------------------------------------- #
-def test_task_center_page_lookup_form_and_masked_queue(tc_app):
+def test_task_center_page_lookup_form_and_aggregate_queue(tc_app):
     job_id = "an_page_20261217_abcd1234"
     jobs.register_job("analyze", job_id, owner="g_" + "c" * 32,
                       title="page secret title", status="queued",
@@ -420,10 +413,11 @@ def test_task_center_page_lookup_form_and_masked_queue(tc_app):
     html = resp.get_data(as_text=True)
     assert 'id="tc-job-lookup"' in html
     assert 'action="/task-center/"' in html
-    assert "Public queue (anonymous)" in html
+    assert "Anonymous queue summary" in html
     assert "Look up by Job ID" in html
     assert "/task-center/?jobID=" in html
-    assert jobs.mask_job_id(job_id) in html
+    assert jobs.mask_job_id(job_id) not in html
+    assert "Job ID (masked)" not in html
     assert job_id not in html
     assert "page secret title" not in html
 

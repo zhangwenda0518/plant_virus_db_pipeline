@@ -1402,7 +1402,7 @@ def _build_plan(message: str, context: str, cfg: Dict[str, Any],
             notes_zh.append("请至少提供 3 个 accession（如“accessions: NC_001, MW123...”）。")
 
     elif task_type in ("temporal_signal", "tdrp_analysis"):
-        m = re.search(r"\b(vgv_[0-9]{8}_[0-9]{6}_[0-9a-f]{8})\b", message)
+        m = re.search(r"\b(vgv_[0-9]{8}_[0-9]{6}_(?:[0-9a-f]{32}|[0-9a-f]{8}))\b", message)
         job_id = m.group(1) if m else ""
         params = {"job_id": job_id}
         public_params = {"job_id": job_id}
@@ -2783,7 +2783,7 @@ def _classify_result_endpoint(job_id):
 
 def _run_phylo_temporal(params: Dict[str, Any], mode: str) -> Dict[str, Any]:
     job_id = str(params.get("job_id") or "").strip()
-    if not re.fullmatch(r"vgv_[0-9]{8}_[0-9]{6}_[0-9a-f]{8}", job_id):
+    if not re.fullmatch(r"vgv_[0-9]{8}_[0-9]{6}_(?:[0-9a-f]{32}|[0-9a-f]{8})", job_id):
         raise AgentInputError("A valid vgv_ job id is required.")
     base = EVOLUTION_TEMPORAL_URL + quote(job_id, safe="")
     doc = _http_json("GET", base + "/temporal", timeout=20)

@@ -1,4 +1,4 @@
-/* Plant Virus DB — site-wide task companion (v1, 2026-12-18)
+/* PVDP — site-wide task companion (v1, 2026-12-18)
  *
  * Keeps the current browser's tasks resident across page navigation/reloads:
  *   - tasks are stored in localStorage (`pvdb_tasks_v1`), keyed by Job ID;

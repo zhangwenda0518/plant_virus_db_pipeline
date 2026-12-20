@@ -1,4 +1,4 @@
-/* Plant Virus DB — contextual tool Help assistant (v1, 2026-12-17)
+/* PVDP — contextual tool Help assistant (v1, 2026-12-17)
  *
  * Lightweight, deterministic documentation helper for analysis/tool pages.
  * It explains a tool's program, parameters, output formats and example data
@@ -1050,8 +1050,8 @@
       {
         type: 'p',
         text: tr(
-          'Hi — I can explain this tool\'s program, parameters, output formats and example data from the PVDB documentation. I do not run analyses or give diagnostic conclusions.',
-          '你好——我可以根据 PVDB 文档解释本工具的程序、参数、输出格式和示例数据。我不执行分析，也不给出诊断结论。'
+          'Hi — I can explain this tool\'s program, parameters, output formats and example data from the PVDP documentation. I do not run analyses or give diagnostic conclusions.',
+          '你好——我可以根据 PVDP 文档解释本工具的程序、参数、输出格式和示例数据。我不执行分析，也不给出诊断结论。'
         )
       },
       {
@@ -1070,8 +1070,8 @@
       {
         type: 'p',
         text: tr(
-          'Hi — I can explain this tool\'s program, parameters, output formats and example data from the PVDB documentation. I do not run analyses or give diagnostic conclusions.',
-          '你好——我可以根据 PVDB 文档解释本工具的程序、参数、输出格式和示例数据。我不执行分析，也不给出诊断结论。'
+          'Hi — I can explain this tool\'s program, parameters, output formats and example data from the PVDP documentation. I do not run analyses or give diagnostic conclusions.',
+          '你好——我可以根据 PVDP 文档解释本工具的程序、参数、输出格式和示例数据。我不执行分析，也不给出诊断结论。'
         )
       },
       {

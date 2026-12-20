@@ -31,10 +31,12 @@ import uuid
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
+import job_privacy
+
 from flask import Blueprint, Response, jsonify, request, send_file
 
-VGV_JOB_RE = re.compile(r"^vgv_[0-9]{8}_[0-9]{6}_[0-9a-f]{8}$")
-PHYLO_JOB_RE = re.compile(r"^phylo_[0-9]{8}_[0-9]{6}_[0-9a-f]{8}$")
+VGV_JOB_RE = job_privacy.JOB_ID
+PHYLO_JOB_RE = job_privacy.PHYLO_JOB_ID
 
 MAX_BETS_TEXT = 2 * 1024 * 1024
 MAX_DRT_XML = 5 * 1024 * 1024
@@ -296,7 +298,7 @@ def make_phylo_blueprint(ctx):
     # Upload tools
     # ------------------------------------------------------------------
     def _new_upload_id():
-        return "phylo_" + time.strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:8]
+        return job_privacy.new_job_id("phylo")
 
     @bp.route("/phylo/catalog", methods=["GET"])
     def phylo_catalog():

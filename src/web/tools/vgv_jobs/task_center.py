@@ -255,21 +255,20 @@ body.tc-page{background:var(--bg)}
 
   <section class="tc-card tc-queue-card" id="public-queue">
     <div class="tc-queue-head">
-      <h2 data-i18n="Public queue (anonymous)|公共队列（匿名）">Public queue (anonymous)</h2>
+      <h2 data-i18n="Anonymous queue summary|匿名队列汇总">Anonymous queue summary</h2>
       <span class="tc-qcounts"><b>{{ qcounts.queued }}</b> <span data-i18n="queued|排队中">queued</span> · <b>{{ qcounts.running }}</b> <span data-i18n="running|运行中">running</span></span>
       <a class="tc-queue-link" href="#tc-job-lookup" data-i18n="Look up by Job ID|按 Job ID 查询">Look up by Job ID</a>
     </div>
     {% if queue %}
     <div class="table-wrap">
     <table class="tc-table tc-queue-table">
-      <thead><tr><th data-i18n="Service|服务">Service</th><th data-i18n="Job ID (masked)|Job ID（脱敏）">Job ID (masked)</th><th data-i18n="Status|状态">Status</th><th data-i18n="Waiting / running|等待 / 运行">Waiting / running</th></tr></thead>
+      <thead><tr><th data-i18n="Service|服务">Service</th><th data-i18n="Queued|排队中">Queued</th><th data-i18n="Running|运行中">Running</th></tr></thead>
       <tbody>
       {% for q in queue %}
         <tr>
           <td><span class="tc-svc"><span class="ic">{{ q.icon|safe }}</span><span data-i18n="{{ q.label }}|{{ q.label_zh }}">{{ q.label }}</span></span></td>
-          <td><span class="tc-masked">{{ q.job_id_masked }}</span></td>
-          <td><span class="tc-badge {{ q.status }}" data-i18n="{{ q.status_en }}|{{ q.status_zh }}">{{ q.status_en }}</span></td>
-          <td class="mono nowrap">{% if q.status == 'queued' %}{{ q.wait_seconds }}s{% else %}{{ q.running_seconds }}s{% endif %}</td>
+          <td class="mono nowrap">{{ q.queued }}</td>
+          <td class="mono nowrap">{{ q.running }}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -621,23 +620,17 @@ def make_task_center_blueprint(ctx):
 
         qcounts = pvdb_jobs.queue_counts()
         qview = []
-        for item in pvdb_jobs.queue_snapshot(limit=20):
+        for item in pvdb_jobs.queue_service_counts():
             key = item.get("service") or ""
             label, label_zh, icon, _href = SERVICE_META.get(
                 key, (key, key, "&#8226;", ""))
-            qstatus = _norm_status(item.get("status") or "queued")
-            q_en, q_zh = STATUS_LABEL.get(qstatus, (qstatus, qstatus))
             qview.append({
                 "service": key,
                 "label": label,
                 "label_zh": label_zh,
                 "icon": icon,
-                "job_id_masked": item.get("job_id_masked") or "",
-                "status": qstatus,
-                "status_en": q_en,
-                "status_zh": q_zh,
-                "wait_seconds": item.get("wait_seconds") or 0,
-                "running_seconds": item.get("running_seconds") or 0,
+                "queued": item.get("queued") or 0,
+                "running": item.get("running") or 0,
             })
 
         # Unified Job ID lookup lives directly on this page (was /result/).
@@ -707,19 +700,14 @@ def make_task_center_blueprint(ctx):
     @bp.route("/api/queue")
     def api_queue():
         now = time.time()
-        try:
-            limit = int(request.args.get("limit") or 20)
-        except (TypeError, ValueError):
-            limit = 20
-        limit = max(1, min(100, limit))
-        _owners, _uid, new_guest = _viewer_context(request)
-        items = pvdb_jobs.queue_snapshot(limit=limit, now=now)
-        resp = _json_no_store({
+        counts = pvdb_jobs.queue_counts()
+        services = pvdb_jobs.queue_service_counts()
+        return _json_no_store({
             "ok": True,
             "generated_at": now,
-            "totals": pvdb_jobs.queue_counts(),
-            "queue": items,
+            "detail_level": "aggregate",
+            "totals": counts,
+            "services": services,
         })
-        return _with_guest_cookie(resp, new_guest)
 
     return bp

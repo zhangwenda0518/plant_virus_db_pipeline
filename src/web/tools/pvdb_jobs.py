@@ -418,6 +418,28 @@ def queue_counts():
     return counts
 
 
+def queue_service_counts():
+    """Aggregate active-job counts by service; never returns task identifiers."""
+    active = list(ACTIVE_RAW)
+    placeholders = ",".join("?" for _ in active)
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT service, status, COUNT(*) AS n FROM jobs "
+            "WHERE LOWER(status) IN (%s) GROUP BY service, status "
+            "ORDER BY service ASC" % placeholders,
+            tuple(active),
+        ).fetchall()
+    grouped = {}
+    for row in rows:
+        service = str(row["service"] or "")
+        st = _norm_status(row["status"])
+        if st not in ("queued", "running"):
+            st = "running"
+        bucket = grouped.setdefault(service, {"service": service, "queued": 0, "running": 0})
+        bucket[st] += int(row["n"] or 0)
+    return [grouped[key] for key in sorted(grouped)]
+
+
 def usage_stats(now=None):
     """Aggregate job counts for dashboards (``/statistics/``).
 

@@ -624,6 +624,7 @@ def test_api_job_lifecycle_and_files(client):
     assert body["status"] == "queued"
     job_id = body["job_id"]
     assert job_id.startswith("anl_")
+    assert len(job_id.rsplit("_", 1)[-1]) == 32  # 128-bit capability token
     assert body["status_url"] == "/analyze/api/jobs/%s" % job_id
     assert body["result_url"] == "/analyze/api/jobs/%s/result" % job_id
     assert body["download_url"] == "/analyze/api/jobs/%s/download.zip" % job_id

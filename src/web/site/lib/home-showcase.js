@@ -1,5 +1,5 @@
 /* ============================================================
- * Plant Virus DB — homepage right-rail showcase
+ * PVDP — homepage right-rail showcase
  * ============================================================
  * One compact panel, six slides:
  *   1. Monthly Incremental Update  (/data/incremental_status.json)

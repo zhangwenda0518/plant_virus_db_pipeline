@@ -336,13 +336,13 @@ PAGES = [
 
     # ---- 2026-12-17: Analyze workbench / result lookup / examples / statistics / help four sections ----
     dict(file="analyze/index.html", url="/analyze/", kind="page", priority="0.9", changefreq="weekly",
-         title_en="Analyze Workbench — Plant Virus DB", title_zh="分析工作台 — 植物病毒数据库",
+         title_en="PVDP Analysis Workbench — Plant Virus Database Platform", title_zh="PVDP 分析工作台 — 植物病毒数据库平台",
          desc_en="Four-step analysis workbench: enter FASTA sequences, choose a workflow or tool, set parameters and submit. Includes the plant-virus end_to_end workflow that returns classification, ORF annotation, host/vector, symptom, quarantine, primer, identity, phylogeny and evidence provenance blocks.",
          desc_zh="四步分析工作台：输入 FASTA 序列、选择流程或工具、设置参数并提交。包含植物病毒 end_to_end 流程，一次输出分类、ORF 注释、宿主/媒介、症状、检疫、引物、同一性、系统发育与证据溯源分块结果。"),
 
 
     dict(file="examples/index.html", url="/examples/", kind="page", priority="0.7", changefreq="monthly",
-         title_en="Worked Example — end_to_end Output — Plant Virus DB", title_zh="示例输出 — end_to_end — 植物病毒数据库",
+         title_en="Worked Example — end_to_end Output — PVDP", title_zh="示例输出 — end_to_end — PVDP",
          desc_en="Real worked output of the plant-virus end_to_end workflow on Tobacco mosaic virus (NC_001367.1): classification, ORF annotation, host-vector, symptoms, quarantine, primers, identity, phylogeny and evidence provenance, with downloadable input and output files.",
          desc_zh="植物病毒 end_to_end 流程在烟草花叶病毒（NC_001367.1）上的真实示例输出：分类、ORF 注释、宿主-媒介、症状、检疫、引物、同一性、系统发育与证据溯源，附可下载的输入与输出文件。"),
 
@@ -352,22 +352,22 @@ PAGES = [
          desc_zh="PVDP 统计：文件与索引规模、留存任务、页面浏览量和估算独立访客数。各来源的统计时间范围独立。"),
 
     dict(file="help/parameter-wiki.html", url="/help/parameter-wiki.html", kind="help", priority="0.4", changefreq="monthly",
-         title_en="Parameter Wiki — Plant Virus DB", title_zh="参数 Wiki — 植物病毒数据库",
+         title_en="Parameter Wiki — PVDP", title_zh="参数 Wiki — PVDP",
          desc_en="Parameter reference generated from data/site/analysis_tools.json: defaults, ranges, options, help text and advanced flags for every analysis tool and the end_to_end workflow.",
          desc_zh="由 data/site/analysis_tools.json 生成的参数参考：每个分析工具与 end_to_end 流程的默认值、范围、选项、帮助说明与高级参数标记。"),
 
     dict(file="help/output-formats.html", url="/help/output-formats.html", kind="help", priority="0.4", changefreq="monthly",
-         title_en="Output Formats — Plant Virus DB", title_zh="输出格式 — 植物病毒数据库",
+         title_en="Output Formats — PVDP", title_zh="输出格式 — PVDP",
          desc_en="Output format reference for the analysis tools and end_to_end workflow: output directory trees, summary.tsv columns, manifest.json, uncertain/ handling and downstream usage notes.",
          desc_zh="分析工具与 end_to_end 流程的输出格式参考：输出目录树、summary.tsv 列名、manifest.json、uncertain/ 处理与下游使用说明。"),
 
     dict(file="help/api-tools.html", url="/help/api-tools.html", kind="help", priority="0.4", changefreq="monthly",
-         title_en="Tool API Reference — Plant Virus DB", title_zh="分析工具 API 参考 — 植物病毒数据库",
+         title_en="API & Tool Endpoints — PVDP", title_zh="API 与工具端点 — PVDP",
          desc_en="Generated reference and curl examples for analysis tool endpoints and submit modes, derived from data/site/analysis_tools.json.",
          desc_zh="由 data/site/analysis_tools.json 生成的分析工具端点与提交方式参考及 curl 示例。"),
 
     dict(file="help/implementation.html", url="/help/implementation.html", kind="help", priority="0.5", changefreq="monthly",
-         title_en="Implementation & Architecture — Plant Virus DB", title_zh="实现与架构 — 植物病毒数据库",
+         title_en="Implementation & Architecture — PVDP", title_zh="实现与架构 — PVDP",
          desc_en="How the platform works end to end: data pipeline summary, web service architecture diagram (nginx, static docs, API gateway, unified job service, analyze engine, tool services, browser-local WASM tools), job lifecycle and module map.",
          desc_zh="平台端到端实现：数据流水线摘要、Web 服务架构图（nginx、静态文档、API 网关、统一任务服务、分析引擎、工具服务、浏览器本地 WASM 工具）、任务生命周期与模块地图。"),
 

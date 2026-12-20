@@ -1,4 +1,4 @@
-/* PlantVirusDB — /analyze/ four-step workbench.
+/* PVDP — /analyze/ four-step workbench.
  * Vanilla JS, no build step, no external dependencies.
  * Loads tool metadata from /data/analysis_tools.json at runtime.
  */
@@ -7,6 +7,16 @@
 
   var SCHEMA_URL = "/data/analysis_tools.json";
   var EXAMPLE_URL = "/examples/input/tmv_NC_001367.1.fasta";
+  var PUBLIC_EXAMPLES = {
+    end_to_end: {
+      id: "end_to_end",
+      base: "/examples/output/end_to_end/",
+      recordUrl: "/examples/",
+      inputUrl: EXAMPLE_URL,
+      titleEn: "Saved public example — TMV end_to_end",
+      titleZh: "公开存档示例 — 烟草花叶病毒 end_to_end"
+    }
+  };
   var POLL_MS = 2500;
   var MAX_BYTES = 2 * 1024 * 1024;
   var RESULT_TIMEOUT_MS = 30 * 60 * 1000;
@@ -50,7 +60,8 @@
     resultTimer: null,
     resultStartedAt: 0,
     resultErrors: 0,
-    resultStatus: ""
+    resultStatus: "",
+    exampleId: null
   };
 
   function $(sel) { return document.querySelector(sel); }
@@ -218,7 +229,7 @@
     var text = $("#resume-task-text");
     var link = $("#resume-task-link");
     if (!bar || !text || !link || !job) return;
-    var title = job.title ? String(job.title) : t("PVDB Analyze task", "PVDB 分析任务");
+    var title = job.title ? String(job.title) : t("PVDP Analyze task", "PVDP 分析任务");
     var status = String(job.status || "").toLowerCase();
     var statusLabel = status === "complete" || status === "done" ? t("completed", "已完成")
       : status === "error" || status === "failed" ? t("failed", "失败")
@@ -970,7 +981,7 @@
     if (!status) return;
     status.textContent = message || "";
     status.classList.remove("wb-is-error", "wb-is-ok");
-    if (message) status.classList.add(ok ? "wb-is-ok" : "");
+    if (message && ok) status.classList.add("wb-is-ok");
   }
 
   function showSubmitError(message) {
@@ -1289,7 +1300,7 @@
     badge.className = "wb-status-badge";
     if (s === "queued") badge.classList.add("wb-status-queued");
     else if (s === "running") badge.classList.add("wb-status-running");
-    else if (s === "done" || s === "complete") badge.classList.add("wb-status-done");
+    else if (s === "done" || s === "complete" || s === "saved") badge.classList.add("wb-status-done");
     else if (s === "error" || s === "failed") badge.classList.add("wb-status-error");
   }
 
@@ -1333,10 +1344,39 @@
     }
   }
 
+  function restoreWorkbenchChrome() {
+    var chip = document.querySelector(".wb-jobid-chip");
+    if (chip) chip.hidden = false;
+    var eyebrow = $("#result-panel .wb-eyebrow");
+    if (eyebrow) {
+      eyebrow.setAttribute("data-i18n", "JOB RESULT|任务结果");
+      eyebrow.textContent = t("JOB RESULT", "任务结果");
+    }
+    var title = $("#result-title");
+    if (title) {
+      title.setAttribute("data-i18n", "Analysis result|分析结果");
+      title.textContent = t("Analysis result", "分析结果");
+    }
+    var pageLink = $("#result-page-link");
+    if (pageLink) {
+      pageLink.hidden = false;
+      pageLink.href = "/task-center/";
+      pageLink.setAttribute("data-i18n", "Open in Task Center|在任务中心打开");
+      pageLink.textContent = t("Open in Task Center", "在任务中心打开");
+    }
+    var another = $("#run-another");
+    if (another) {
+      another.setAttribute("data-i18n", "Run another job|再运行一个任务");
+      another.textContent = t("Run another job", "再运行一个任务");
+    }
+  }
+
   function showResultPanel(jobId) {
     var panel = $("#result-panel");
     if (!panel) return;
+    state.exampleId = null;
     hideResumeTask();
+    restoreWorkbenchChrome();
     updateJobIdDisplay(jobId);
     if (window.PVDB_tasks && typeof window.PVDB_tasks.track === "function") {
       window.PVDB_tasks.track(jobId, {
@@ -1861,11 +1901,19 @@
     return det;
   }
 
-  function renderDownloads(jobId) {
+  function renderDownloads(jobId, example) {
     var wrap = $("#result-downloads");
     if (!wrap) return;
     clear(wrap);
     wrap.hidden = false;
+    if (example) {
+      wrap.appendChild(h("a", { href: example.base + "summary.tsv", download: "", text: t("Download summary.tsv", "下载 summary.tsv") }));
+      wrap.appendChild(h("a", { href: example.base + "manifest.json", download: "", text: "manifest.json" }));
+      wrap.appendChild(h("a", { href: example.base + "blocks.json", download: "", text: "blocks.json" }));
+      wrap.appendChild(h("a", { href: example.inputUrl, download: "", text: t("Download input FASTA", "下载输入 FASTA") }));
+      wrap.appendChild(h("a", { href: example.recordUrl + "#files", text: t("All example files and notes", "全部示例文件与说明") }));
+      return;
+    }
     var base = "/analyze/api/jobs/" + encodeURIComponent(jobId);
     wrap.appendChild(h("a", { href: base + "/download.zip", text: t("Download ZIP", "下载 ZIP") }));
     wrap.appendChild(h("a", { href: base + "/files/manifest.json", text: "manifest.json" }));
@@ -1874,7 +1922,7 @@
     if (pageLink) pageLink.href = "/task-center/?jobID=" + encodeURIComponent(jobId);
   }
 
-  function renderResult(payload, jobId) {
+  function renderResult(payload, jobId, example) {
     payload = payload || {};
     var summaryHost = $("#result-summary");
     if (summaryHost) {
@@ -1885,19 +1933,105 @@
     }
     var blocksHost = $("#result-blocks");
     if (blocksHost) renderBlocks(payload.blocks, blocksHost);
-    renderDownloads(jobId);
+    renderDownloads(jobId, example || null);
     var panel = $("#result-panel");
     if (panel && typeof panel.scrollIntoView === "function") {
       try { panel.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) {}
     }
   }
 
+  function showPublicExamplePanel(example) {
+    var panel = $("#result-panel");
+    if (!panel) return;
+    hideResumeTask();
+    state.exampleId = example.id;
+    state.jobId = null;
+    state.resultStatus = "saved";
+    state.resultErrors = 0;
+    stopResultPolling();
+    panel.hidden = false;
+    var chip = document.querySelector(".wb-jobid-chip");
+    if (chip) chip.hidden = true;
+    updateJobIdDisplay("");
+    var eyebrow = $("#result-panel .wb-eyebrow");
+    if (eyebrow) {
+      eyebrow.setAttribute("data-i18n", "COMPLETED PUBLIC EXAMPLE|已完成的公开示例");
+      eyebrow.textContent = t("COMPLETED PUBLIC EXAMPLE", "已完成的公开示例");
+    }
+    var title = $("#result-title");
+    if (title) {
+      title.setAttribute("data-i18n", example.titleEn + "|" + example.titleZh);
+      title.textContent = t(example.titleEn, example.titleZh);
+    }
+    var meta = $("#result-meta");
+    if (meta) meta.textContent = t("Fixed snapshot · loading metadata…", "固定快照 · 正在读取元数据…");
+    setStatusBadge("saved");
+    var pwrap = $("#result-progress-wrap");
+    if (pwrap) pwrap.hidden = true;
+    var err = $("#result-error");
+    if (err) { err.hidden = true; clear(err); }
+    var summary = $("#result-summary");
+    if (summary) clear(summary);
+    var blocks = $("#result-blocks");
+    if (blocks) clear(blocks);
+    var dl = $("#result-downloads");
+    if (dl) { dl.hidden = true; clear(dl); }
+    var pageLink = $("#result-page-link");
+    if (pageLink) {
+      pageLink.hidden = false;
+      pageLink.href = example.recordUrl;
+      pageLink.setAttribute("data-i18n", "Open the public example record|打开公开示例说明");
+      pageLink.textContent = t("Open the public example record", "打开公开示例说明");
+    }
+    var another = $("#run-another");
+    if (another) {
+      another.setAttribute("data-i18n", "Start a new analysis|开始新的分析");
+      another.textContent = t("Start a new analysis", "开始新的分析");
+    }
+  }
+
+  function renderPublicExampleMeta(payload, manifest) {
+    var meta = $("#result-meta");
+    if (!meta) return;
+    var bits = [];
+    if (payload.generated) bits.push(t("Snapshot: ", "快照：") + formatTime(payload.generated));
+    if (payload.data_version) bits.push(t("Data version: ", "数据版本：") + payload.data_version);
+    if (payload.engine_version) bits.push(t("Engine: ", "引擎：") + payload.engine_version);
+    if (manifest && manifest.files) bits.push(t("Files: ", "文件数：") + Object.keys(manifest.files).length);
+    bits.push(t("Read-only public example; no job was submitted.", "只读公开示例；未提交任何任务。"));
+    meta.textContent = bits.join(" · ");
+  }
+
+  async function loadPublicExample(example) {
+    showPublicExamplePanel(example);
+    try {
+      var responses = await Promise.all([
+        fetch(example.base + "blocks.json", { cache: "no-store" }),
+        fetch(example.base + "manifest.json", { cache: "no-store" })
+      ]);
+      if (!responses[0].ok) throw new Error("blocks.json: HTTP " + responses[0].status);
+      if (!responses[1].ok) throw new Error("manifest.json: HTTP " + responses[1].status);
+      var payload = await responses[0].json();
+      var manifest = await responses[1].json();
+      if (!payload || typeof payload !== "object" || !payload.blocks || typeof payload.blocks !== "object") {
+        throw new Error(t("Invalid public example payload.", "公开示例数据格式无效。"));
+      }
+      payload.manifest = manifest;
+      renderPublicExampleMeta(payload, manifest);
+      renderResult(payload, null, example);
+    } catch (err) {
+      renderResultError(t("Could not load the public example: ", "无法加载公开示例：") + ((err && err.message) || err), null);
+    }
+  }
+
   function resetFromResult() {
     stopResultPolling();
     state.jobId = null;
+    state.exampleId = null;
     state.resultStatus = "";
     clearActiveJob();
     hideResumeTask();
+    restoreWorkbenchChrome();
     updateJobIdDisplay("");
     var panel = $("#result-panel");
     if (panel) panel.hidden = true;
@@ -1915,34 +2049,6 @@
     if (ta) {
       try { ta.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_) {}
       ta.focus();
-    }
-  }
-
-  async function loadRecentQueue() {
-    var box = $("#recent-queue");
-    var list = $("#recent-queue-list");
-    if (!box || !list) return;
-    try {
-      var res = await fetch("/task-center/api/queue", { cache: "no-store" });
-      if (!res.ok) return;
-      var data = await res.json();
-      var jobs = Array.isArray(data) ? data : (data && (data.jobs || data.queue || data.items)) || [];
-      if (!Array.isArray(jobs) || !jobs.length) return;
-      clear(list);
-      jobs.slice(0, 6).forEach(function (job) {
-        if (!job || typeof job !== "object") return;
-        var id = String(job.job_id_masked || job.job_id || job.id || "");
-        var tool = String(job.service || job.tool || job.kind || job.job_type || "job");
-        var status = String(job.status || job.state || "");
-        list.appendChild(h("span", { class: "wb-recent-item" },
-          h("code", { text: job.job_id_masked ? id : maskId(id) }),
-          h("span", { text: tool }),
-          h("span", { class: "wb-recent-status", text: status })
-        ));
-      });
-      box.hidden = false;
-    } catch (_) {
-      /* endpoint is optional; ignore silently */
     }
   }
 
@@ -2040,14 +2146,20 @@
       if (!state.schema) return;
       renderToolList();
       if (state.selectedId) selectTool(state.selectedId, true);
+      if (state.exampleId && PUBLIC_EXAMPLES[state.exampleId]) {
+        loadPublicExample(PUBLIC_EXAMPLES[state.exampleId]);
+      }
       updateSubmitButton();
     });
     loadSchema();
-    loadRecentQueue();
     var params = new URLSearchParams(window.location.search);
     var jobId = params.get("jobID") || params.get("jobid");
+    var exampleKey = params.get("example") || "";
+    var publicExample = exampleKey && PUBLIC_EXAMPLES[exampleKey] ? PUBLIC_EXAMPLES[exampleKey] : null;
     if (jobId && validJobId(jobId)) {
       startResultMode(jobId);
+    } else if (publicExample) {
+      loadPublicExample(publicExample);
     } else {
       var panel = $("#result-panel");
       if (panel) panel.hidden = true;
@@ -2080,6 +2192,7 @@
     copyText: copyText,
     getPath: getPath,
     startResultMode: startResultMode,
+    loadPublicExample: loadPublicExample,
     resetFromResult: resetFromResult,
     collectParams: collectParams
   };

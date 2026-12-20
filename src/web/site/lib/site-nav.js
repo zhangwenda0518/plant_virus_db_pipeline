@@ -1,5 +1,5 @@
 /* ============================================================
- * Plant Virus DB — 全站统一顶部导航（site-nav v4.45）
+ * PVDP — 全站统一顶部导航（site-nav v4.45）
  * ============================================================
  * v3:  currentScript 同步期捕获 / 自动学术页脚（data-footer="off" 可关）
  * v3.1/v3.2: 补 Structures / Phylogeny / Workflow / Coverage / Evidence / Methods
@@ -484,7 +484,7 @@
       { t: 'Virus-Evolution', h: '/tools/evolution/', i: 'Virus-Evolution|病毒进化' },
       { t: 'Virus-Genetics', h: '/tools/walrus/app/index.html', i: 'Virus-Genetics|病毒遗传学', sub: [
         { t: 'HyPhy / WALRUS (WASM)', h: '/tools/walrus/app/index.html', i: 'HyPhy / WALRUS (WASM)|HyPhy 本地分析' },
-        { t: 'Cross-species Gene Catalog', h: '/tools/walrus/genes/', i: 'PlantVirusDB Gene Catalog|PlantVirusDB 基因目录' },
+        { t: 'Cross-species Gene Catalog', h: '/tools/walrus/genes/', i: 'PVDP Gene Catalog|PVDP 基因目录' },
         { t: 'Intraspecific Species Cohorts', h: '/tools/walrus/species/', i: 'Species Cohorts (intraspecific)|种内 cohort' },
         { t: 'Genome → CDS (cawlign Extract)', h: '/tools/walrus/extract/', i: 'cawlign Extract (genome→CDS)|cawlign 参考提取 CDS' }
       ]},

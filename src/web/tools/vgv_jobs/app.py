@@ -2494,7 +2494,7 @@ def submit():
     if request.method == "OPTIONS":
         return ("", 204)
     payload = request.get_json(silent=True) or {}
-    job_id = "vgv_" + time.strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:8]
+    job_id = job_privacy.new_job_id("vgv")
     # basic validation before queueing (worker re-validates)
     try:
         if payload.get("aligned_fasta"):
@@ -2536,13 +2536,14 @@ def submit():
             return jsonify({"error": "daily job limit reached for this IP"}), 429
         if store.running_for(owner) >= PER_OWNER_RUNNING:
             return jsonify({"error": "another job is already running for this browser"}), 429
-    title = payload.get("title") or ("PlantVirusDB job %s" % job_id)
+    title = payload.get("title") or ("PVDP job %s" % job_id)
     store.insert_job(job_id, owner, ip, title, payload, user_id=uid)
     os.makedirs(job_dir(job_id), exist_ok=True)
     set_status(job_id, state="queued", message="queued", created=time.time(), owner=owner)
     return jsonify({"job_id": job_id, "status_url": "/tools/vgv/api/jobs/" + job_id,
                     "result_url": "/tools/evolution/?jobID=" + job_id,
-                    "visibility": "private", "access": "account" if uid else "this_browser_session"}), 202
+                    "visibility": "unlisted", "access_model": "capability_link",
+                    "submission_access": "account" if uid else "browser_session"}), 202
 
 
 def run_dating_job(job_id, payload):
@@ -2651,7 +2652,7 @@ def _guard_private_jobs():
 def date_job(job_id):
     if request.method == "OPTIONS":
         return ("", 204)
-    if not re.match(r"^vgv_[0-9]{8}_[0-9]{6}_[0-9a-f]{8}$", job_id):
+    if not job_privacy.JOB_ID.fullmatch(job_id):
         return jsonify({"error": "bad job id"}), 400
     st = read_status(job_id)
     if not st:
@@ -2672,7 +2673,7 @@ def date_job(job_id):
 def phylogeo_job(job_id):
     if request.method == "OPTIONS":
         return ("", 204)
-    if not re.match(r"^vgv_[0-9]{8}_[0-9]{6}_[0-9a-f]{8}$", job_id):
+    if not job_privacy.JOB_ID.fullmatch(job_id):
         return jsonify({"error": "bad job id"}), 400
     st = read_status(job_id)
     if not st:
@@ -2692,7 +2693,7 @@ def annotate_job(job_id):
     """Re-run the variant annotation (reference CDS -> codon / amino acid) of a job."""
     if request.method == "OPTIONS":
         return ("", 204)
-    if not re.match(r"^vgv_[0-9]{8}_[0-9]{6}_[0-9a-f]{8}$", job_id):
+    if not job_privacy.JOB_ID.fullmatch(job_id):
         return jsonify({"error": "bad job id"}), 400
     st = read_status(job_id)
     if not st:
@@ -2707,7 +2708,7 @@ def annotate_job(job_id):
 
 @app.route("/jobs/<job_id>")
 def job_status(job_id):
-    if not re.match(r"^vgv_[0-9]{8}_[0-9]{6}_[0-9a-f]{8}$", job_id):
+    if not job_privacy.JOB_ID.fullmatch(job_id):
         return jsonify({"error": "bad job id"}), 400
     st = read_status(job_id)
     if not st:
@@ -2718,7 +2719,7 @@ def job_status(job_id):
 
 
 def _valid_job_id(job_id):
-    return bool(re.match(r"^vgv_[0-9]{8}_[0-9]{6}_[0-9a-f]{8}$", job_id))
+    return bool(job_privacy.JOB_ID.fullmatch(job_id))
 
 
 def _ensure_alignment(job_id):
