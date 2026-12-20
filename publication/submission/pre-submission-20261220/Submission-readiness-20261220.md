@@ -17,7 +17,8 @@ This is an internal status record, not a journal decision or submission receipt.
 | Comparison table | Draft | Separates same-domain resources from phage design references |
 | Data Availability and supplement plan | Draft | Final fixed edition/software identifiers still required |
 | RC2 database edition | HOLD | Identifier and mapping/audit discrepancies remain; not reported as a released snapshot |
-| Complete software release and Zenodo DOI | Pending | A green CI run helps prepare a release, but final release assets, author-approved metadata and DOI are not yet recorded |
+| Complete software release | Done | Public GitHub release `pvdp-software-2026.12.20` at `12fdd2865d`; source archive asset is 219,302,055 bytes with SHA-256 `94ac1d45794bcfd64c923c4524a05ef2bb401882a3b551c4f529cc66f209319a` |
+| Zenodo software DOI | Pending | Deposit metadata and upload checklist are prepared; Zenodo has not returned a published DOI and creator attribution still needs team confirmation |
 | Independent expert evaluation | Pending | 0/2 returns; do not claim completed independent validation |
 | Independent user study | Pending | 0/28 returns; do not claim completed comparative user benefit |
 | Current NAR online form and email address | Pending manual check | Official pages were blocked by Cloudflare from this environment; inspect in a normal browser immediately before sending |
