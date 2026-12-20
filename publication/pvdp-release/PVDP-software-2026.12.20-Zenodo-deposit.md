@@ -20,7 +20,7 @@ The archive contains 23,527 entries from the tagged Git tree. It includes the fi
 
 1. Confirm whether the Zenodo creator should be the organization already used in `CITATION.cff` or a final ordered list of individual authors with affiliations.
 2. Confirm that all contributors approve public deposit and the MIT licence statement.
-3. Search Zenodo and DataCite for an existing PVDP software record to avoid a duplicate DOI.
+3. Search Zenodo and DataCite again for an existing PVDP software record to avoid a duplicate DOI. A public API check on 2026-12-20 found no exact match for `"Plant Virus Database Platform"` (Zenodo) or `"plantvirusdb.top"` (DataCite).
 4. Upload the exact ZIP and verify that Zenodo computes SHA-256 `94ac1d45794bcfd64c923c4524a05ef2bb401882a3b551c4f529cc66f209319a`.
 5. Publish, then save the DOI, record URL and version in `Data-availability.md`, the manuscript and the repository's next status record.
 
