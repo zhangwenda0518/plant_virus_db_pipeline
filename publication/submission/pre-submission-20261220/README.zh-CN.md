@@ -9,6 +9,7 @@
 - 生产环境 `https://plantvirusdb.top/` 的 43 个公开入口已完成只读匿名验收并保存 JSON 回执；英文正文可见汉字为 0（语言切换控件单独统计）。
 - 依据 2026 年 NAR Web Server Issue 社论核对了全年提案与年度汇编时间节点。
 - 新制一页 Proposal V5、英文论文工作稿、平台对照表、四张主图草案、Data Availability Statement 与补充材料清单。
+- 最新提交 `3fb8e8dc28` 的六个 GitHub Actions 工作流全部成功，包括完整 Conda pytest 与 i18n-check；此结论不等同于 RC2 数据快照或独立科学评价通过。
 
 ## 现在能推进、且不需要等软件归档的事项
 

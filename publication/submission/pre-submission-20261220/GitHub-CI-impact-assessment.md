@@ -1,25 +1,24 @@
 # GitHub Actions impact assessment — 20 December 2026
 
-**Assessed public commit:** `638891a9255bd63e5d88beff7922dc36c82bda5c` (`main` at review time).
+**Assessed public commit:** `3fb8e8dc2894919a6246b76181a3aeac4a45b3fe` (`main` at review time).
 
 | Workflow | Run | Result | Relevance to the submission materials |
 |---|---:|---|---|
-| Documentation links | 50493929229 | success | Supports repository guide-link integrity |
-| i18n-check | 50493929216 | success | Supports the language-separation checks already reported |
-| Reporting package | 50493929233 | success | Supports report packaging checks |
-| pages build and deployment | 50493927634 | success | GitHub Pages deployment completed |
-| Python Package using Conda | 50493929189 | failure | Blocks calling the current repository state a fully green software release |
-| data-integrity | 50493929165 | failure | Blocks treating the current repository data baseline as release-ready |
+| Documentation links | 50538763640 | success | Repository guide-link integrity |
+| i18n-check | 50538763645 | success | Generated-site English audit completed without findings |
+| Reporting package | 50538763627 | success | Report packaging checks |
+| pages build and deployment | 50538762507 | success | GitHub Pages build and deployment path |
+| Python Package using Conda | 50538763676 | success | Dependency install, flake8 syntax checks and full pytest workflow completed |
+| data-integrity | 50538763613 | success | Repository data-integrity workflow completed against its declared baseline |
 
-## Observed failure scope
+## What changed since the earlier failing assessment
 
-The data-integrity run reports that `species_crosswalk.tsv` contains 5,058 data rows while the checked-in baseline expects 5,098. It also reports 16 crosswalk species absent from `global_search_index.json` and not listed in the frozen missing-species baseline, and the same 5,058-versus-5,098 discrepancy in `coverage_summary.json`. These are version/baseline facts to reconcile; they are not evidence by themselves of data loss, and the numbers must not be reported as a new snapshot until reconciled.
+Earlier runs on `74b84f1845` reported collection errors, missing public client ZIP files and Windows/Linux line-ending differences. Those workflow problems were corrected before this assessment by pinning the compatible Pydantic range, force-adding the two public client archives, standardising the generated manifest to LF, and skipping browser-only language-gate execution only when Playwright is unavailable in the unit-test job. The dedicated `i18n-check` workflow still installs Playwright and runs in the browser.
 
-The Conda workflow fails while pytest collects `tests/test_virus_evidence_prompt.py`: importing `src/tools/virus_explorer/app.py` raises `SystemExit(1)` in the CI checkout because its required runtime data file is unavailable there. This is a test-environment/collection blocker and prevents the workflow from producing a full passing test result.
+The current commit also passes 38 targeted local tests covering generated analysis documentation, help-page linking, static manifests, page language attributes and the offline language regression gate.
 
 ## Impact on submission
 
-- **Not blocking:** preparing and editing the Proposal, manuscript prose, comparison table, Data Availability draft, supplementary plan and draft figures.
-- **Blocking formal claims:** do not describe the current repository state as having a green full-platform test suite, a completed full software release, or a released fixed data edition.
-- **Before final submission:** either make the release-tagged workflow green or explicitly scope integration tests and publish exact release assets/checksums and known limitations in the supplement. Resolve the crosswalk/index/baseline discrepancy through an explicit versioned audit rather than changing expected counts merely to make tests pass.
-- **For the journal Web Server Issue:** the live server is evaluated directly, while a reproducible public repository and clear software/data availability strengthen the submission. Current CI failures would be a credibility risk if the paper claims a complete tested release.
+- **Closed for this commit:** the repository's GitHub Actions workflows are green, so the earlier CI failure is no longer a blocker to describing the software source as passing its configured checks.
+- **Scope:** a green workflow is engineering evidence, not independent scientific validation or a journal endorsement.
+- **Still separate:** RC2 database edition checks remain HOLD; author identities and prior-work details are still required; real independent expert, user and human-agent evaluations remain outstanding. Those are not repaired by a green CI run.

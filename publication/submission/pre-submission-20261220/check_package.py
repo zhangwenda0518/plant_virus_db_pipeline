@@ -131,7 +131,7 @@ def main() -> int:
         and p.name != "CHECKSUMS.sha256")
     checksum_lines = [f"{sha256_file(p)}  {p.relative_to(ROOT).as_posix()}" for p in files]
     checksum_path = ROOT / "CHECKSUMS.sha256"
-    checksum_path.write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
+    checksum_path.write_text("\n".join(checksum_lines) + "\n", encoding="utf-8", newline="\n")
     files = files + [checksum_path]
     zip_info = {}
     if not args.no_zip:
@@ -152,13 +152,13 @@ def main() -> int:
                 errors.append(f"ZIP contains {len(zf.namelist())} files; expected {len(files)}")
         zip_info = {"path": str(ZIP_PATH), "bytes": ZIP_PATH.stat().st_size,
                     "sha256": sha256_file(ZIP_PATH), "members": len(files)}
-        ZIP_SHA_PATH.write_text(f"{zip_info['sha256']}  {ZIP_PATH.name}\n", encoding="utf-8")
+        ZIP_SHA_PATH.write_text(f"{zip_info['sha256']}  {ZIP_PATH.name}\n", encoding="utf-8", newline="\n")
     report = {"checked_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "ok": not errors, "errors": errors, "warnings": warnings, "required_files": len(REQUIRED),
         "package_files": len(files), "preflight_pages": len(pages), "preflight_passed": not bad,
         "language_switch_only_han_pages": [x["path"] for x in pages if x.get("legacyLangButton")],
         "live_urls": live_rows, "zip": zip_info, "evidence": expected}
-    REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({"ok": report["ok"], "files": len(files), "pages": len(pages), "errors": errors,
                       "warnings": warnings, "zip": zip_info}, ensure_ascii=False))
     return 0 if not errors else 1
