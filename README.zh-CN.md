@@ -4,7 +4,7 @@
 
 **[进入平台](https://plantvirusdb.top/)** &nbsp;·&nbsp; [查看完整示例](https://plantvirusdb.top/examples/) &nbsp;·&nbsp; [使用指南](https://plantvirusdb.top/help/) &nbsp;·&nbsp; [开发者文档](https://plantvirusdb.top/help/api.html)
 
-[![代码许可：MIT](https://img.shields.io/badge/%E4%BB%A3%E7%A0%81-MIT-007D73)](LICENSE) [![文档发行版](https://img.shields.io/badge/%E6%96%87%E6%A1%A3-2026.12.19.1-17466B)](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-docs-2026.12.19.1)
+[![代码许可：MIT](https://img.shields.io/badge/%E4%BB%A3%E7%A0%81-MIT-007D73)](LICENSE) [![平台软件发行版](https://img.shields.io/badge/%E8%BD%AF%E4%BB%B6-2026.12.20-0A7E8C)](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-software-2026.12.20) [![文档发行版](https://img.shields.io/badge/%E6%96%87%E6%A1%A3-2026.12.19.1-17466B)](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-docs-2026.12.19.1)
 
 **PVDP（植物病毒数据库平台）** 整合植物病毒序列、分类、文献与病害记录。你可以从病毒档案核对名称和标识符、查阅原始文献，也可以直接打开已完成的报告，无需提交数据。
 
@@ -201,7 +201,7 @@ python scripts/check_site_quality.py
 
 ## 数据口径与版本
 
-**在线网站、软件和各数据集分别更新。** 引用统计数字时，请记录数据集名称、计数单位、版本或访问日期，以及对应的软件标签或提交号。[文档发行版](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-docs-2026.12.19) 不包含冻结数据库，也不等同于完整的服务器软件。引用归档包中的数字前，请先核对[统计勘误](publication/pvdp-release/COUNTS.zh-CN.md)。
+**在线网站、软件和各数据集分别更新。** 引用统计数字时，请记录数据集名称、计数单位、版本或访问日期，以及对应的软件标签或提交号。[平台软件发行版](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-software-2026.12.20) 提供对应标签的软件源码归档；[文档发行版](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-docs-2026.12.19) 仅包含文档。两者都不是已发布的固定数据库版本。引用归档包中的数字前，请先核对[统计勘误](publication/pvdp-release/COUNTS.zh-CN.md)。
 
 - 本地站点数据版本：`data/site/DATA_VERSION`（由流水线维护）
 - 公开统计与定义：`publication/pvdp-release/COUNTS.zh-CN.md`

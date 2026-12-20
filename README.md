@@ -4,7 +4,7 @@
 
 **[Open PVDP](https://plantvirusdb.top/)** &nbsp;·&nbsp; [View a completed report](https://plantvirusdb.top/examples/) &nbsp;·&nbsp; [User guide](https://plantvirusdb.top/help/) &nbsp;·&nbsp; [Developer guide](https://plantvirusdb.top/help/api.html)
 
-[![Code license: MIT](https://img.shields.io/badge/code-MIT-007D73)](LICENSE) [![Documentation release](https://img.shields.io/badge/docs-2026.12.19.1-17466B)](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-docs-2026.12.19.1)
+[![Code license: MIT](https://img.shields.io/badge/code-MIT-007D73)](LICENSE) [![Software release: 2026.12.20](https://img.shields.io/badge/software-2026.12.20-0A7E8C)](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-software-2026.12.20) [![Documentation release](https://img.shields.io/badge/docs-2026.12.19.1-17466B)](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-docs-2026.12.19.1)
 
 **PVDP (Plant Virus Database Platform)** brings together plant virus sequences, taxonomy, literature and disease records. Start with a virus profile to check identifiers and follow references, or open a completed report to see how results are presented without submitting data.
 
@@ -201,7 +201,7 @@ python scripts/check_site_quality.py
 
 ## Data definitions and versions
 
-The **live website**, **software** and **data collections** have separate release schedules. For a reproducible citation, record the collection, its counting unit, the edition or access date, and the software tag or commit. The [documentation release](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-docs-2026.12.19) is not a frozen database or a complete server distribution. See the [corrected counts](publication/pvdp-release/COUNTS.md) before quoting figures from the archived ZIP.
+The **live website**, **software** and **data collections** have separate release schedules. For a reproducible citation, record the collection, its counting unit, the edition or access date, and the software tag or commit. The [platform source release](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-software-2026.12.20) is the tagged software archive, while the [documentation release](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-docs-2026.12.19) is documentation only. Neither is a released fixed database edition. See the [corrected counts](publication/pvdp-release/COUNTS.md) before quoting figures from the archived ZIP.
 
 - Local site data version: `data/site/DATA_VERSION`
 - Public counts and definitions: `publication/pvdp-release/COUNTS.md`
