@@ -182,6 +182,9 @@ def test_agent_chat_skills_custom_crud_allowed_tools_and_compression(tmp_path, m
         "PVDB_AGENT_CHAT_LOG": str(audit_path),
         "PVDB_AGENT_SKILLS_DB": str(tmp_path / "custom_skills.db"),
         "PVDB_SKILLS_DIR": str(ROOT / "skills"),
+        "PVDB_AGENT_CONTEXT_CHARS": "6000",
+        "PVDB_AGENT_SKILL_ROUTER": "0",
+        "PVDB_AGENT_SKILL_TOOL": "0",
     }
     captured = {"messages": [], "tools": []}
     state = {"mode": "tool"}
@@ -309,6 +312,7 @@ def test_agent_chat_stream_endpoint_events_and_done(tmp_path, monkeypatch):
         "PVDB_AGENT_SKILLS_DB": str(tmp_path / "custom.db"),
         "PVDB_SKILLS_DIR": str(ROOT / "skills"),
         "PVDB_AGENT_CONTEXT_CHARS": "1000",
+        "PVDB_AGENT_SKILL_ROUTER": "0",
     }
     def llm_factory(user_key, cfg_):
         def llm(messages, tools):

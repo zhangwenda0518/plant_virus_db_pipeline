@@ -11,6 +11,9 @@
 <script>try{if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('pvdb-embed');}catch(e){}</script>
 <style>
   html.pvdb-embed #pvdb-nav, html.pvdb-embed .pvdb-site-footer{display:none!important}
+  html.pvdb-embed .brand{display:none!important}
+  html.pvdb-embed header{justify-content:flex-end}
+  html.pvdb-embed aside{top:16px;max-height:calc(100% - 32px)}
   :root{
     --bg:#f4f6f8; --panel:#ffffff; --line:#e2eaf1;
     --text:#16283a; --muted:#5f7080; --accent:#1f6fa9;
@@ -77,7 +80,9 @@
   .vc-cl-btn.on{border-color:var(--accent)!important;color:var(--accent)!important;background:var(--hover-bg)!important;font-weight:600}
   .cluster-bar{position:absolute;left:50%;bottom:42px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:11.5px;color:var(--text);white-space:nowrap}
   .cluster-bar button{border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer;line-height:1;padding:0}
-  .stats{font-size:11.5px;color:var(--muted);padding:9px 14px;pointer-events:auto;white-space:nowrap}
+  .stats{position:absolute;right:76px;bottom:16px;z-index:4;font-size:11.5px;line-height:1.55;color:var(--muted);
+    padding:8px 14px;pointer-events:auto;text-align:right;max-width:calc(50vw - 40px)}
+  .stats span{display:block;white-space:nowrap}
   .stats b{color:var(--text);font-weight:600}
   aside{position:absolute;top:78px;left:16px;width:270px;max-height:calc(100% - 128px);z-index:5;
     display:flex;flex-direction:column;overflow:hidden}
@@ -85,10 +90,10 @@
   .search input{width:100%;background:var(--input-bg);border:1px solid var(--line);
     border-radius:9px;color:var(--text);padding:8px 10px;font-size:12.5px;outline:none}
   .search input:focus{border-color:var(--accent)}
-  .search input::placeholder{color:var(--muted);opacity:.8}
-  .tabs{display:flex;gap:6px;padding:8px 10px 4px;flex-wrap:wrap}
+  .search input::placeholder{color:var(--muted);opacity:1}
+  .tabs{display:flex;gap:4px;padding:8px 10px 4px;flex-wrap:wrap}
   .tabs button{background:var(--hover-bg);border:1px solid var(--line);color:var(--muted);
-    border-radius:999px;padding:3px 9px;font-size:11px;cursor:pointer}
+    border-radius:999px;padding:3px 7px;font-size:11px;cursor:pointer;white-space:nowrap}
   .tabs button.on{color:var(--btn-on-text);background:var(--accent);border-color:var(--accent);font-weight:600}
   .subtabs{display:none;gap:5px;padding:0 10px 6px;flex-wrap:wrap;align-items:center}
   .subtabs .lbl{font-size:10.5px;color:var(--muted);margin-right:2px}
@@ -125,11 +130,51 @@
   #card .same-chip:hover{filter:brightness(1.08)}
   .hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:4;color:var(--muted);
     font-size:11px;white-space:nowrap;pointer-events:none}
-  @media (max-width:820px){ aside{width:210px} .stats{display:none} #card{width:calc(100% - 32px)} }
+  #legendToggle,#legendClose{display:none}
+  #globeLegend > :is(.search,.tabs,.subtabs){flex-shrink:0;max-width:100%}
+  #globeLegend > .body{min-height:0}
+  #globeLegend .subtabs{overflow-x:auto;flex-wrap:nowrap;overscroll-behavior-inline:contain}
+  #globeLegend .subtabs > *{white-space:nowrap;flex-shrink:0}
+  #app canvas{touch-action:none}
+  @media (max-width:1280px){ #app .stats{display:none} }
+  @media (max-width:820px){
+    #app header{inset:10px 12px auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+    #app .brand{background:none;border:0;padding:0;box-shadow:none;backdrop-filter:none}
+    #app .brand p,#app .hint{display:none}
+    #app .hdr-right{grid-column:1/-1;gap:6px;justify-content:flex-start}
+    #app .theme-btn,#legendToggle,#legendClose{min-height:38px;font-size:13px;padding:6px 10px}
+    #legendToggle{display:inline-flex;align-items:center;gap:6px;color:var(--text)}
+    #legendToggle[aria-expanded="true"]{background:var(--accent);color:var(--btn-on-text)}
+    #app #globeLegend{display:none;inset:auto 10px max(10px,env(safe-area-inset-bottom));width:auto;z-index:10;
+      max-height:min(64%,500px);border-radius:16px;box-shadow:0 8px 30px #12396024}
+    #app #globeLegend.is-open{display:flex}
+    #app .search{display:flex;align-items:center;gap:8px}
+    #app .search input{min-width:0;min-height:40px;font-size:16px}
+    #legendClose{display:block;flex:0 0 40px;color:var(--text);background:none;border:0;font-size:22px;cursor:pointer}
+    #app aside .tabs{flex-wrap:nowrap;overflow-x:auto;gap:4px;overscroll-behavior-inline:contain}
+    #app aside .tabs button,#app aside .subtabs button{min-height:34px;padding-inline:9px;flex:none}
+    #app aside .body{overscroll-behavior:contain}
+    #app .legend-row,#app .result{font-size:14px;min-height:36px}
+    #app #card{width:auto;inset:auto 12px max(12px,env(safe-area-inset-bottom));max-height:52%;overflow:auto}
+    #app .cluster-bar{white-space:normal;max-width:calc(100% - 24px);width:max-content;bottom:16px}
+    #app .modal-mask{padding:10px}
+  }
+  @media (max-width:820px) and (max-height:540px){
+    #app header{display:flex;flex-wrap:wrap;gap:6px}
+    #app #globeLegend{inset:54px auto 8px 8px;width:min(390px,94%);max-height:none}
+    #app #globeLegend .search{padding:5px 8px}
+    #app #globeLegend .tabs{padding-top:4px}
+    #app #globeLegend :is(.tabs,.subtabs) button{min-height:29px}
+    #app #globeLegend .search input{min-height:32px}
+  }
+  @media (max-width:365px){
+    #app aside .tabs button{padding-inline:6px;font-size:12px}
+    #app .theme-btn{padding-inline:7px}
+  }
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=08d1"></head>
 <body>
-<script src="/lib/site-nav.js?v=14" data-footer="off"></script>
+<script src="/lib/site-nav.js?v=12fa2c12f868" data-footer="off"></script>
 <div id="app" data-i18n-skip>
 <div id="stage"><canvas id="c"></canvas></div>
 
@@ -138,16 +183,21 @@
     <h1 id="brandTitle">🧬 Plant Virus <span>Globe</span></h1>
     <p id="brandSub">Sequence composition similarity mapped onto a sphere</p>
   </div>
+  <button id="legendToggle" type="button" class="theme-btn glass" aria-controls="globeLegend" aria-expanded="false">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>
+    <span>Legend</span>
+  </button>
   <div class="hdr-right">
     <button id="scaleBtn" class="theme-btn glass" title="Distance calibration: sphere angle vs vClust tANI">📏 Scale</button>
     <button id="labelBtn" class="theme-btn glass" title="Toggle family/category labels on the globe">🏷 Labels</button>
     <button id="themeBtn" class="theme-btn glass" title="Toggle background color">🌙 Dark</button>
-    <div class="stats glass" id="stats"></div>
   </div>
 </header>
 
-<aside class="glass">
-  <div class="search"><input id="q" placeholder="Search species / family / genus / host / accession"></div>
+<div class="stats glass" id="stats"></div>
+
+<aside class="glass" id="globeLegend" aria-label="Legend">
+  <div class="search"><input id="q" aria-label="Search" placeholder="Search species / family / genus / host / accession"><button type="button" id="legendClose" aria-label="Close legend">×</button></div>
   <div class="tabs" id="tabs"></div>
   <div class="subtabs" id="hostLevels"></div>
   <div class="body" id="list"></div>
@@ -192,6 +242,28 @@
   };
   let themeName = 'light';
   const appEl = document.getElementById('app');
+  const legendPanel = document.getElementById('globeLegend');
+  const legendButton = document.getElementById('legendToggle');
+  const legendClose = document.getElementById('legendClose');
+  const phoneLayout = matchMedia('(max-width:820px)');
+  function setLegendOpen(open, returnFocus = false) {
+    legendPanel.classList.toggle('is-open', open);
+    legendButton.setAttribute('aria-expanded', String(open));
+    if (returnFocus) legendButton.focus();
+  }
+  legendButton.addEventListener('click', e => {
+    const open = !legendPanel.classList.contains('is-open');
+    setLegendOpen(open);
+    if (open && !e.detail) document.getElementById('q').focus();
+  });
+  legendClose.addEventListener('click', () => setLegendOpen(false, true));
+  phoneLayout.addEventListener('change', () => setLegendOpen(false));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && legendPanel.classList.contains('is-open')) setLegendOpen(false, true);
+  });
+  document.addEventListener('pointerdown', e => {
+    if (legendPanel.classList.contains('is-open') && !legendPanel.contains(e.target) && !legendButton.contains(e.target)) setLegendOpen(false);
+  });
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, DPR = 1;
@@ -1260,20 +1332,28 @@
     const nSpecies = new Set(F.name).size;
     const el = document.getElementById('stats');
     if (currentLang() === 'zh'){
-      el.innerHTML = `<b>${m.n.toLocaleString()}</b> 条代表序列 · <b>${nSpecies.toLocaleString()}</b> 个物种 · <b>${m.n_families}</b> 个科 · 1-NN 科一致率 <b>${(m.nn_family_agreement * 100).toFixed(1)}%</b> · 属一致率 <b>${(m.nn_genus_agreement * 100).toFixed(1)}%</b>`;
+      el.innerHTML = `<span><b>${m.n.toLocaleString()}</b> 条代表序列 · <b>${nSpecies.toLocaleString()}</b> 个物种 · <b>${m.n_families}</b> 个科</span><span>1-NN 科一致率 <b>${(m.nn_family_agreement * 100).toFixed(1)}%</b> · 属一致率 <b>${(m.nn_genus_agreement * 100).toFixed(1)}%</b></span>`;
     } else {
-      el.innerHTML = `<b>${m.n.toLocaleString()}</b> representative sequences · <b>${nSpecies.toLocaleString()}</b> species · <b>${m.n_families}</b> families · 1-NN family agreement <b>${(m.nn_family_agreement * 100).toFixed(1)}%</b> · genus <b>${(m.nn_genus_agreement * 100).toFixed(1)}%</b>`;
+      el.innerHTML = `<span><b>${m.n.toLocaleString()}</b> representative sequences · <b>${nSpecies.toLocaleString()}</b> species · <b>${m.n_families}</b> families</span><span>1-NN family agreement <b>${(m.nn_family_agreement * 100).toFixed(1)}%</b> · genus <b>${(m.nn_genus_agreement * 100).toFixed(1)}%</b></span>`;
     }
   }
 
   function applyLang(){
+    legendButton.querySelector('span').textContent = T('Legend','图例');
+    legendPanel.setAttribute('aria-label', T('Legend','图例'));
+    legendClose.setAttribute('aria-label', T('Close legend','收起图例'));
+    const searchLabel = T('Search species, family, genus, host or accession', '搜索物种、科、属、寄主或登录号');
     document.title = T('Virus Globe · Plant Virus DB', '病毒分子星图 · 植物病毒数据库');
     const bt = document.getElementById('brandTitle');
     if (bt) bt.innerHTML = T('🧬 Plant Virus <span>Globe</span>', '🧬 植物病毒<span>分子星图</span>');
     const bs = document.getElementById('brandSub');
     if (bs) bs.textContent = T('Sequence composition similarity mapped onto a sphere', '序列组成相似度映射到球面');
     const q = document.getElementById('q');
-    if (q) q.placeholder = T('Search species / family / genus / host / accession', '搜索物种 / 科 / 属 / 寄主 / accession');
+    if (q) {
+      q.placeholder = T('Search the globe', '搜索星图');
+      q.title = searchLabel;
+      q.setAttribute('aria-label', searchLabel);
+    }
     const hint = document.getElementById('hintEl');
     if (hint) hint.textContent = T('Drag to rotate · Scroll to zoom · Hover to inspect · Click to pin · Double-click to pause rotation',
                                      '拖拽旋转 · 滚轮缩放 · 悬停查看 · 点击固定 · 双击暂停自转');

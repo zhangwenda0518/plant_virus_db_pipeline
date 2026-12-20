@@ -4,6 +4,9 @@
 > doi:10.1002/imo2.70120），AlphaFold2 预测，CC-BY 4.0。
 > 获取与解码过程见 `../oneoff_scripts/rvpsd_fetch/README.md`。
 
+> **2026-12-20 发布口径**：按蛋白登录号去重，纳入各参考记录中已有注释的节段。不同登录号可能对应相同序列。图谱共 21,175 个蛋白、4,517 个物种标签。3D 结构库收录其中 13,885 个蛋白（65.6%），覆盖 4,224 个物种。7,290 个蛋白暂无可核实文件，其中 1 条待核实。结构库每个有模型的蛋白只展示一个文件，多个来源不重复计数。
+> 两个页面由同一份快照生成。以 `src/tools/uniprot_structures/reconcile_segments.py` 的结果发布；历史脚本仅用于中间数据，不要单独覆盖发布索引。
+
 ## 内容
 
 | 路径 | 说明 |
@@ -12,8 +15,8 @@
 | `webapp/index.html` | **蛋白结构总入口外壳**（2026-10-08 三页整合 → 同日「单页化」后为**两标签** = 结构总览 / 3D 模型浏览）：子页以 iframe 嵌入、逻辑零改动；顶栏只有品牌 + 两个胶囊标签 + 操作区（原先的 chips 与描述行因与子页读数重复已删） |
 | `webapp/rvpsd.html` | **RVPSD Molstar 完整复刻版**（= 原 `index.html` 改名，内容一行未改；与 RVPSD 同款全 UI：序列条/Structure Tools/Quick Styles；全原子走 Molstar cartoon secondary-structure 配色，CA-trace 自动切 3Dmol 骨架） |
 | `webapp/lite.html` | 轻量备用版：3Dmol.js（全原子 pLDDT 四色 cartoon 优先，CA-trace 兜底），低配设备/主页面异常时使用 |
-| `webapp/data/structures_index.json` | 原始合并索引（4,252 物种 / 53,240 条模型记录；含 RVPSD/VAD/AF3/ESMFold2/Modeller/AFDB/PDB，重复较多） |
-| `webapp/data/structures_best.json` | **去重后的「每蛋白最优模型」索引（3,831 物种 / 23,119 蛋白 / 50,172 个候选模型）**，页面实际读取此文件 |
+| `webapp/data/structures_index.json` | 原始归档独立统计：48,795 条模型记录、4,224 个物种（含片段），不与图谱相加。 |
+| `webapp/data/structures_best.json` | 图谱共 21,175 个蛋白、4,517 个物种标签。3D 结构库收录其中 13,885 个蛋白（65.6%），覆盖 4,224 个物种。 |
 | `webapp/data/best_selection_audit.tsv` | 选优审计表：每个蛋白组的候选数、最优来源、pLDDT、是否全长 |
 | `webapp/data/best_dropped_species.tsv` | 因模型文件缺失未进入 best 索引的 267 个物种（3,057 条 AF3 记录无本地文件） |
 | `scripts/build_best_index.py` | 生成 `structures_best.json` 的脚本（可重跑；pLDDT 解析缓存在 `data/plddt_cache.json`） |
@@ -39,7 +42,7 @@
 structures_selffold / structures_alphafold / structures_pdb` 以 junction 挂到
 `webapp/` 下；生产环境由 nginx alias 提供，见 `deploy/nginx_full.conf`。）
 
-## 每蛋白最优模型（2026-11-18 去重）
+## 历史记录：每蛋白最优模型（2026-11-18 去重）
 
 页面原先直接展示 53,240 条模型记录，同一株系的不同毒株、同一蛋白的多个结构域切片、
 以及同一 CDS 的多个来源（RVPSD/VAD/AF3/ESMFold2/Modeller/AFDB/PDB）全部并列，
@@ -78,7 +81,7 @@ Citrus tristeza virus 256 → 38、Potato virus Y 152 → 15、Turnip mosaic vir
 - 未动：`structures_af3/`（944 MB，可能覆盖未入索引的物种）、`structures_vad_dimers/`
   （790 MB，独立二聚体展示）。
 
-完整记录见 [`deploy/STRUCTURES_PRUNE_20261118.md`](../deploy/STRUCTURES_PRUNE_20261118.md)。
+完整记录见 [`deploy/STRUCTURES_PRUNE_20261118.md`](../../web/deploy/STRUCTURES_PRUNE_20261118.md)。
 
 ## 全原子版（structures_fullatom/）
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import importlib.util
 import io
 import json
 import pathlib
@@ -23,10 +24,35 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ENGINE_DIR = ROOT / "src/web/tools" / "analyze_jobs"
-if str(ENGINE_DIR) not in sys.path:
-    sys.path.insert(0, str(ENGINE_DIR))
+ENGINE_FILE = ENGINE_DIR / "engine.py"
+APP_FILE = ENGINE_DIR / "app.py"
+_MISSING = object()
 
-import engine  # noqa: E402
+
+def _load_module(name, path, aliases=None):
+    """Load a module by path under a unique name without global collisions."""
+    spec = importlib.util.spec_from_file_location(name, str(path))
+    module = importlib.util.module_from_spec(spec)
+    saved = {}
+    for alias, target in (aliases or {}).items():
+        saved[alias] = sys.modules.get(alias, _MISSING)
+        sys.modules[alias] = target
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        sys.modules.pop(name, None)
+        raise
+    finally:
+        for alias, previous in saved.items():
+            if previous is _MISSING:
+                sys.modules.pop(alias, None)
+            else:
+                sys.modules[alias] = previous
+    return module
+
+
+engine = _load_module("_pvdb_test_analyze_engine", ENGINE_FILE)
 
 FIXED_TS = "2026-12-17T00:00:00Z"
 
@@ -185,6 +211,7 @@ def test_tmv_engine_outputs_and_lookups(tmv_run):
     ann = blocks["annotation"]
     assert ann["n_orfs"] >= 3
     assert ann["n_returned"] == len(ann["orfs"])
+    assert ann["top_orfs"] == ann["orfs"]
     assert ann["orfs"][0]["orf_id"] == "q_ORF1"
     lengths = [o["length_nt"] for o in ann["orfs"]]
     assert lengths == sorted(lengths, reverse=True)
@@ -269,6 +296,7 @@ def test_tmv_engine_outputs_and_lookups(tmv_run):
     # ---- evidence + sources ----
     ev = blocks["evidence"]
     assert ev["count"] == 0
+    assert ev["n_records"] == ev["count"] == 0
     assert ev["records"] == []
     assert "empty does not mean absence" in ev["note"].lower()
     assert len(ev["sources"]) == 8
@@ -392,6 +420,16 @@ def test_uncertain_logic_and_multi_sequence(tmp_path, tmv_fasta):
     for key in ("classification", "identity", "annotation", "host_vector", "symptoms",
                 "quarantine", "primers", "phylogeny", "evidence"):
         assert key in blocks_obj["blocks"]
+    # species-specific lookups are withheld for uncertain sequences
+    for key in ("host_vector", "symptoms", "quarantine", "primers", "evidence"):
+        assert blocks_obj["blocks"][key]["withheld"] is True, key
+    assert blocks_obj["blocks"]["host_vector"]["n_hosts"] == 0
+    assert blocks_obj["blocks"]["host_vector"]["hosts"] == []
+    assert blocks_obj["blocks"]["primers"]["n_pairs"] == 0
+    assert blocks_obj["blocks"]["evidence"]["count"] == 0
+    assert all(h["containment"] > 0 for h in blocks_obj["blocks"]["classification"]["hits"])
+    assert all(int(r["n_hosts"]) == 0 and int(r["n_primers"]) == 0 and
+               int(r["n_evidence_records"]) == 0 for r in rows)
     # summary.tsv has one row per sequence
     assert len(_read_tsv(out / "summary.tsv")) == 2
 
@@ -489,7 +527,9 @@ def test_parse_params_errors_and_tree_helpers(tmp_path):
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
     flask = pytest.importorskip("flask")
-    import app as analyze_app  # noqa: F401  (module in tools/analyze_jobs via sys.path)
+    analyze_app = _load_module(
+        "_pvdb_test_analyze_app", APP_FILE, aliases={"engine": engine}
+    )
     jobs_dir = tmp_path_factory.mktemp("analyze_api") / "jobs"
     application = analyze_app.create_app(jobs_dir=str(jobs_dir))
     application.config["TESTING"] = True

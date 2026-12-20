@@ -38,8 +38,6 @@ def split_label(s):
     m = re.match(r'^(.+?)\s*·\s*(.+)$', s)
     if m:
         a, b = m.group(1).strip(' ·'), m.group(2).strip(' ·')
-        if pure_cjk(z) if False else True:
-            pass
         if pure_cjk(a) and not CJK.search(b) and HAS.search(b):
             return (b, a)
         if pure_cjk(b) and not CJK.search(a) and HAS.search(a):
@@ -95,7 +93,7 @@ def process_file(path):
             low = tagname.lower()
             if low in ('pre', 'code', 'kbd') or 'data-i18n' in attrs:
                 return m.group(0)
-            pair = VOCAB.get(norm(node)) or VOCAB_RE.get(node.strip()) if False else VOCAB.get(norm(node))
+            pair = VOCAB.get(norm(node))
             if not pair:
                 pair = split_label(node)
             if not pair:
@@ -160,7 +158,6 @@ def main():
 
 def _load_vocab_modules():
     """Load tools/i18n_vocab.py plus any tools/i18n_vocab_*.py modules."""
-    global VOCAB
     here = os.path.dirname(os.path.abspath(__file__))
     mods = ['i18n_vocab']
     try:

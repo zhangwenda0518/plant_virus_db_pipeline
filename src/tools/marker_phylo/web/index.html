@@ -7,7 +7,7 @@
 <meta name="description" content="Plant-virus marker-gene phylogeny: core-gene catalog for 62 families / 285 genera, DIAMOND marker search, MAFFT reference-anchored alignments, AND/OR concatenation, FastTree, and an interactive tree + genome overlay viewer." />
 <link rel="canonical" href="https://39.106.101.94/tools/phylo-marker/" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<link rel="stylesheet" href="style.css?v=20261218f" />
+<link rel="stylesheet" href="style.css?v=20261220a" />
 </head>
 <body>
 <script src="/lib/site-nav.js?v=11"></script>
@@ -38,6 +38,7 @@
         <p data-i18n="Paste a nucleotide FASTA (recommended; six-frame translation) or a protein FASTA, choose a family/genus and core markers, and submit a server-side job. Results can be viewed and downloaded directly.|输入核酸 FASTA（推荐，自动六框翻译）或蛋白 FASTA，选择科/属与核心 marker，提交后服务端任务运行；结果可直接查看、下载。">Paste a nucleotide FASTA (recommended; six-frame translation) or a protein FASTA, choose a family/genus and core markers, and submit a server-side job. Results can be viewed and downloaded directly.</p>
       </div>
 
+      <div class="form-grid">
       <div class="field-block">
         <label class="block-label" for="seqInput" data-i18n="1 · Input sequences (FASTA)|1 · 输入序列（FASTA）">1 · Input sequences (FASTA)</label>
         <textarea id="seqInput" spellcheck="false" placeholder="&gt;sample_1&#10;ATGCGT...&#10;&gt;sample_2&#10;ATGCGT..."></textarea>
@@ -113,6 +114,7 @@
           </label>
         </div>
         <p class="hint" data-i18n="Coverage defaults to requiring both query and reference coverage ≥ mcov. For long polyprotein queries (e.g. Potyviridae/Secoviridae), a hit is accepted when reference coverage ≥ mcov and query length ≥ 1.5× reference; only the aligned marker slice enters the tree.|覆盖度默认要求查询与参考双覆盖 ≥ mcov；若查询为长多聚蛋白（如 Potyviridae/Secoviridae），参考覆盖达标且查询长度 ≥ 1.5× 参考时按“嵌入 marker”接受，只取比对到的 marker 片段进入树。">Coverage defaults to requiring both query and reference coverage ≥ mcov. For long polyprotein queries (e.g. Potyviridae/Secoviridae), a hit is accepted when reference coverage ≥ mcov and query length ≥ 1.5× reference; only the aligned marker slice enters the tree.</p>
+      </div>
       </div>
 
       <button id="submitBtn" class="primary big" data-i18n="Build marker tree|构建 Marker 树">Build marker tree</button>
@@ -193,7 +195,7 @@
 <script src="../phylo/vendor/archaeopteryx/forester.js"></script>
 <script src="../phylo/vendor/archaeopteryx/jspdf.umd.min.js"></script>
 <script src="../phylo/vendor/archaeopteryx/svg2pdf.umd.min.js"></script>
-<script src="../phylo/vendor/archaeopteryx/archaeopteryx.js?v=20261218e"></script>
+<script src="../phylo/vendor/archaeopteryx/archaeopteryx.js?v=20261220b"></script>
 <script type="module" src="app.js?v=20261218g"></script>
 </body>
 </html>

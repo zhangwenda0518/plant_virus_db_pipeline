@@ -729,7 +729,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:20px}
           <a class="btn ghost" id="ovProfile" href="#" target="_blank" rel="noopener">Full profile｜病毒全档 ↗</a>
           <a class="btn ghost" id="ovAiSummary" href="#" target="_blank" rel="noopener">AI Summary｜AI 摘要 ↗</a>
           <a class="btn ghost" id="ovPrimerLib" href="#" target="_blank" rel="noopener">Primer library｜引物库 ↗</a>
-          <a class="btn ghost" id="ovStructLib" href="/structures3d/atlas/" target="_blank" rel="noopener">Structure atlas｜结构库 ↗</a>
+          <a class="btn ghost" id="ovStructLib" href="/structures3d/" target="_blank" rel="noopener">3D structure library｜结构库 ↗</a>
         </div>
       </div>
       <div class="ov-grid">
@@ -947,7 +947,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:20px}
           <span class="note" id="upMsg" style="margin:0;"></span>
         </div>
         <p class="note">≥3 条有日期才会跑 TreeTime 定年；≥2 种地区（或宿主，取决于 Trait）才会跑迁移地图；否则只跑变异分析。Date 支持 YYYY / YYYY-MM / YYYY-MM-DD。</p>
-        <p class="note" data-i18n="Guest tasks are private by default. Reopen them in this browser session before expiry.|访客任务默认私有；请在到期前使用原浏览器会话重新打开。">Guest tasks are private by default. Reopen them in this browser session before expiry.</p>
+        <p class="note" data-i18n="Guest tasks are unlisted capability links. Results open without an account only for someone who has the full task link or ID; keep it private. Task files expire after the stated retention period.|访客任务是不公开列出的能力链接。只有获得完整任务链接或 ID 的人才能在不登录的情况下打开结果；请妥善保管。任务文件按页面标明的保留期到期删除。">Guest tasks are unlisted capability links. Results open without an account only for someone who has the full task link or ID; keep it private. Task files expire after the stated retention period.</p>
       </div>
     </details>
     <div class="strains-ctx">
@@ -983,7 +983,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:20px}
     <p class="note" id="editNote" style="display:none;">编辑 Date / Country / Host 只用于本次任务的 TreeTime 定年/迁移分析（需勾选 TreeTime），不回写数据库，也不改变第 01 步时间轴/地图；改过的行标 <span class="edit-tag">edited</span>。Date 支持 YYYY / YYYY-MM / YYYY-MM-DD，清空表示该条不参与 TreeTime 定年。</p>
     <p class="note"><b>这一步只选毒株</b>：勾选同一片段、同一完整度的序列；任务名、TreeTime 与三段运行都在下一步 <b>03 Run</b>。比对只能在同一片段内进行，跨 DNA-A/DNA-B 或 RNA1/RNA2/RNA3 时下一步会阻止提交。Date / Country / Host 的手工修改只用于本次任务，不回写数据库。</p>
     <div class="warn">比对新任务会在你的浏览器本地用 SQUINT / MUSCLE 完成比对（WASM，不上传原始序列），再把 aligned FASTA 提交到服务器跑 FastTree + TreeTime。</div>
-    <div class="warn"><strong data-i18n="Private by default, including guest tasks.|访客与账号任务均默认私有。">Private by default, including guest tasks.</strong> <span data-i18n="Save the link and your results. A link alone does not grant access. Clearing cookies can end guest access.|请保存链接和结果；仅凭链接无法访问私有结果。清除 Cookie 可能导致访客失去访问权限。">Save the link and your results. A link alone does not grant access. Clearing cookies can end guest access.</span></div>
+    <div class="warn"><strong data-i18n="Unlisted by default, including guest tasks.|访客与账号任务默认不公开列出。">Unlisted by default, including guest tasks.</strong> <span data-i18n="Save the link and your results. Anyone with the complete result link or Job ID can view them, so share only with authorized collaborators.|请保存链接和结果；任何获得完整结果链接或任务 ID 的人都可以查看，请仅与授权合作者分享。">Save the link and your results. Anyone with the complete result link or Job ID can view them, so share only with authorized collaborators.</span></div>
   </div>
 
     <div class="evo-stepnav">
@@ -2197,7 +2197,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:20px}
     const primerLink = document.getElementById('ovPrimerLib');
     if (primerLink) primerLink.href = '/primers/search?q=' + encodeURIComponent(resourceName);
     const structLink = document.getElementById('ovStructLib');
-    if (structLink) structLink.href = '/structures3d/atlas/';
+    if (structLink) structLink.href = '/structures3d/';
     const scan = document.getElementById('ovScanfold');
     if (scan) scan.href = ovUrl('/scanfold/', name);
     const struct = document.getElementById('ovStructures');
@@ -6415,7 +6415,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:20px}
     if (!PLOTLY_PROMISE) {
       PLOTLY_PROMISE = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = '/lib/plotly.min.js';
+        script.src = '/lib/plotly.min.js?v=402a2340e835';
         script.onload = () => window.Plotly ? resolve(window.Plotly) : reject(new Error('Plotly missing'));
         script.onerror = () => reject(new Error('Plotly failed to load'));
         document.head.appendChild(script);

@@ -1,0 +1,24 @@
+name: Reporting package
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/package_reporting.py
+            /publication/pvdp-release/pvdp-reporting-1.0.0/
+            /publication/nar-pvdp-20261218/verify_pair.py
+            /publication/public-edition-20261218/verify_saved.py
+            /src/web/site/help/*20261218.*
+            /LICENSE
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/package_reporting.py dist
+      - run: cd dist && sha256sum -c SHA256SUMS.txt

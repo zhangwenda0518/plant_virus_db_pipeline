@@ -6,89 +6,280 @@
 <title data-i18n="Plant virus protein 3D structures|植物病毒蛋白 3D 结构">植物病毒蛋白 3D 结构</title>
 <link rel="stylesheet" href="./vendor/pdbe-molstar-light-3.11.0.css">
 <style>
-  :root {
-    --bg: #f5f7fa; --panel: #ffffff; --line: #dde3ea;
-    --ink: #1f2d3d; --muted: #7a8699; --accent: #2b6cb0; --accent-soft: #e8f0fa;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--ink); height: 100vh; display: flex; flex-direction: column; }
-
-  header { background: #16324f; color: #fff; padding: 8px 20px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-  header h1 { font-size: 16px; font-weight: 600; }
-  header .stat { font-size: 12px; color: #b8c9db; }
-  header .src { font-size: 11px; color: #8fa8c0; margin-left: auto; }
-  header .src a { color: #b8d4f0; }
-
-  #layout { flex: 1; display: flex; min-height: 0; }
-  #side { width: 300px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
-  #searchBox { padding: 8px 10px; border-bottom: 1px solid var(--line); }
-  #search { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; outline: none; }
-  #search:focus { border-color: var(--accent); }
-  #spList { flex: 1; overflow-y: auto; }
-  .spItem { padding: 7px 12px; cursor: pointer; border-bottom: 1px solid #f0f3f7; }
-  .spItem:hover { background: var(--accent-soft); }
-  .spItem.active { background: var(--accent-soft); border-left: 3px solid var(--accent); }
-  .spItem .nm { font-size: 12.5px; font-weight: 600; }
-  .spItem .meta { font-size: 11px; color: var(--muted); margin-top: 2px; display: flex; gap: 8px; }
-  .spItem .cnt { background: #e4ebf3; color: #4a6b8f; border-radius: 8px; padding: 0 6px; font-size: 10px; }
-
-  #main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-  #toolbar { background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  #toolbar label { font-size: 12px; color: var(--muted); }
-  #protSel, #varSel { max-width: 460px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12.5px; background: #fff; }
-  #varSel { max-width: 330px; }
-  #infoLine { font-size: 12px; color: var(--muted); }
-  #infoLine b { color: var(--ink); }
-  .plddt-hi { color: #157a3a; font-weight: 600; }
-  .plddt-mid { color: #b8860b; font-weight: 600; }
-  .plddt-lo { color: #b03a2e; font-weight: 600; }
-
-  /* PDBe Molstar 全 UI 容器：左面板+序列条+右侧工具都渲染在此 */
-  #viewer { flex: 1; position: relative; min-height: 0; background: #fff; }
-  #viewer .placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; z-index: 1; pointer-events: none; }
+*{box-sizing:border-box}
+body{--edge:var(--pv-gutter,clamp(16px,2vw,48px));--line:#d7e6ef;--ink:#123960;--muted:#506d83;--teal:#00796f;--wash:#e6f6f3;
+  margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#f5f8fb;color:var(--ink);font:15px/1.5 'Segoe UI','Microsoft YaHei',sans-serif}
+.library-head{flex:none;background:linear-gradient(110deg,#e4f6f2,#f6fcff 48%,#eaf4ff);padding:20px var(--edge);border-bottom:1px solid var(--line);position:relative}
+.library-head h1{font:720 clamp(26px,2.3vw,36px)/1.2 'Segoe UI',system-ui;letter-spacing:-.03em;margin:0;padding-right:155px}
+.library-head .stat{display:block;margin-top:6px;color:#45647c;text-wrap:balance}
+.library-head details{font-size:14px;color:#405f75}
+.library-head summary{position:absolute;top:25px;right:var(--edge);color:#006e65;cursor:pointer;font-weight:600}
+.library-head details[open] .src{display:block;margin-top:6px;max-height:22vh;overflow:auto}
+.library-head a{color:#116999}
+#layout{display:grid;grid-template-columns:clamp(295px,24vw,382px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:18px;flex:1;min-height:0;padding:clamp(12px,3.5vh,20px) var(--edge);position:relative}
+#layout :is(#side,#main){display:flex;flex-direction:column;min-height:0;min-width:0;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px #12396004;overflow:hidden}
+#layout [hidden]{display:none!important}
+#layout :is(h2,p){margin:0}
+#layout :is(h2,.section-title){color:var(--ink);font-size:19px;font-weight:650;line-height:1.32;letter-spacing:-.015em}
+#layout :is(#side,#toolbar,#notice) :is(button,input,select){font-family:inherit;color:inherit}
+#layout :is(#side,#toolbar,#notice) :is(button,select):not(:disabled){cursor:pointer}
+#layout :is(#side,#toolbar,#notice) :is(a,button,input,select):focus-visible{outline:2px solid #098981;outline-offset:2px}
+#layout .icon{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle}
+#layout :is(#side,#toolbar) .action{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff;border:1px solid #c8dfe4;color:#006e65;padding:0 10px;height:34px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap}
+#layout :is(#side,#toolbar) .square{width:34px;padding:0}
+#layout .action:disabled{opacity:.44}
+#layout :is(#side,#toolbar) .action:is(:hover:not(:disabled),[aria-expanded=true],[aria-pressed=true]){background:var(--wash);border-color:#83c5bd;color:#005f57}
+/* Species browser */
+#side{position:relative}
+#sideTop{padding:16px 17px 12px;border-bottom:1px solid #e2ecf3}
+#browserLabel,#picker{display:flex;align-items:center;gap:10px}
+#side #picker{display:none}
+#side .total,#side .cnt,#toolbar .source{background:var(--wash);color:#006e65;font-size:12px;font-weight:600;line-height:1.45;padding:2px 7px;border-radius:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#searchBox{display:flex;align-items:center;position:relative;margin-top:12px;color:#50728a}
+#searchBox svg{position:absolute;left:12px;pointer-events:none}
+#layout #side #search,#layout #toolbar select{border-radius:9px;border:1px solid #b9d2df;color:#24465f;background:#f9fcfe;min-width:0;width:100%;height:40px;padding:0 10px;font-size:14px}
+#layout #side #search{padding-inline:37px 30px;font-size:15px}
+#search::-webkit-search-cancel-button{display:none}
+#layout #side #clearSearch{position:absolute;right:4px;width:28px;height:30px;background:transparent;border:none;border-radius:6px;font-size:20px;color:#44657a}
+#layout #side #clearSearch:hover{background:var(--wash);color:var(--teal)}
+#layout #side #search::placeholder{color:#60798c}
+#layout #side #search:focus,#layout #toolbar select:focus{background:white;border-color:#168b82;outline-offset:1px}
+#spList{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#bfd6df transparent;overscroll-behavior:contain}
+#spList .spItem{display:block;position:relative;width:100%;text-align:left;border:0;border-bottom:1px solid #e7eff4;padding:12px 18px;background:#fff;line-height:1.4;overflow-wrap:anywhere}
+#layout #spList .spItem:focus-visible{outline-offset:-3px}
+#spList .spItem:hover{background:#f4f9fb}
+#spList .spItem.active{background:var(--wash);box-shadow:inset 4px 0 var(--teal)}
+#spList .nm{display:block;font-size:15px;font-weight:600;color:#1a405c}
+#spList .active .nm{color:#006e65}
+#spList .meta{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:5px;color:var(--muted);font-size:13px}
+#spList .cnt{background:#eef4f9;color:#3f617a}
+#spList .active .cnt{background:white;color:var(--teal)}
+#spList .empty{text-align:center;color:var(--muted);padding:22px 10px;font-size:14px}
+#spList .empty button{display:block;margin:12px auto}
+#pages{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+#pages .pager-controls{display:flex;gap:5px;align-items:center}
+#pages select{height:32px;background:#fff;border:1px solid #c8dfe4;border-radius:7px;text-align:center;font-size:13px;padding:0 3px}
+#layout #pages .action{width:31px;height:32px}
+/* Model, controls and viewer */
+#layout #main{position:relative}
+#layout #toolbar{flex:none;padding:14px 18px;border-bottom:1px solid var(--line);max-height:48%;overflow:auto;scrollbar-width:thin}
+#toolbar .row{display:flex;align-items:center;gap:12px;min-width:0}
+#toolbar .title{flex:1;min-width:0;overflow-wrap:anywhere}
+#toolbar a{color:#006f68;text-underline-offset:3px}
+#toolbar #profile{color:var(--ink);text-decoration:none}
+#toolbar #profile:hover{color:var(--teal);text-decoration:underline}
+#toolbar #profile .icon{color:var(--teal);margin-left:4px;width:16px;height:16px}
+#toolbar .actions{display:flex;align-items:center;gap:7px;flex:none}
+#toolbar .fields{margin-top:11px}
+#toolbar .field{display:flex;flex:1;min-width:0;gap:10px;align-items:center}
+#layout #toolbar #protSel{max-width:none;flex:1 1 0}
+#toolbar .field label{font-size:14px;color:#355671;font-weight:600;flex:none}
+#toolbar #variantField{flex:.75}
+#toolbar .score{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14px;white-space:nowrap}
+#toolbar .source{font-size:13px}
+#toolbar :is(.score b,.source){font-variant-numeric:tabular-nums}
+.plddt-hi{color:#157047}.plddt-mid{color:#875900}.plddt-lo{color:#ab3827}
+#toolbar #infoLine{display:flex;gap:6px 22px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #e1ebf1;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+#infoLine strong{font-weight:600;color:var(--ink)}
+#layout #main:fullscreen,#layout #main.focus-view{width:100%;height:100%;border:none;border-radius:0}
+#layout #main.focus-view{position:fixed;inset:0;z-index:10000}
+#viewer{position:relative;min-height:0;flex:1;isolation:isolate;container-type:size}
+#scene,#notice{position:absolute;inset:0}
+#notice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:#fbfdff;color:var(--muted);padding:12px;overflow:auto;z-index:5}
+#notice[data-state=loading]::before{content:'';border:3px solid #d5ece9;border-top-color:#00796f;border-radius:50%;height:26px;width:26px;animation:spin .9s linear infinite}
+#layout #notice button{font-size:14px;color:white;font-weight:600;background:var(--teal);border:none;border-radius:8px;padding:9px 18px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#notice[data-state=loading]::before{animation:none}}
+#expand[aria-pressed=true] .grow,#expand[aria-pressed=false] .shrink{display:none}
+/* Retain Mol*'s built-in actions. Lay out its tools below a narrow canvas. */
+#scene .msp-plugin .msp-layout-standard{border:0}
+#scene .msp-plugin .msp-layout-region:not(.msp-layout-main){background:#f5f9fc;color:#23465e;border-color:var(--line)}
+#scene .msp-plugin :is(.msp-layout-top,.msp-layout-left,.msp-layout-right) :is(.msp-sequence,.msp-flex-row,.msp-control-row,.msp-control-group-header,.msp-section-header,.msp-transform-header-brand,.msp-sequence-select){background:#eaf3f8;color:#153d5c;border-color:#d3e3ec}
+#scene .msp-plugin :is(.msp-layout-top,.msp-layout-left,.msp-layout-right) :is(.msp-btn,.msp-form-control,.msp-sequence-wrapper-non-empty,.msp-control-row-ctrl){background-color:#f7fafc;color:#2b526d;border-color:#dbe8f1}
+#scene .msp-plugin .msp-layout-region .msp-btn:is(:hover,:focus-visible,.msp-btn-link-toggle-on):not(:disabled){background:#ddf3ef;color:#006b62}
+#scene .msp-plugin .msp-layout-region .msp-btn:disabled{color:#73899a}
+#scene .msp-plugin .msp-layout-region .msp-btn-icon svg{fill:currentColor}
+#scene .msp-plugin .msp-layout-main button.msp-btn-icon:not(:disabled){background:#f0f7f9;border-radius:7px;color:#116761;border:1px solid #d7e8ee}
+#scene .msp-plugin .msp-layout-main button.msp-btn-icon:not(:disabled):hover{background:#dcf3ef;border-color:#accfcf}
+#scene .msp-plugin .msp-layout-main .msp-btn-icon:hover{color:var(--teal);background:#ddf3ef}
+@container (max-width:720px){
+  #scene .msp-layout-standard-landscape{--tray:clamp(105px,39cqh,260px);--seq:clamp(42px,14cqh,74px)}
+  #scene .msp-layout-standard-landscape .msp-layout-right{top:auto;bottom:0;left:32px;right:0;width:auto;height:var(--tray);border-top:1px solid var(--line)}
+  #scene .msp-layout-standard-landscape .msp-layout-left{top:auto;height:var(--tray);bottom:0;border-top:1px solid var(--line);max-width:100%;z-index:2}
+  #scene .msp-layout-standard-landscape .msp-layout-main{left:0;right:0;top:var(--seq);bottom:var(--tray)}
+  #scene .msp-layout-standard-landscape .msp-layout-top{left:0;right:0;height:var(--seq)}
+  #scene .msp-layout-standard-landscape .msp-layout-hide-top .msp-layout-main{top:0}
+  #scene .msp-layout-standard-landscape .msp-layout-hide-right.msp-layout-hide-left .msp-layout-main{bottom:0}
+}
+@media(max-width:1100px){
+  #layout{gap:12px;grid-template-columns:270px minmax(0,1fr)}
+  #toolbar .action .caption{display:none}
+  #layout #toolbar .action{width:34px;padding:0}
+  #layout #toolbar{padding:12px 14px}
+  #toolbar .row{gap:9px}
+  #layout #toolbar .fields{flex-wrap:wrap}
+  #layout #toolbar .field{min-width:185px}
+  #sideTop,#spList .spItem{padding-inline:14px}
+}
+@media(max-width:780px){
+  .library-head{padding:13px var(--edge)}.library-head h1{font-size:22px;padding-right:0}.library-head .stat{font-size:13px}
+  .library-head summary{position:static;font-size:13px;margin-top:4px}
+  #layout{display:flex;flex-direction:column;gap:10px;padding-block:12px}
+  html body #layout #side:not(.open){width:100%;flex:none;border:1px solid var(--line);border-radius:12px}
+  #side #picker{display:flex;width:100%;padding:10px 13px;background:white;border:0;text-align:left;font-size:15px;font-weight:600}
+  #picker .icon{color:var(--teal)}#picker .arrow{margin-left:auto}
+  #picker[aria-expanded=true] .arrow{transform:rotate(180deg)}
+  #side #browserLabel{display:none}
+  #layout #side:not(.open)>:not(#picker){display:none}
+  html body #layout #side.open{position:absolute;flex:none;inset:12px var(--edge);width:auto;z-index:10;box-shadow:0 8px 28px #12396018}
+  #layout #pages{padding-right:58px;flex-wrap:wrap}
+  #layout #pages .action{height:35px;width:34px}
+  #layout #pages select{height:35px}
+  #layout #side.open #range{font-size:12px}
+  #sideTop{padding:0 13px 12px}#searchBox{margin-top:0}#layout #side #search{font-size:16px}
+  #layout #main{flex:1;min-height:320px}
+  #layout #toolbar{padding:10px 12px;max-height:50%}
+  #layout #toolbar h2{font-size:16px;line-height:1.3}
+  #toolbar .actions{gap:5px}#toolbar .row{gap:8px}#toolbar .fields{margin-top:9px}
+  #layout #toolbar .field{min-width:min(128px,100%)}
+  #layout #toolbar select{height:36px;padding:0 5px;font-size:14px}
+  #toolbar .field label{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  #toolbar .score,#toolbar .source{font-size:12px}
+  #layout #toolbar .score{gap:4px}
+  #layout #toolbar .source{padding-inline:5px}
+  #toolbar #infoLine{gap:4px 14px}
+}
+@media(max-width:370px){#layout #toolbar .action{width:30px;height:32px}#layout #toolbar .field{min-width:100%}#layout #toolbar h2{font-size:15px}}
+@media(max-height:440px){
+  #layout{overflow:auto;padding-block:8px;grid-template-rows:minmax(285px,1fr)}
+  #layout #toolbar{padding-block:8px}
+  #layout #side.open{height:max(260px,calc(100% - 24px))}
+}
+/* Library taxonomy: one row per expandable taxon, one leaf per library label. */
+@media(min-width:781px){#layout{grid-template-columns:clamp(302px,26vw,410px) minmax(0,1fr)}}
+#sideTop,#treeTools,#taxFoot,#picker{flex:none}
+#browserLabel{flex:1;min-width:0;gap:7px}
+#sideHead,#treeTools,#taxFoot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#layout #browseMode{background:#fff;color:#234761;border:1px solid #c8dce8;font-size:13px;border-radius:8px;height:34px;padding:0 7px;max-width:48%}
+#treeTools{padding:8px 11px 0}
+#layout #treeTools button,#layout #taxFoot button{border:0;background:none;display:flex;gap:7px;align-items:center;color:#166762;font-weight:600;border-radius:7px}
+#layout #treeTools #allTaxa{flex:1;min-width:0;padding:8px 10px;background:var(--wash);justify-content:space-between;font-size:14px;text-align:left}
+#layout #treeTools #locate{padding:8px;color:#296482;border:1px solid var(--line)}
+#layout #treeTools button:hover:not(:disabled),#layout #treeTools #allTaxa:hover,#layout #taxFoot button:hover{background:#d9eeeb}
+#locate:disabled{opacity:.45}
+#taxFoot{border-top:1px solid var(--line);padding:9px 14px;color:var(--muted);font-size:12px;flex-wrap:wrap;line-height:1.4}
+#layout #taxFoot button{font-size:12px;padding:3px 4px;min-height:25px}
+#layout #taxFoot button:disabled{color:var(--muted)}
+#spList.tax{padding:6px 9px 10px;scroll-padding-block:8px}
+#layout .tax .taxRow{display:flex;align-items:center;width:100%;gap:7px;min-height:38px;padding:7px 7px 7px calc(5px + var(--level)*13px);border:0;border-radius:7px;background:transparent;text-align:left;color:#22425b;font-size:14px;line-height:1.36}
+#layout .tax .taxRow:focus-visible{outline-offset:-2px}
+#layout .tax .taxRow:hover{background:#f0f6f9}
+#layout .tax .taxRow[aria-expanded=true]{color:#006e65}
+#layout .tax .taxRow.active{background:var(--wash);color:#006e65;font-weight:650;box-shadow:inset 3px 0 var(--teal)}
+.taxRow:before{content:'';flex:none;width:6px;height:6px;border:solid #7895a9;border-width:0 1.7px 1.7px 0;transform:rotate(-45deg);margin:0 3px 0 2px}
+.taxRow[aria-expanded=true]:before{transform:translateY(-2px) rotate(45deg);border-color:var(--teal)}
+.taxRow[data-nm]:before{border:0;width:5px;height:5px;border-radius:100%;background:#a9c3d1;margin-left:3px}
+.taxRow.active:before{background:var(--teal)}
+.taxName{flex:1;overflow-wrap:anywhere;min-width:0}
+.taxName i{font-size:15px;font-style:italic;font-weight:500}
+.taxRow[aria-expanded=true] .taxName i{font-weight:650}
+.taxRank{font-weight:500;color:#637f94;text-transform:uppercase;font-size:11px;letter-spacing:.035em;margin-right:6px;vertical-align:1px}
+#side .taxCount{color:#46637a;background:#eef4f8;border-radius:12px;padding:1px 7px;min-width:25px;flex:none;text-align:center;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+#side .taxRow[data-nm] .taxCount,#side #allTaxa .taxCount{color:#006d64;background:#f0f8f7;border-radius:5px}
+#side .taxRow.active .taxCount,#side #allTaxa .taxCount{background:white}
+.taxRank:lang(zh){font-size:12px}
+@media(max-width:1320px){#layout .tax .taxRow{padding-left:calc(4px + var(--level)*9px);gap:5px}}
+@media(max-width:780px){
+ #sideHead{display:contents}#sideTop{display:flex;align-items:center;gap:7px}#searchBox{flex:1;min-width:0}
+ #layout #browseMode{font-size:13px;height:40px;max-width:40%;padding-inline:4px}
+ #layout .tax .taxRow{min-height:42px}#taxFoot{padding:7px 58px 7px 12px}
+}
+@media(max-height:520px){#taxFoot{display:none}#treeTools{padding-top:4px}#sideTop{padding-block:6px}#searchBox{margin-top:4px}}
 </style>
 </head>
 <body>
 <!-- data-footer="off"：2026-10-27 与外壳同批——100vh 布局里注入页脚白吃查看器高度，
      数据/查看器署名 header 里已全（RVPSD doi · CC-BY 4.0 · Molstar · VAD） -->
 <script src="/lib/virus-search.js?v=1"></script>
-<script>window.VirusSearch&&VirusSearch.load();</script>
 <script src="/lib/site-nav.js?v=7" data-footer="off"></script>
-<header>
-  <h1 data-i18n="Plant virus protein 3D structures · Molstar full version|植物病毒蛋白 3D 结构 · Molstar 完整版">植物病毒蛋白 3D 结构 · Molstar 完整版</h1>
+<div class="library-head">
+<h1 data-i18n="3D structure library|3D 结构库">3D structure library</h1>
   <span class="stat" id="statLine"></span>
-  <span class="src"><span data-i18n="Structure sources:|结构来源：">结构来源：</span><a href="https://doi.org/10.1002/imo2.70120" target="_blank">RVPSD (Yang et al., iMetaOmics 2026)</a><span data-i18n=", AlphaFold2, CC-BY 4.0 · viewer |，AlphaFold2，CC-BY 4.0 · 查看器 ">，AlphaFold2，CC-BY 4.0 · 查看器 </span><a href="https://github.com/PDBeurope/pdbe-molstar" target="_blank">PDBe Molstar 3.11.0 (Apache-2.0)</a><span data-i18n=", same as RVPSD · supplement batches:|，与 RVPSD 同款 · 补充批次：">，与 RVPSD 同款 · 补充批次：</span><a href="./vad.html" target="_blank">VAD 植物病毒结构 (Sci Adv 2025)</a></span>
-</header>
-
-<div id="layout">
-  <div id="side">
-    <div id="searchBox"><input id="search" placeholder="搜索物种 / 科名…" autocomplete="off"></div>
-    <div id="spList"></div>
-  </div>
-  <div id="main">
-    <div id="toolbar">
-      <label>蛋白：</label>
-      <select id="protSel" disabled><option>请先选择物种</option></select>
-      <label>变体：</label>
-      <select id="varSel" disabled><option>—</option></select>
-      <span id="infoLine" data-i18n="Select a species on the left to start browsing (Chrome/Edge with hardware acceleration recommended)|左侧选择一个物种开始浏览（建议 Chrome/Edge 并开启硬件加速）">左侧选择一个物种开始浏览（建议 Chrome/Edge 并开启硬件加速）</span>
-    </div>
-    <div id="viewer"><div class="placeholder" id="ph">未加载结构</div></div>
-  </div>
+<details><summary data-i18n="Sources &amp; licenses|来源与许可">Sources &amp; licenses</summary>  <span class="src"><span data-i18n="Structure sources:|结构来源：">结构来源：</span><a href="https://doi.org/10.1002/imo2.70120" target="_blank">RVPSD (Yang et al., iMetaOmics 2026)</a><span data-i18n=", AlphaFold2, CC-BY 4.0 · viewer |，AlphaFold2，CC-BY 4.0 · 查看器 ">，AlphaFold2，CC-BY 4.0 · 查看器 </span><a href="https://github.com/PDBeurope/pdbe-molstar" target="_blank">PDBe Molstar 3.11.0 (Apache-2.0)</a><span data-i18n=", same as RVPSD · supplement batches:|，与 RVPSD 同款 · 补充批次：">，与 RVPSD 同款 · 补充批次：</span><a href="./vad.html" target="_blank">VAD 植物病毒结构 (Sci Adv 2025)</a></span></details>
 </div>
 
-<!-- 2026-10-27：底部 #note 说明带删除（占据大面积高度，内容与 header 署名重复：
-     Yang et al. 2026 doi / CC-BY 4.0 / PDBe Molstar / VAD vad.html 均在 header）。 -->
+<main id="layout">
+  <section id="side" aria-label="Browse species" data-i18n-aria="Browse species|浏览物种">
+    <button id="picker" type="button" aria-expanded="false" aria-controls="sideTop spList pages"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span data-i18n="Browse species|浏览物种">Browse species</span><span class="total"></span><svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div id="sideTop">
+      <div id="sideHead">
+        <div id="browserLabel"><h2 id="sideTitle">Taxonomy</h2><span id="listCount" class="total" hidden></span></div>
+        <select id="browseMode" disabled aria-label="Browse mode" data-i18n-aria="Browse mode|浏览方式">
+          <option value="order" data-i18n="By order|目科属种">By order</option>
+          <option value="full" data-i18n="Full lineage|完整层级">Full lineage</option>
+          <option value="list" data-i18n="Species list|物种列表">Species list</option>
+        </select>
+      </div>
+      <div id="searchBox"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="search" placeholder="Search taxon" aria-label="Search order, family, genus or species" data-i18n-ph="Search taxon|搜索目、科、属、种" data-i18n-aria="Search order, family, genus or species|搜索目、科、属、种" autocomplete="off" disabled><button type="button" id="clearSearch" aria-label="Clear search" data-i18n-aria="Clear search|清除搜索" hidden>×</button></div>
+    </div>
+    <div id="treeTools" hidden>
+      <button type="button" id="allTaxa"><span></span><span class="taxCount" role="status"></span></button>
+      <button type="button" id="locate" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button>
+    </div>
+    <div id="spList"></div>
+    <div id="taxFoot" hidden><span>ICTV MSL41</span><button id="outsideTree" type="button"></button></div>
+    <div id="pages" hidden>
+      <span id="range" role="status"></span>
+      <div class="pager-controls">
+        <button type="button" id="prev" class="action square" aria-label="Previous page" data-i18n-aria="Previous page|上一页"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <select id="page" aria-label="Page" data-i18n-aria="Page|页码"></select>
+        <button type="button" id="next" class="action square" aria-label="Next page" data-i18n-aria="Next page|下一页"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <section id="main" aria-label="Structure viewer" data-i18n-aria="Structure viewer|结构查看器">
+    <div id="toolbar" hidden>
+      <div class="row">
+        <h2 class="title"><a id="profile" target="_blank" rel="noopener"><span id="speciesName"></span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6m0-6L9 15m0-9H5v13h13v-4"/></svg></a></h2>
+        <div class="actions">
+          <button class="action" type="button" id="detailsBtn" aria-expanded="false" aria-controls="infoLine"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.2"/></svg><span class="caption" data-i18n="Details|详情">Details</span></button>
+          <button class="action" type="button" id="toolsBtn" aria-pressed="false" aria-controls="viewer" disabled><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m4 0h9M3 18h9m4 0h5M10 4v4m4 8v4M3 12h12m4 0h2m-4-2v4"/></svg><span class="caption" data-i18n="Viewer tools|查看器工具">Viewer tools</span></button>
+          <button class="action square" type="button" id="expand" aria-pressed="false"><svg class="icon grow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><svg class="icon shrink" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg></button>
+        </div>
+      </div>
+      <div class="row fields">
+        <div class="field"><label for="protSel" data-i18n="Protein|蛋白">Protein</label><select id="protSel" disabled></select></div>
+        <div class="field" id="variantField" hidden><label for="varSel" data-i18n="Variant|变体">Variant</label><select id="varSel" disabled></select></div>
+        <span class="source" id="source"></span>
+        <span class="score" data-i18n-skip>pLDDT <b id="score"></b></span>
+      </div>
+      <div id="infoLine" hidden></div>
+    </div>
+    <div id="viewer">
+      <div id="scene"></div>
+      <div id="notice" role="status" data-state="loading"><span id="message" data-i18n="Loading library…|正在加载结构库…">Loading library…</span><button id="retry" type="button" hidden data-i18n="Try again|重试">Try again</button></div>
+    </div>
+  </section>
+</main>
 
-<script src="./vendor/3Dmol-min.js"></script>
-<script src="./vendor/pdbe-molstar-plugin-3.11.0.js"></script>
+<script>
+const rendererAssets = new Map();
+function loadRenderer(file){
+ if(!rendererAssets.has(file))rendererAssets.set(file,new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src='./vendor/'+file;
+  script.onload=resolve;
+  script.onerror=()=>{rendererAssets.delete(file);reject(new Error('Viewer unavailable'));};
+  document.head.appendChild(script);
+ }));
+ return rendererAssets.get(file);
+}
+</script>
 <script>
 function stT(en, zh) {
   try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
   try { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? zh : en; } catch (e) { return en; }
 }
-const DATA_URL = './data/structures_best.json';
-const PDB_FA_BASE = './structures_fullatom/';
+const DATA_URL = './data/structures_best.json?v=20261220seg';
 const PDB_CA_BASE = './structures/';
 let INDEX = null, viewerInstance = null, glviewer = null, current = null,
     currentProtein = null, FA_MAP = null;
@@ -114,24 +305,43 @@ function waitPlugin(instance, timeoutMs = 10000) {
 }
 
 async function initMolstar(container, modelUrl, fmt = 'pdb') {
+  await loadRenderer('pdbe-molstar-plugin-3.11.0.js');
   // 与 RVPSD 相同的 render 选项（ alphafoldView / 白底 / 左面板 / 关闭对称注释 ）
-  viewerInstance = new PDBeMolstarPlugin();
-  viewerInstance.render(container, {
-    alphafoldView: true,
-    bgColor: { r: 255, g: 255, b: 255 },
-    leftPanel: true,
-    rightPanel: true,
-    landscape: true,
-    sequencePanel: true,
-    validationAnnotation: true,
-    domainAnnotation: true,
-    symmetryAnnotation: false,
-    hideControls: false
-  });
+  if (viewerInstance?.plugin) {
+    await viewerInstance.clear();
+  } else {
+    releaseViewer();
+    viewerInstance = new PDBeMolstarPlugin();
+    viewerInstance.render(container, {
+      alphafoldView: true,
+      bgColor: { r: 255, g: 255, b: 255 },
+      leftPanel: true,
+      rightPanel: true,
+      landscape: true,
+      sequencePanel: true,
+      validationAnnotation: true,
+      domainAnnotation: true,
+      symmetryAnnotation: false,
+      hideControls: true,
+      hideCanvasControls: ['controlToggle','expand']
+    });
+  }
   const ctx = await waitPlugin(viewerInstance);
   // 与 RVPSD 相同的手动加载链：download → parseTrajectory → createModel → createStructure → cartoon
   // fmt: 'cif' (AF3/AFDB/PDB) / 'pdb' (RVPSD/VAD/Modeller/ESMFold2)
-  const data = await ctx.builders.data.download({ url: modelUrl, isBinary: false });
+  let data;
+  if (modelUrl.endsWith('.gz')) {
+    const response = await fetch(modelUrl);
+    if (!response.ok) throw new Error('HTTP '+response.status);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const blob = new Blob([bytes]);
+    const text = bytes[0] === 31 && bytes[1] === 139
+      ? await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text()
+      : await blob.text();
+    data = await ctx.builders.data.rawData({data:text, label:modelUrl.split('/').pop()});
+  } else {
+    data = await ctx.builders.data.download({url:modelUrl, isBinary:false});
+  }
   const traj = await ctx.builders.structure.parseTrajectory(data, fmt === 'cif' ? 'mmcif' : 'pdb');
   const model = await ctx.builders.structure.createModel(traj);
   const struct = await ctx.builders.structure.createStructure(model, {});
@@ -141,6 +351,8 @@ async function initMolstar(container, modelUrl, fmt = 'pdb') {
 }
 
 async function init3Dmol(container, pdbUrl) {
+  releaseViewer();
+  await loadRenderer('3Dmol-min.js');
   const resp = await fetch(pdbUrl);
   if (!resp.ok) throw new Error('HTTP ' + resp.status);
   const text = await resp.text();
@@ -162,61 +374,360 @@ async function init3Dmol(container, pdbUrl) {
 }
 
 async function initViewer(container, p) {
-  container.innerHTML = '<div class="placeholder">' + stT('Loading structure…', '结构加载中…') + '</div>';
-  try {
-    // 新索引：每个蛋白已解析出最优模型的确切 URL（RVPSD/VAD/AF3/ESMFold2/Modeller/AFDB/PDB）
-    if (p && p.url) {
-      const fmt = p.fmt || (p.url.endsWith('.cif') ? 'cif' : 'pdb');
-      // CA-trace 目录（structures/）只有主链，Molstar cartoon 效果差，继续走 3Dmol
-      if (p.url.startsWith('structures/') && !p.url.startsWith('structures_')) {
-        return await init3Dmol(container, p.url);
-      }
-      return await initMolstar(container, p.url, fmt);
+  // 新索引：每个蛋白已解析出最优模型的确切 URL（RVPSD/VAD/AF3/ESMFold2/Modeller/AFDB/PDB）
+  if (p && p.url) {
+    const fmt = p.fmt || (p.url.endsWith('.cif') ? 'cif' : 'pdb');
+    // CA-trace 目录（structures/）只有主链，Molstar cartoon 效果差，继续走 3Dmol
+    if (p.url.startsWith('structures/') && !p.url.startsWith('structures_')) {
+      return await init3Dmol(container, p.url);
     }
-    // 旧索引兜底：VAD 以 `vad_<acc>` 标记
-    const isVad = (p.fas || '').startsWith('vad_');
-    const fas = encodeURIComponent(isVad ? p.fas.slice(4) : p.fas) + '.pdb';
-    if (FA_MAP === null) {
-      try { FA_MAP = await (await fetch('./data/fullatom_map.json')).json(); }
-      catch (e) { FA_MAP = {}; }
-    }
-    if (isVad) return await initMolstar(container, './structures_vad/' + fas, 'pdb');
-    const faDir = FA_MAP[p.fas];
-    if (faDir) {
-      return await initMolstar(container, './' + faDir + '/' + fas, 'pdb');
-    }
-    const r = await fetch(PDB_CA_BASE + fas, { method: 'HEAD' });
-    if (r.ok) {
-      container.innerHTML = '<div class="placeholder">' + stT('This protein only has a CA-trace backbone; using the lightweight viewer…', '该蛋白仅有 CA-trace 骨架，使用轻量查看器…') + '</div>';
-      return await init3Dmol(container, PDB_CA_BASE + fas);
-    }
-    throw new Error(stT('No structure file available for this protein', '该蛋白暂无结构文件'));
-  } catch (err) {
-    container.innerHTML = '<div class="placeholder">' + stT('Structure load failed: ', '结构加载失败：') +
-      String(err && err.message || err) + '</div>';
-    return null;
+    return await initMolstar(container, p.url, fmt);
   }
+  // 旧索引兜底：VAD 以 `vad_<acc>` 标记
+  const isVad = (p.fas || '').startsWith('vad_');
+  const fas = encodeURIComponent(isVad ? p.fas.slice(4) : p.fas) + '.pdb';
+  if (FA_MAP === null) {
+    try { FA_MAP = await (await fetch('./data/fullatom_map.json')).json(); }
+    catch (e) { FA_MAP = {}; }
+  }
+  if (isVad) return await initMolstar(container, './structures_vad/' + fas, 'pdb');
+  const faDir = FA_MAP[p.fas];
+  if (faDir) {
+    return await initMolstar(container, './' + faDir + '/' + fas, 'pdb');
+  }
+  const r = await fetch(PDB_CA_BASE + fas, { method: 'HEAD' });
+  if (r.ok) {
+    return await init3Dmol(container, PDB_CA_BASE + fas);
+  }
+  throw new Error(stT('No structure file available for this protein', '该蛋白暂无结构文件'));
 }
 
-// ---------- 物种浏览（与 index.html 相同） ----------
-function selectSpecies(sp, initial) {
-  current = sp;
-  document.querySelectorAll('.spItem').forEach(el => el.classList.remove('active'));
-  const el = document.querySelector(`.spItem[data-nm="${CSS.escape(sp.name)}"]`);
-  if (el) { el.classList.add('active'); el.scrollIntoView({ block: 'nearest' }); }
+// Keep the full collection reachable without constructing thousands of rows.
+const compact = matchMedia('(max-width:780px)');
+const number = n => Number(n).toLocaleString('en-US');
+const pageSize = 50;
+let results = [], pageNo = 0, searchTimer;
+function element(tag, name, text) {
+  const el = document.createElement(tag);
+  if (name) el.className = name;
+  if (text != null) el.textContent = text;
+  return el;
+}
+function label(button, text) {
+  button.setAttribute('aria-label', text);
+  button.title = text;
+}
+// Same site-wide tree as Reference, restricted to the actual library labels.
+// Identifiers here are exact names; punctuation-stripping would merge distinct labels.
+const taxonomy = {paths:null, failed:false, outside:0, open:new Set(), root:null, anchor:null};
+const browseMode = $('#browseMode');
+const inTree = () => taxonomy.paths && browseMode.value !== 'list';
+const ranks = {realm:'域',kingdom:'界',phylum:'门',class:'纲',order:'目',family:'科',genus:'属'};
+const treeRequest = fetch('/data/reference_taxonomy.json').then(response => {
+  if (!response.ok) throw Error('Taxonomy '+response.status);
+  return response.json();
+}).catch(() => null);
 
-  const sel = $('#protSel');
-  sel.innerHTML = '';
-  const sorted = [...sp.proteins].sort((a, b) => (b.plddt ?? -1) - (a.plddt ?? -1));
-  for (const p of sorted) {
-    const o = document.createElement('option');
-    o.value = p.fas || p.acc;
-    o.textContent = `${p.acc} · ${p.product || '—'} · ${p.src || ''} · pLDDT ${p.plddt ?? '—'}`;
-    sel.appendChild(o);
+function attachTaxonomy(data) {
+  if (!data?.roots?.length) throw Error('Missing reference tree');
+  const paths = new Map();
+  function visit(node, path) {
+    const here = [...path, {rank:node.rank,name:node.name,en:node.label_en,zh:node.label_zh}];
+    for (const name of node.species || []) paths.set(name, paths.has(name) ? null : here);
+    for (const child of node.children || []) visit(child,here);
   }
-  sel.disabled = false;
-  if (initial) sel.value = initial.fas || initial.acc;
-  loadProtein(initial || sorted[0]);
+  data.roots.forEach(node => visit(node,[]));
+  taxonomy.outside=0;
+  for (const sp of INDEX.species) {
+    if (paths.get(sp.name)) continue;
+    const path = [{rank:'outside',name:'outside',en:'Not in taxonomy tree',zh:'未匹配分类树'}];
+    // A family supplied by the library stays under the unmatched branch.
+    if (sp.family) path.push({rank:'family',name:sp.family});
+    paths.set(sp.name,path);
+    taxonomy.outside++;
+  }
+  taxonomy.paths=paths;
+  taxonomy.anchor=current;
+}
+function taxLabel(node){return node.en ? stT(node.en,node.zh || node.en) : node.name;}
+function shortPath(sp) {
+  const path=taxonomy.paths.get(sp.name);
+  if (browseMode.value==='full' || path[0].rank==='outside') return path;
+  const compactPath=path.filter(item=>['order','family','genus'].includes(item.rank));
+  if (!compactPath.length) return path.slice(0,1);
+  if (compactPath[0].rank!=='order') compactPath.unshift({rank:'missing',name:'missing',en:'No assigned order',zh:'未定目'});
+  return compactPath;
+}
+function makeBranches(query, reveal) {
+  const root={key:'',children:new Map(),leaves:[]};
+  taxonomy.root=root;
+  taxonomy.open.clear();
+  for (const sp of results) {
+    let parent=root;
+    for (const taxon of shortPath(sp)) {
+      const key=parent.key+'/'+taxon.rank+':'+taxon.name;
+      if (!parent.children.has(key)) parent.children.set(key,{...taxon,key,children:new Map(),leaves:[],count:0});
+      const branch=parent.children.get(key);
+      branch.count++;
+      if (sp===taxonomy.anchor) branch.first=true;
+      if (sp===reveal || (query && (results.length<=60 || !parent.matched))) {
+        taxonomy.open.add(key);
+      }
+      branch.matched=parent.matched || (query && taxLabel(branch).toLowerCase().includes(query));
+      parent=branch;
+    }
+    parent.leaves.push(sp);
+  }
+}
+function taxRow(depth, text, count, rank) {
+  const row=element('button','taxRow');
+  row.type='button';
+  row.style.setProperty('--level',depth);
+  row.dataset.level=String(depth);
+  const name=element('span','taxName');
+  if (ranks[rank]) {
+    name.append(element('span','taxRank',stT(rank,ranks[rank])),element('i','',text));
+  } else name.textContent=text;
+  row.append(name,element('span','taxCount',count));
+  return row;
+}
+function drawTree() {
+  const list=$('#spList'), nodes=document.createDocumentFragment();
+  const special = b=>['outside','missing','unassigned'].includes(b.rank);
+  const order=(a,b)=>Boolean(b.first)-Boolean(a.first) || special(a)-special(b) || b.count-a.count || a.name.localeCompare(b.name);
+  function fill(parent, depth) {
+    for (const node of [...parent.children.values()].sort(order)) {
+      const expanded=taxonomy.open.has(node.key);
+      const row=taxRow(depth,taxLabel(node),number(node.count),node.rank);
+      row.dataset.key=node.key;
+      row.dataset.rank=node.rank;
+      row.setAttribute('aria-expanded',String(expanded));
+      row.onclick=()=>{
+        if (expanded) taxonomy.open.delete(node.key); else taxonomy.open.add(node.key);
+        const top=list.scrollTop;
+        drawTree();
+        list.scrollTop=top;
+        const next=[...list.children].find(el=>el.dataset.key===node.key);
+        next.focus({preventScroll:true});
+        if (!expanded && next.nextElementSibling) next.nextElementSibling.scrollIntoView({block:'nearest'});
+      };
+      nodes.append(row);
+      if (expanded) fill(node,depth+1);
+    }
+    for (const sp of parent.leaves) {
+      const n=sp.proteins.length;
+      const row=taxRow(depth,sp.name,number(n)+stT(n===1?' protein':' proteins',' 蛋白'));
+      row.dataset.nm=sp.name;
+      row.dataset.rank='species';
+      row.onclick=()=>selectSpecies(sp);
+      nodes.append(row);
+    }
+  }
+  fill(taxonomy.root,0);
+  if (!results.length) {
+    const empty=element('div','empty',stT('No matching taxon','未找到匹配的分类单元'));
+    const clear=element('button','action',stT('Clear search','清除搜索'));
+    clear.onclick=clearFilter;
+    empty.append(clear);nodes.append(empty);
+  }
+  list.replaceChildren(nodes);
+  markSelection();
+  $('#pages').hidden=true;
+  $('#allTaxa span').textContent=$('#search').value.trim()?stT('Matching species','匹配物种'):stT('All species','全部物种');
+  $('#allTaxa .taxCount').textContent=number(results.length);
+  document.querySelectorAll('#side .total').forEach(el=>el.textContent=number(results.length));
+}
+function updateBrowser() {
+  const tree=!!inTree();
+  const input=$('#search');
+  input.placeholder=taxonomy.failed ? stT('Search species or family','搜索物种或科名') : stT('Search taxon','搜索目、科、属、种');
+  $('#taxFoot span').title=stT('Reference taxonomy · Includes local family placements. Branch counts are library labels.','沿用参考库分类，包含本地科级映射。分支数字为结构库名称标签数。');
+  $('#spList').classList.toggle('tax',tree);
+  $('#treeTools').hidden=!tree;
+  $('#taxFoot').hidden=!tree && !taxonomy.failed;
+  $('#listCount').hidden=tree;
+  $('#sideTitle').textContent=tree ? stT('Taxonomy','分类树') : stT('Species','物种');
+  $('#taxFoot span').textContent=taxonomy.failed ? stT('Tree unavailable · showing list','分类树暂不可用，已切换列表') : 'ICTV MSL41';
+  $('#outsideTree').hidden=taxonomy.failed || !taxonomy.outside;
+  $('#outsideTree').textContent=stT('Outside tree · ','未匹配分类树 · ')+number(taxonomy.outside);
+  label($('#locate'),stT('Locate selected species','定位当前物种'));
+  label($('#allTaxa'),stT('Clear search and collapse all','清空搜索并收起全部'));
+  $('#locate').disabled=!current;
+}
+function locateCurrent() {
+  $('#search').value='';filterList(current);
+  const active=$('#spList .active');
+  active?.focus({preventScroll:true});active?.scrollIntoView({block:'center'});
+}
+$('#locate').onclick=locateCurrent;
+$('#allTaxa').onclick=()=>{ $('#search').value='';filterList(); };
+$('#outsideTree').onclick=()=>{
+  $('#search').value='';filterList();
+  const row=$('#spList [data-rank="outside"]');
+  if (row) {row.click();row.scrollIntoView({block:'start'});}
+};
+browseMode.onchange=()=>filterList($('#search').value.trim()?null:current);
+function loadTaxonomy() {
+  treeRequest.then(data=>{
+    if (!INDEX) return;
+    try { attachTaxonomy(data); }
+    catch (error) {
+      taxonomy.failed=true;taxonomy.paths=null;browseMode.value='list';
+      console.warn('Library taxonomy:',error);
+    }
+    browseMode.disabled=taxonomy.failed;
+    filterList($('#search').value.trim()?null:current);
+  });
+}
+
+function picker(open, returnFocus = false) {
+  open = open && compact.matches;
+  $('#side').classList.toggle('open', open);
+  $('#picker').setAttribute('aria-expanded', String(open));
+  $('#main').inert = open;
+  if (open) {
+    if (!compact.matches) $('#search').focus();
+    $('#spList .active')?.scrollIntoView({block:'nearest'});
+  } else if (returnFocus && compact.matches) $('#picker').focus();
+}
+function markSelection() {
+  $('#spList .active')?.classList.remove('active');
+  $('#spList [aria-current]')?.removeAttribute('aria-current');
+  const row = current && Array.from($('#spList').children).find(el => el.dataset.nm === current.name);
+  if (row) {
+    row.classList.add('active');
+    row.setAttribute('aria-current', 'true');
+  }
+}
+function drawPage(n) {
+  const list = $('#spList');
+  const pages = Math.ceil(results.length / pageSize);
+  pageNo = Math.max(0, Math.min(n, pages - 1));
+  const from = pageNo * pageSize, to = Math.min(from + pageSize, results.length);
+  const rows = document.createDocumentFragment();
+  for (const sp of results.slice(from, to)) {
+    const row = element('button', 'spItem');
+    row.type = 'button';
+    row.dataset.nm = sp.name;
+    const meta = element('span','meta');
+    const count = sp.count ?? sp.proteins.length;
+    meta.append(element('span','', sp.family || taxonomy.paths?.get(sp.name).find(node=>node.rank==='family')?.name || sp.abbrev || stT('Family not listed','未标注科名')),
+      element('span','cnt',number(count) + stT(count === 1 ? ' protein' : ' proteins',' 个蛋白')));
+    row.append(element('span','nm',sp.name), meta);
+    row.onclick = () => selectSpecies(sp);
+    rows.append(row);
+  }
+  if (!results.length) {
+    const empty = element('div','empty',stT('No matching species','没有匹配的物种'));
+    empty.setAttribute('role','status');
+    const reset = element('button','action',stT('Clear search','清除搜索'));
+    reset.onclick = clearFilter;
+    empty.append(reset);
+    rows.append(empty);
+  }
+  list.replaceChildren(rows);
+  list.scrollTop = 0;
+  markSelection();
+  document.querySelectorAll('#side .total').forEach(el => el.textContent = number(results.length));
+  $('#range').textContent = number(from+1)+'–'+number(to)+' / '+number(results.length);
+  $('#pages').hidden = pages < 2;
+  if ($('#page').options.length !== pages) {
+    $('#page').replaceChildren(...Array.from({length:pages}, (_,i) => new Option((i+1)+' / '+pages, String(i))));
+  }
+  $('#page').value = String(pageNo);
+  $('#prev').disabled = pageNo === 0;
+  $('#next').disabled = pageNo >= pages-1;
+}
+function clearFilter() {
+  $('#search').value = '';
+  filterList(current);
+  $('#search').focus();
+}
+$('#clearSearch').onclick = clearFilter;
+function filterList(selected) {
+  clearTimeout(searchTimer);
+  searchTimer = null;
+  if (!INDEX) return;
+  const kw = $('#search').value.trim().toLowerCase();
+  $('#clearSearch').hidden = !$('#search').value;
+  const fields=sp=>[sp.name,sp.family,sp.abbrev,...(sp.profile_links||[])];
+  if (!kw) results=INDEX.species;
+  else {
+    const matches=sp=>fields(sp).some(x=>x && x.toLowerCase().includes(kw)) ||
+      taxonomy.paths?.get(sp.name).some(node=>taxLabel(node).toLowerCase().includes(kw));
+    results=INDEX.species.filter(matches);
+    if (!results.length) results=INDEX.species.filter(sp=>vsMatches(kw,fields(sp)));
+  }
+  if (selected && !results.includes(selected)) results = [selected, ...results];
+  updateBrowser();
+  if (inTree()) {
+    makeBranches(kw,selected);
+    drawTree();
+    $('#spList').scrollTop=0;
+  } else drawPage(selected ? Math.floor(results.indexOf(selected)/pageSize) : 0);
+  if (selected) $('#spList .active')?.scrollIntoView({block:'nearest'});
+}
+$('#picker').onclick = () => picker(!$('#side').classList.contains('open'));
+compact.addEventListener('change', () => { picker(false); if (INDEX) updateBrowser(); });
+$('#prev').onclick = () => drawPage(pageNo-1);
+$('#next').onclick = () => drawPage(pageNo+1);
+$('#page').onchange = e => drawPage(Number(e.target.value));
+$('#search').oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(filterList, 135);
+};
+$('#search').onkeydown = e => {
+  if (e.isComposing || !['Enter','ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  if (searchTimer) filterList();
+  const first = inTree() ? ($('#spList [data-nm]') || $('#spList .taxRow')) : $('#spList .spItem');
+  if (e.key === 'Enter') first?.click(); else first?.focus();
+};
+$('#spList').onkeydown = e => {
+  if (inTree() && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    const row=e.target, depth=Number(row.dataset.level);
+    if (e.key==='ArrowRight') {
+      if (row.getAttribute('aria-expanded')==='false') row.click();
+      else if (row.getAttribute('aria-expanded')==='true') row.nextElementSibling?.focus();
+    } else if (row.getAttribute('aria-expanded')==='true') row.click();
+    else {
+      let prev=row.previousElementSibling;
+      while (prev && Number(prev.dataset.level)>=depth) prev=prev.previousElementSibling;
+      prev?.focus();
+    }
+    return;
+  }
+  if (!['ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
+  e.preventDefault();
+  const list = $('#spList');
+  const dest = {ArrowDown:e.target.nextElementSibling, ArrowUp:e.target.previousElementSibling,
+    Home:list.firstElementChild, End:list.lastElementChild}[e.key];
+  dest?.focus();
+};
+
+function selectSpecies(sp, initial, variant) {
+  picker(false, $('#side').classList.contains('open'));
+  if (sp === current && !initial && mode !== 'error') return;
+  current = sp;
+  $('#locate').disabled=false;
+  markSelection();
+  const sorted = [...sp.proteins].sort((a, b) => (b.plddt ?? -1) - (a.plddt ?? -1));
+  const sel = $('#protSel');
+  // Some entries share an identifier. Select by original row, not by label.
+  sel.replaceChildren(...sorted.map((p, i) => {
+    const name = [p.segment,p.acc,p.product].filter(Boolean).join(' · ') || p.fas || '—';
+    const title = sorted.length > 1 ? (i+1)+'. '+name : name;
+    const opt = new Option(title, String(sp.proteins.indexOf(p)));
+    opt.title = [name,p.src,'pLDDT '+(p.plddt ?? '—')].filter(Boolean).join(' · ');
+    return opt;
+  }));
+  sel.disabled = sorted.length < 2;
+  const protein = initial || sorted[0];
+  if (protein) {
+    sel.value = String(sp.proteins.indexOf(protein));
+    loadProtein(protein,variant);
+  }
 }
 
 // 深链解析：Explorer 的 Protein Structure 面板用 ?species=<name>&fas=<fas|acc>
@@ -247,111 +758,239 @@ function findSpecies(q) {
   return null;
 }
 
-async function showModel(p) {
-  if (!p) return;
-  const cls = plddtCls(p.plddt);
-  const ncbi = p.acc ? ` · <a href="https://www.ncbi.nlm.nih.gov/protein/${p.acc}" target="_blank">NCBI ${p.acc}</a>` : '';
-  const src = p.src ? ` · ${stT('source', '来源')} <b>${p.src}</b>` : '';
-  const part = p.full === false ? stT(' · domain segment', ' · 结构域片段') : '';
-  const vars = p.n_variants ? ` · ${p.n_variants} ${stT('variant(s)', '个变体')}` : '';
-  $('#infoLine').innerHTML =
-    `<b>${current.name}</b> · <a href="/viruspage/?name=${encodeURIComponent(current.name)}" target="_blank" rel="noopener">${stT('Virus profile →', '病毒档案 →')}</a> — ${p.product || '—'}${ncbi}${src}${part} · ` +
-    `${stT('Mean pLDDT: ', '平均 pLDDT: ')}<span class="${cls}">${p.plddt ?? stT('no record', '无记录')}</span>` +
-    (p.host ? stT(' · host: ', ' · 宿主: ') + p.host.replace(/_/g, ' ') : '') + vars +
-    ' · <span id="modeLine">' + stT('Loading…', '加载中…') + '</span>';
-  const engine = await initViewer($('#viewer'), p);
-  const ml = document.getElementById('modeLine');
-  if (ml) ml.textContent = engine === 'molstar' ? stT('Molstar full-atom', 'Molstar 全原子') :
-                           engine === '3dmol' ? stT('CA-trace backbone', 'CA-trace 骨架') : '';
+// Keep descriptive UI separate from the renderer, so language changes are cheap.
+let selectedModel = null, mode = '', pending = null, busy = false;
+function notice(state, text, retry) {
+  const banner = $('#notice');
+  banner.hidden = !state;
+  banner.dataset.state = state || '';
+  $('#message').textContent = text || '';
+  $('#retry').hidden = !retry;
+  $('#retry').onclick = retry || null;
+  $('#viewer').setAttribute('aria-busy', String(state === 'loading'));
 }
-
-function loadProtein(p) {
+function showLabels() {
+  label($('#detailsBtn'),stT('Model details','模型详情'));
+  label($('#toolsBtn'),stT('Viewer tools','查看器工具'));
+  label($('#expand'),$('#expand').getAttribute('aria-pressed')==='true' ? stT('Exit full screen','退出全屏') : stT('Full screen','全屏查看'));
+  if (!current || !selectedModel) return;
+  const p = selectedModel;
+  $('#toolbar').hidden = false;
+  $('#speciesName').textContent = current.name;
+  $('#profile').href = '/viruspage/?name='+encodeURIComponent(current.name);
+  label($('#profile'),current.name+' · '+stT('Virus profile','病毒档案'));
+  $('#protSel').title = $('#protSel').selectedOptions[0]?.title || '';
+  $('#source').textContent = p.src || '';
+  $('#source').hidden = !p.src;
+  $('#source').title = stT('Model source','模型来源');
+  $('#score').textContent = p.plddt ?? '—';
+  $('#score').className = plddtCls(p.plddt);
+  $('.score').hidden = p.plddt == null;
+  $('.score').title = stT('Mean pLDDT','平均 pLDDT');
+  const info = $('#infoLine');
+  info.replaceChildren();
+  function add(term, value) {
+    if (!value) return;
+    const field = element('span');
+    field.append(element('strong','',term+' '), value);
+    info.append(field);
+  }
+  add(stT('Protein','蛋白'),p.product);
+  if(p.segment) add(stT('Segment','节段'),p.segment);
+  if (p.acc && !p.acc.includes('_prot_')) {
+    const ncbi = element('a','',p.acc+' ↗');
+    ncbi.href = 'https://www.ncbi.nlm.nih.gov/protein/'+encodeURIComponent(p.acc);
+    ncbi.target = '_blank'; ncbi.rel = 'noopener';
+    add('NCBI',ncbi);
+  }
+  if (p.host) add(stT('Host','宿主'),p.host.replace(/_/g,' '));
+  if (p.full === false) add(stT('Coverage','覆盖范围'),stT('Domain segment','结构域片段'));
+  if (p.n_variants > 1) add(stT('Variants','变体'),String(p.n_variants));
+  const status = element('span');
+  status.id = 'modeLine';
+  status.textContent = mode === 'molstar' ? stT('Molstar full-atom','Molstar 全原子') :
+    mode === '3dmol' ? stT('CA-trace backbone','CA-trace 骨架') :
+    mode === 'error' ? stT('Unavailable','暂不可用') : stT('Loading…','加载中…');
+  add(stT('Viewer','查看器'),status);
+}
+function loadProtein(p, variant) {
   if (!p) return;
   currentProtein = p;
-  const sel = $('#varSel');
-  sel.innerHTML = '';
   const vs = p.variants || [];
-  if (vs.length) {
-    vs.forEach((v, i) => {
-      const o = document.createElement('option');
-      o.value = String(i);
-      o.textContent = `${v.src} · ${v.acc} · pLDDT ${v.plddt ?? '—'}${v.full === false ? stT(' · segment', ' · 片段') : ''}`;
-      sel.appendChild(o);
-    });
-    const bi = vs.findIndex(v => v.url === p.url && v.acc === p.acc);
-    sel.value = String(bi >= 0 ? bi : 0);
-    sel.disabled = false;
-  } else {
-    sel.innerHTML = '<option>—</option>';
-    sel.disabled = true;
-  }
-  showModel(p);
+  const sel = $('#varSel');
+  sel.replaceChildren(...vs.map((v,i) => new Option([v.src,v.acc,'pLDDT '+(v.plddt ?? '—'),
+    v.full === false ? stT('segment','片段') : ''].filter(Boolean).join(' · '),String(i))));
+  $('#variantField').hidden = sel.disabled = vs.length < 2;
+  const best = vs.findIndex(v => v.url === p.url && v.acc === p.acc);
+  sel.value = String(vs[variant] ? variant : Math.max(0,best));
+  rememberSelection();
+  showModel(vs[variant] ? {...p,...vs[variant]} : p);
 }
-
-function renderList(keyword) {
-  const list = $('#spList');
-  list.innerHTML = '';
-  const kw = (keyword || '').trim().toLowerCase();
-  const items = INDEX.species.filter(sp =>
-    !kw || vsMatches(kw, [sp.name, sp.family, sp.abbrev]));
-  const frag = document.createDocumentFragment();
-  for (const sp of items.slice(0, 400)) {
-    const d = document.createElement('div');
-    d.className = 'spItem' + (current && current.name === sp.name ? ' active' : '');
-    d.dataset.nm = sp.name;
-    d.innerHTML = `<div class="nm">${sp.name}</div>
-      <div class="meta"><span>${sp.family || '—'}</span><span class="cnt">${sp.count ?? sp.proteins.length} ${stT('proteins', '蛋白')}</span></div>`;
-    d.addEventListener('click', () => selectSpecies(sp));
-    frag.appendChild(d);
-  }
-  if (!items.length) list.innerHTML = '<div style="padding:14px;font-size:12px;color:#7a8699">' + stT('No matching species', '无匹配物种') + '</div>';
-  list.appendChild(frag);
+function releaseViewer() {
+  viewerInstance?.plugin?.dispose?.();
+  glviewer?.clear?.();
+  viewerInstance = glviewer = null;
+  $('#scene').replaceChildren();
 }
-
-fetch(DATA_URL).then(r => r.json()).then(idx => {
-  INDEX = idx;
-  const nModels = idx.count_models || idx.count_entries || '';
-  $('#statLine').textContent = `${idx.count_species}${stT(' plant virus species · ', ' 个植物病毒种 · ')}${idx.count_proteins}${stT(' proteins', ' 个蛋白')}` +
-    (nModels ? ` (${nModels} ${stT('structural models; best model selected per protein', '个结构模型，已按蛋白选最优')})` : '');
-  renderList('');
-  $('#search').addEventListener('input', (e) => renderList(e.target.value));
-  $('#protSel').addEventListener('change', (e) => {
-    const p = current.proteins.find(x => (x.fas || x.acc) === e.target.value);
-    loadProtein(p);
-  });
-  $('#varSel').addEventListener('change', (e) => {
-    if (!currentProtein) return;
-    const v = (currentProtein.variants || [])[Number(e.target.value)];
-    if (v) showModel({ ...currentProtein, ...v, n_variants: null });
-  });
-
-  // 深链：/structures3d/rvpsd.html?species=<name>&fas=<fas>[&acc=<acc>]
-  const qp = new URLSearchParams(location.search);
-  const wantSp = qp.get('species') || qp.get('virus');
-  if (wantSp) {
-    const hit = findSpecies(wantSp);
-    if (hit) {
-      const wantFas = qp.get('fas');
-      const wantAcc = qp.get('acc');
-      const want = wantFas
-        ? hit.proteins.find(p => p.fas === wantFas)
-        : (wantAcc ? (hit.proteins.find(p => p.acc === wantAcc)
-            || hit.proteins.find(p => (p.variants || []).some(v => v.acc === wantAcc))) : null);
-      $('#search').value = wantSp;
-      renderList(wantSp);
-      selectSpecies(hit, want);
-    } else {
-      $('#infoLine').textContent = stT('Species not found: ', '未找到物种：') + wantSp + stT(' (try a shorter keyword)', '（可尝试更短的关键词）');
-      renderList(wantSp);
+// Coalesce rapid selections. Never let an older async load overwrite the latest panel.
+async function showModel(p) {
+  selectedModel = pending = p;
+  mode = '';
+  showLabels();
+  $('#toolsBtn').disabled = true;
+  $('#toolsBtn').hidden = false;
+  notice('loading',stT('Loading structure…','正在加载结构…'));
+  if (busy) return;
+  busy = true;
+  try {
+    while (pending) {
+      const next = pending;
+      pending = null;
+      try {
+        const engine = await initViewer($('#scene'), next);
+        if (pending) continue;
+        mode = engine;
+        $('#toolsBtn').hidden = engine !== 'molstar';
+        $('#toolsBtn').disabled = engine !== 'molstar';
+        $('#toolsBtn').setAttribute('aria-pressed',String(!!viewerInstance?.plugin?.layout?.state?.showControls));
+        notice(null);
+      } catch (err) {
+        releaseViewer();
+        if (pending) continue;
+        mode = 'error';
+        notice('error',stT('Could not display this structure.','此结构暂时无法显示。'),()=>showModel(next));
+        console.warn('Viewer:',err);
+      }
+      showLabels();
     }
+  } finally { busy = false; }
+}
+$('#protSel').onchange = e => loadProtein(current.proteins[Number(e.target.value)]);
+$('#varSel').onchange = e => loadProtein(currentProtein,Number(e.target.value));
+$('#detailsBtn').onclick = () => {
+  const info = $('#infoLine');
+  info.hidden = !info.hidden;
+  $('#detailsBtn').setAttribute('aria-expanded',String(!info.hidden));
+};
+$('#toolsBtn').onclick = () => {
+  if (mode !== 'molstar') return;
+  const show = !viewerInstance.plugin.layout.state.showControls;
+  viewerInstance.canvas.toggleControls(show);
+  $('#toolsBtn').setAttribute('aria-pressed',String(show));
+};
+function syncScreen() {
+  $('#expand').setAttribute('aria-pressed', String(!!document.fullscreenElement || $('#main').classList.contains('focus-view')));
+  showLabels();
+}
+$('#expand').onclick = async () => {
+  const panel = $('#main');
+  if (document.fullscreenElement) await document.exitFullscreen();
+  else if (panel.classList.contains('focus-view')) panel.classList.remove('focus-view');
+  else {
+    try { await panel.requestFullscreen(); }
+    catch (_) { panel.classList.add('focus-view'); }
   }
+  syncScreen();
+};
+document.addEventListener('fullscreenchange',syncScreen);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if ($('#side').classList.contains('open')) picker(false,true);
+  else if ($('#main').classList.contains('focus-view')) { $('#main').classList.remove('focus-view'); syncScreen(); }
+  else if ($('#toolsBtn').getAttribute('aria-pressed')==='true') $('#toolsBtn').click();
+  else if (!$('#infoLine').hidden) $('#detailsBtn').click();
 });
+new ResizeObserver(() => {
+  if (mode === '3dmol') glviewer?.resize?.();
+  if (mode === 'molstar') viewerInstance?.plugin?.canvas3d?.requestResize?.();
+}).observe($('#viewer'));
+
+function updateStatLine(idx) {
+  const count = n => Number(n).toLocaleString('en-US');
+  const scope = idx.atlas;
+  const pair = (n,total) => count(n)+(total ? ' / '+count(total) : '');
+  const parts = [stT('With a model: ','有模型：')+pair(idx.count_proteins,scope?.proteins)+stT(' proteins',' 个蛋白'),
+    pair(idx.count_species,scope?.species)+stT(' species labels',' 个物种标签'),
+    stT('One file per protein','每个蛋白一个文件')];
+  $('#statLine').textContent = parts.join(' · ');
+}
+// Keep direct links and the hub's “Open in new tab” on the visible selection.
+function rememberSelection() {
+  const url = new URL(location.href);
+  url.searchParams.set('species',current.name);
+  url.searchParams.set('entry',$('#protSel').value);
+  for (const key of ['fas','acc']) {
+    if (currentProtein[key]) url.searchParams.set(key,currentProtein[key]);
+    else url.searchParams.delete(key);
+  }
+  if ($('#varSel').disabled) url.searchParams.delete('variant');
+  else url.searchParams.set('variant',$('#varSel').value);
+  history.replaceState(null,'',url);
+}
+function openInitial() {
+  const qp = new URLSearchParams(location.search);
+  const name = qp.get('species') || qp.get('virus');
+  if (!name) {
+    filterList();
+    if (results.length) selectSpecies(results[0]);
+    else notice('empty',stT('No species available.','暂无物种。'));
+    return;
+  }
+  const fas = qp.get('fas'), acc = qp.get('acc');
+  const matches = p => (acc && (p.atlas_id === acc || p.acc === acc)) || (fas && p.fas === fas);
+  const exact = (acc || fas) && INDEX.species.find(sp => sp.proteins.some(p => matches(p) &&
+    (sp.name === name || p.name_aliases?.includes(name))));
+  const linked = INDEX.species.find(sp=>sp.profile_links?.includes(name));
+  const hit = exact || linked || (INDEX.unmatched_profiles?.includes(name) ? null : findSpecies(name));
+  $('#search').value = hit?.name || name;
+  if (!hit) {
+    filterList();
+    notice('empty',stT('No linked model for this label. Choose another species.','该名称暂无关联模型，请重新选择。'));
+    return;
+  }
+  $('#search').value = '';
+  filterList(hit);
+  const chosen = hit.proteins.find(p => acc && (p.atlas_id === acc || p.acc === acc)) ||
+    hit.proteins.find(p => fas && p.fas === fas);
+  if ((fas || acc) && !chosen) {
+    notice('empty',stT('This record is unavailable. Select a species to browse.','该记录暂无可用文件，请选择物种浏览。'));
+    return;
+  }
+  selectSpecies(hit, chosen, qp.get('variant'));
+}
+async function loadIndex() {
+  notice('loading',stT('Loading library…','正在加载结构库…'));
+  try {
+    const response = await fetch(DATA_URL);
+    if (!response.ok) throw new Error('HTTP '+response.status);
+    INDEX = await response.json();
+    updateStatLine(INDEX);
+    const query = new URLSearchParams(location.search);
+    if ((query.has('species') || query.has('virus')) && !query.has('entry') && window.VirusSearch) await VirusSearch.load();
+    $('#search').disabled = false;
+    openInitial();
+    loadTaxonomy();
+  } catch (err) {
+    notice('error',stT('The library could not be loaded.','结构库加载失败。'),loadIndex);
+    console.warn('Library:',err);
+  }
+}
+document.addEventListener('pvdb:langchange', () => {
+  if (INDEX) {
+    updateStatLine(INDEX);
+    const top = $('#spList').scrollTop;
+    updateBrowser();
+    if (inTree()) drawTree(); else drawPage(pageNo);
+    $('#spList').scrollTop = top;
+  }
+  showLabels();
+  if (busy) notice('loading',stT('Loading structure…','正在加载结构…'));
+});
+if (window.VirusSearch) VirusSearch.load().then(() => {
+  if (INDEX && $('#search').value) filterList();
+});
+loadIndex();
 </script>
-<script src="/lib/ai-assistant.js?v=13" data-context="structures" defer>
-if(window.VirusSearch){VirusSearch.load().then(function(){
-  var el=document.getElementById('search')||document.querySelector('input');
-  try{ if(el&&el.value) renderList(el.value); }catch(e){}
-});}
-</script>
+<script src="/lib/ai-assistant.js?v=13" data-context="structures" defer></script>
 </body>
 </html>

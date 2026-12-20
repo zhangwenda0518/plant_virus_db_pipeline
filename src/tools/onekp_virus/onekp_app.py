@@ -280,7 +280,7 @@ def _virus_label(name):
                 extra.append(idx.canon[i])
                 break
         # 2) 缩写（短、无空格）
-        rev = _alias_reverse() if '_alias_reverse' in globals() else _build_alias_reverse()
+        rev = _alias_reverse()
         abbr = set()
         for i in ids:
             for k in rev.get(i, ()):

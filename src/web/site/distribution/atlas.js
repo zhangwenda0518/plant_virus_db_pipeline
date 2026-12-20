@@ -1,15 +1,16 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
-const db = window.PVDP_ATLAS;
-if (!db) {
-  $('message').textContent = '图谱文件缺失，请重新构建。 Atlas data missing; run build.py.';
-  return;
-}
 const params = new URLSearchParams(location.search);
 let zh = true;
 try { zh = (localStorage.getItem('pvdb_lang') || (location.protocol==='file:'?'zh':'en'))==='zh'; } catch {}
 const t = (cn,en) => zh ? cn : en;
+$('message').textContent = t('正在载入图谱…','Loading atlas…');
+const db = window.PVDP_ATLAS;
+if (!db) {
+  $('message').textContent = t('图谱文件缺失，请重新构建。','Atlas data missing; run build.py.');
+  return;
+}
 const n = x => x.toLocaleString('en-US');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => s.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g,' ').trim();
@@ -185,7 +186,8 @@ function displayLayer(){
   const info=states?t('EPPO 快照未分年。州省状态不外推到全国。','Undated EPPO snapshot. Regional entries are not national status.'):
     layer==='events'?t('通报包含根除及后续更新，不等于发生。','Reports include eradication and updates, not just detections.'):
     layer==='runs'?t('测序信号不等于感染。','Sequence signals do not establish infection.'):t('按登录号计数，并非独立疫情或流行率。','Accession counts, not independent outbreaks or prevalence.');
-  $('caption').textContent=`${n(total)} ${t('条记录','records')} · ${active.length} ${t('个国家/地区','countries/areas')}${missing?` (${missing} ${t('仅见表格','table only')})`:''} · ${info}`;
+  const captionText=`${n(total)} ${t('条记录','records')} · ${active.length} ${t('个国家/地区','countries/areas')}${missing?` (${missing} ${t('仅见表格','table only')})`:''} · ${info}`;
+  $('caption').textContent=captionText;
   detail();
 }
 $('layers').onclick=e=>{if(e.target.dataset.layer){layer=e.target.dataset.layer;year=0;focus='';displayLayer();}};

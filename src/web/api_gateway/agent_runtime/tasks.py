@@ -117,6 +117,27 @@ class TaskStore:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_agent_task_events_task ON agent_task_events(task_id, id)"
             )
+            # Retire legacy duplicate idempotency keys before enforcing uniqueness:
+            # keep the earliest row's key, clear later duplicates so no task is lost.
+            duplicates = conn.execute(
+                "SELECT token_id, idempotency_key FROM agent_tasks "
+                "WHERE idempotency_key<>'' GROUP BY token_id, idempotency_key HAVING COUNT(*)>1"
+            ).fetchall()
+            for dup in duplicates:
+                rows = conn.execute(
+                    "SELECT task_id FROM agent_tasks WHERE token_id=? AND idempotency_key=? "
+                    "ORDER BY created_at, rowid",
+                    (dup["token_id"], dup["idempotency_key"]),
+                ).fetchall()
+                for extra in rows[1:]:
+                    conn.execute(
+                        "UPDATE agent_tasks SET idempotency_key='' WHERE task_id=?",
+                        (extra["task_id"],),
+                    )
+            conn.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_agent_tasks_idempotency "
+                "ON agent_tasks(token_id, idempotency_key) WHERE idempotency_key<>''"
+            )
 
     # -- serialization ---------------------------------------------------
     @staticmethod
@@ -184,6 +205,7 @@ class TaskStore:
                     (task_id, token_id, kind, instructions, "queued", input_json, key, now, now),
                 )
             except sqlite3.IntegrityError:
+                conn.rollback()
                 row = conn.execute(
                     "SELECT * FROM agent_tasks WHERE token_id=? AND idempotency_key=?",
                     (token_id, key),

@@ -1,0 +1,12 @@
+[Unit]
+Description=PVDP artifact source version audit
+After=network.target primer-web.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3.8 /opt/plant_virus_db/primer_design_server/artifact_review.py /var/lib/pvdb-agent/agent_workspace.db
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/pvdb-agent
+PrivateTmp=true
+TimeoutStartSec=300

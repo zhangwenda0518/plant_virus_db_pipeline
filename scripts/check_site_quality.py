@@ -45,6 +45,7 @@ DYNAMIC_ROUTES = [
     # 301 跳转路由（不落文件，但引用合法）
     "/virus/", "/te/", "/te", "/uniprot3d/", "/uniprot3d", "/miRNA/", "/miRNA",
     "/methods.html", "/methods",  # 2026-12-06 并入 /help/#methods，nginx 301
+    "/hosts/", "/hosts",  # 301 → /relations/#hosts
 ]
 
 # nginx alias 型路由 → src/web/site/ 内路径（plant-virus.conf 同步维护）
@@ -98,7 +99,13 @@ def resolve_internal(url, page_dir):
     for prefix in STRIP_PREFIX_ROUTES:
         if path.startswith(prefix) and len(path) > len(prefix):
             fs = os.path.join(SP.DOCS_ROOT, path[len(prefix):].replace("/", os.sep))
-            return (fs, "file") if os.path.isfile(fs) else (None, "missing")
+            if os.path.isfile(fs):
+                return fs, "file"
+            if path.endswith("/"):
+                idx = os.path.join(fs, "index.html")
+                if os.path.isfile(idx):
+                    return idx, "dir-index"
+            return None, "missing"
     fs = os.path.join(SP.DOCS_ROOT, path.lstrip("/").replace("/", os.sep))
     if os.path.isfile(fs):
         return fs, "file"
@@ -149,7 +156,7 @@ def check_page(p):
         if "noindex" not in head:
             fail(tag + ": stub page missing robots noindex")
 
-    if "site-nav.js" not in src and rel != "index.html":
+    if not is_stub and "site-nav.js" not in src and rel != "index.html":
         fail(tag + ": site-nav.js not included")
 
     for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', head, re.S):
@@ -167,7 +174,8 @@ def check_page(p):
 
 def check_links():
     route_hits = file_hits = missing = 0
-    for root, _, files in os.walk(SP.DOCS_ROOT):
+    for root, dirs, files in os.walk(SP.DOCS_ROOT):
+        dirs[:] = [d for d in dirs if d != "__pycache__" and not d.startswith("backup-")]
         if "__pycache__" in root:
             continue
         for fn in files:
@@ -175,7 +183,15 @@ def check_links():
                 continue
             fs = os.path.join(root, fn)
             rel = os.path.relpath(fs, SP.DOCS_ROOT).replace(os.sep, "/")
+            # 下载中心保存的是第三方监管页面快照，其中的根相对链接属于原站。
+            if rel.startswith("downloads/regulatory/"):
+                continue
             src = read(fs)
+            # Markup inside <script>/<style>/comments is not a rendered link and
+            # routinely contains JS string concatenation fragments.
+            src = re.sub(r"<!--.*?-->", "", src, flags=re.S)
+            src = re.sub(r"<script\b[^>]*>.*?</script>", "", src, flags=re.S | re.I)
+            src = re.sub(r"<style\b[^>]*>.*?</style>", "", src, flags=re.S | re.I)
             for m in re.finditer(r'(?:href|src)="([^"]+)"', src):
                 u = m.group(1)
                 if u.startswith(("http://", "https://", "mailto:", "javascript:", "data:", "#")):
@@ -240,13 +256,13 @@ def main():
 
     # F. web-root hygiene
     for root, dirs, files in os.walk(SP.DOCS_ROOT):
+        for d in list(dirs):
+            if d == "__pycache__":
+                fail("F __pycache__ in web root: %s" % os.path.relpath(os.path.join(root, d), SP.DOCS_ROOT))
         dirs[:] = [d for d in dirs if d != "__pycache__"]
         for fn in files:
             if JUNK_RE.search(fn):
                 fail("F junk in web root: %s" % os.path.relpath(os.path.join(root, fn), SP.DOCS_ROOT))
-        for d in list(dirs):
-            if d == "__pycache__":
-                fail("F __pycache__ in web root: %s" % os.path.relpath(os.path.join(root, d), SP.DOCS_ROOT))
 
     # G. JSON parse
     for root, dirs, files in os.walk(SP.DOCS_ROOT):

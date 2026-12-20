@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>全球作物气候适宜性图谱</title>
 <style>__STYLE__</style></head>
-<body><header><div><div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#155e4b"/><path d="M8 24Q4 10 27 6Q28 27 11 26L23 11Z" fill="#dcf4b2"/></svg>全球作物气候图谱<span>12 种作物　/　36 个图层</span></div><nav><a href="#analysis">情景统计</a><a href="#source" id="sourceBtn">数据说明</a><a href="https://doi.org/10.5281/zenodo.8407962" target="_blank" rel="noopener">Zenodo ↗</a></nav></div></header>
+<body><header><div><div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#155e4b"/><path d="M8 24Q4 10 27 6Q28 27 11 26L23 11Z" fill="#dcf4b2"/></svg>全球作物气候图谱<span>12 种作物　/　36 个图层</span></div><nav><a href="#catalog">数据目录</a><a href="#source" id="sourceBtn">数据说明</a><a href="https://doi.org/10.5281/zenodo.8407962" target="_blank" rel="noopener">Zenodo ↗</a></nav></div></header>
 <main>
 <section id="selectCrop" aria-label="作物选择">
   <div class="finder"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="6"/><path d="M12 12L18 18"/></svg>
@@ -25,6 +25,12 @@
 <p class="sub" id="tableNote"></p>
 <div class="tableWrap"><table><thead><tr><th>作物</th><th>历史基线</th><th>RCP 4.5</th><th>RCP 8.5</th><th>共同有效像元</th></tr></thead><tbody id="cropRows"></tbody></table></div>
 </article>
+<article style="margin-top:18px" id="catalog"><h2>其他公开数据集 · 尚未载入地图</h2>
+<p>当前地图仅展示 Gardner 等的 12 种作物。以下为独立数据源目录，不计入已加载图层。</p>
+<details><summary>Zabel v3.0 · 23 个作物类别 · 综合土地适宜性</summary>
+<p>包含土壤、地形和灌溉条件，并非单纯气候评分。1980–2009 至 2070–2099，RCP 2.6 / 8.5。春麦和冬麦分别列出，不能按两个物种计数。<a href="https://zenodo.org/records/5982577">查看数据说明 ↗</a></p></details>
+<details><summary>Wang &amp; Dong · 17 种作物 · 1 km 全球适宜性</summary>
+<p>2024 及 2041–2060、2061–2080、2081–2100。未来采用四种 SSP 情景。逐种清单待核实，不能直接与当前 RCP 图层相减。<a href="https://zenodo.org/records/17666722">查看数据说明 ↗</a></p></details></article>
 <details id="source"><summary>数据来源、计算与限制</summary><p>Gardner, A. S., Trew, B. T., Maclean, I. M. D., Sharma, M. D. & Gaston, K. J. (2023). <a href="https://doi.org/10.5281/zenodo.8407962">Data on global crop diversity and crop suitability maps</a>, v1, Zenodo. 来自 importantcrops.zip 的 12 种作物。<span id="sourceNames"></span>图层表示各期平均评分，不是实际种植面积、概率或产量。未来情景不等于已发生变化。</p><p>保留原始 1,486 × 621 浮点网格，WGS 84 / NSIDC EASE-Grid 2.0 Global（EPSG:6933）。每格约 546.36 km²。地图按原始像元着色；蓝灰色为无数据，米色为低值或零。坐标为像元中心。国界采用 <a href="https://www.naturalearthdata.com/">Natural Earth</a> 1:110m 简化边界，仅作定位参考。</p><p>作物英文名沿用原始文件名。中文名、别名及拉丁学名仅为检索与显示辅助，不能据此推断原作者分别建模了该属的所有物种或具体品种。香蕉的有效像元范围与其他作物不同，本页只在同一作物内部比较共同有效像元。</p><p id="samples"></p><p>默认 0.60 取自数据集说明中作物多样性计数的门槛，仅作浏览参考，不是独立验证的作物种植阈值。面积为本演示按像元面积汇总的近似值，未按海岸线、耕地或保护地扣减。纬度按像元中心绝对纬度分组，两侧半球合并。更改阈值只影响面积统计，不改变原图。</p><p>差值图逐格计算右侧评分减左侧评分，仅在所选两个图层都有数据时显示。为突出小幅变化，色带在 ±0.30 截止，点选可查看未截断的差值（保留三位小数）。</p><p>这是本地交互展示，未重新训练模型。原始记录允许公开下载，页面未明确标注再分发许可；公开转载前请核实作者授权。</p></details>
 <footer>数据：Gardner et al. (2023)　·　<a href="https://doi.org/10.5281/zenodo.8407962">doi:10.5281/zenodo.8407962</a>　·　仅作本地阅览</footer></main>
 <script>__APP__</script>

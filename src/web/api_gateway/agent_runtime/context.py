@@ -3,11 +3,15 @@
 
 Long browser conversations are bounded before they reach the LLM:
 
-* if total history characters exceed ``max_chars`` (default 6000), older turns
+* if total history characters exceed ``max_chars`` (default 1000000), older turns
   are summarized and only recent turns are kept verbatim;
 * an optional ``llm_summarize(older_messages)`` callable may produce a compact
   summary preserving goals, constraints, tool IDs, task IDs, file paths and
   evidence;
+* a previously persisted ``prior_summary`` can be passed back in. It is merged
+  with the newly excluded turns instead of re-summarizing the same older
+  messages on every follow-up question; ``summarized_upto`` reports the highest
+  message id covered by the new summary so callers can persist a watermark;
 * if the summarizer fails, returns nothing, or returns junk, a deterministic
   fallback extracts lines containing IDs, statuses, paths, URLs and numbers so
   task results are never silently dropped.
@@ -17,9 +21,16 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Dict, List, Optional
 
-DEFAULT_MAX_CHARS = 6000
+DEFAULT_MAX_CHARS = 1_000_000
 DEFAULT_KEEP_RATIO = 0.45
 MAX_SUMMARY_CHARS = 1600
+# Large budgets are allowed to keep a proportionally larger rolling summary.
+MAX_SUMMARY_CHARS_LARGE = 12000
+
+
+def _summary_cap(max_chars: int) -> int:
+    """Summary length limit: 1600 chars for small budgets, up to 12000 for 1M."""
+    return max(MAX_SUMMARY_CHARS, min(MAX_SUMMARY_CHARS_LARGE, int(max_chars * 0.03)))
 
 _KEY_RE = re.compile(
     r"(?i)("
@@ -35,8 +46,8 @@ _KEY_RE = re.compile(
 )
 
 
-def _clean_items(history: Any) -> List[Dict[str, str]]:
-    out: List[Dict[str, str]] = []
+def _clean_items(history: Any) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
     if not isinstance(history, list):
         return out
     for item in history:
@@ -45,8 +56,21 @@ def _clean_items(history: Any) -> List[Dict[str, str]]:
         role = item.get("role")
         content = item.get("content")
         if role in ("user", "assistant") and isinstance(content, str) and content.strip():
-            out.append({"role": role, "content": content})
+            entry: Dict[str, Any] = {"role": role, "content": content}
+            mid = item.get("id")
+            if isinstance(mid, bool):
+                mid = None
+            if isinstance(mid, int):
+                entry["id"] = mid
+            elif isinstance(mid, str) and mid.isdigit():
+                entry["id"] = int(mid)
+            out.append(entry)
     return out
+
+
+def _public_items(items: List[Dict[str, Any]]) -> List[Dict[str, str]]:
+    """Drop internal message ids before items go to the LLM."""
+    return [{"role": i["role"], "content": i["content"]} for i in items]
 
 
 def _fallback_summary(older: List[Dict[str, str]], budget: int) -> str:
@@ -82,14 +106,24 @@ def compress_history(
     max_chars: int = DEFAULT_MAX_CHARS,
     llm_summarize: Optional[Callable[[List[Dict[str, str]]], Optional[str]]] = None,
     emit: Optional[Callable[[str, Dict[str, Any]], None]] = None,
+    prior_summary: str = "",
 ) -> Dict[str, Any]:
+    """Compress history above ``max_chars``.
+
+    ``prior_summary`` is an optional rolling summary from an earlier turn. When
+    compression runs it is merged with the newly excluded older messages, and
+    ``summarized_upto`` is the id of the newest message folded into the summary
+    (``None`` when nothing new was summarized or the input carries no ids).
+    """
     items = _clean_items(history)
-    before = sum(len(i["content"]) for i in items)
+    prior = str(prior_summary or "").strip()
+    before = sum(len(i["content"]) for i in items) + len(prior)
     if not items or before <= max(200, int(max_chars)):
         return {
-            "items": items, "summary": "", "compressed": False, "method": "none",
+            "items": _public_items(items), "summary": prior, "compressed": False, "method": "none",
             "before_chars": before, "after_chars": before,
             "removed_messages": 0, "kept_messages": len(items), "events": [],
+            "summarized_upto": None,
         }
     events: List[Dict[str, Any]] = []
     if emit:
@@ -100,6 +134,11 @@ def compress_history(
         except Exception:
             pass
     recent_budget = max(300, int(max_chars * DEFAULT_KEEP_RATIO))
+    # Small budgets keep at most the last 6 messages; a large budget keeps
+    # every recent message that fits (bounded so floods of tiny turns cannot
+    # bloat the prompt).
+    max_keep = max(6, min(400, int(recent_budget // 1500)))
+    summary_cap = _summary_cap(int(max_chars))
     split = len(items)
     recent_chars = 0
     # Always keep at least the latest turn (truncate it below if oversized).
@@ -109,7 +148,7 @@ def compress_history(
             break
         recent_chars += cand
         split -= 1
-        if len(items) - split >= 6:
+        if len(items) - split >= max_keep:
             break
     older = items[:split]
     recent = [dict(i) for i in items[split:]]
@@ -119,27 +158,37 @@ def compress_history(
         if len(r["content"]) > per_recent:
             r["content"] = r["content"][:max(1, per_recent - 1)] + "…"
 
-    summary = ""
+    summary = prior
     method = "none"
+    summarized_upto = None
     if older:
+        summary = ""
+        summary_input: List[Dict[str, Any]] = []
+        if prior:
+            summary_input.append({"role": "assistant",
+                                  "content": "Existing summary of earlier turns:\n" + prior})
+        summary_input.extend(older)
         if llm_summarize is not None:
             try:
-                candidate = llm_summarize(older)
+                candidate = llm_summarize(summary_input)
                 if isinstance(candidate, str):
                     candidate = candidate.strip()
                 if candidate and isinstance(candidate, str):
-                    summary = candidate[:MAX_SUMMARY_CHARS]
+                    summary = candidate[:summary_cap]
                     method = "llm"
             except Exception:
                 summary = ""
                 method = "none"
         if not summary:
-            budget = max(240, min(MAX_SUMMARY_CHARS, int(max_chars * 0.35)))
-            summary = _fallback_summary(older, budget)
+            budget = max(240, min(summary_cap, int(max_chars * 0.35)))
+            summary = _fallback_summary(summary_input, budget)
             method = "fallback"
+        ids = [i["id"] for i in older if isinstance(i.get("id"), int)]
+        if ids:
+            summarized_upto = max(ids)
     after = len(summary) + sum(len(r["content"]) for r in recent)
     result = {
-        "items": recent,
+        "items": _public_items(recent),
         "summary": summary,
         "compressed": bool(older),
         "method": method,
@@ -147,6 +196,7 @@ def compress_history(
         "after_chars": after,
         "removed_messages": len(older),
         "kept_messages": len(recent),
+        "summarized_upto": summarized_upto,
     }
     if emit:
         end_payload = {

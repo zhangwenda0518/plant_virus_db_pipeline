@@ -1,0 +1,10 @@
+[Unit]
+Description=Recheck PVDP project version baselines
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

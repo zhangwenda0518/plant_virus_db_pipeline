@@ -74,7 +74,9 @@ def test_non_plant_realms_are_excluded(tree):
     forbidden = {"Adnaviria", "Duplodnaviria", "Ribozyviria", "Varidnaviria"}
     roots = {root["name"] for root in tree["roots"]}
     assert not (roots & forbidden)
-    assert len(tree["non_plant"]) == 3
+    # 2026-12-20 rebuild: current plant_scope contains 5 non-plant contaminant
+    # species (previously 3 in the stale 2026-11-22 tree).
+    assert len(tree["non_plant"]) == 5
     assert {item["realm"] for item in tree["non_plant"]} <= forbidden
 
 

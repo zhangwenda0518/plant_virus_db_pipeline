@@ -1,7 +1,7 @@
 # pvdb_build — PVDB 数据库构建工具链
 
 构建 `pvdb-vX.Y` 数据库目录（`seq/ hmm/ meta/ cdd/ bfvd/`），产物与
-[src/db_builder/orf_annotation/pvdb_annotate.py](../../src/db_builder/orf_annotation/pvdb_annotate.py) 的
+[src/db_builder/orf_annotation/pvdb_annotate.py](../../orf_annotation/pvdb_annotate.py) 的
 `paths()` 布局一一对应。
 
 ## 脚本清单

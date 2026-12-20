@@ -3830,7 +3830,6 @@ def read_fasta_metadata(path: Path) -> Dict[str, OrfMeta]:
     sequence_length = 0
 
     def finish() -> None:
-        nonlocal current_id, sequence_length
         if current_id is None:
             return
         if current_id in metadata:

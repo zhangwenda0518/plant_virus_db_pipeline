@@ -69,43 +69,37 @@ def test_every_card_desc_is_well_formed() -> None:
 
 def test_taxa_card_layout() -> None:
     soup = BeautifulSoup(HOME.read_text(encoding="utf-8"), "html.parser")
-    hits = [card for card in soup.select(".card")
-            if (card.select_one("a.card-hit") or {}).get("href") == "/taxa/"]
+    hits = soup.select('a.pv-metric[href="/taxa/"]')
     assert len(hits) == 1
     card = hits[0]
     children = [(node.name, tuple(node.get("class") or []))
                 for node in card.find_all(recursive=False)]
-    assert children == [
-        ("a", ("card-hit",)),
-        ("div", ("hd",)),
-        ("div", ("desc",)),
-        ("p", ("sum",)),
-    ]
-    desc = card.select_one(".desc")
-    # /taxa/ 的默认 scope 是全部科属种（5,478 个物种页 / 265 个属 / 100 个科级条目）。
-    assert desc.get("data-i18n", "").endswith("265 个属")
-    assert "5,478" in desc.get_text() and "100 family entries" in desc.get_text()
-    assert "2,645" not in desc.get_text()
+    assert [name for name, _ in children] == ["div", "svg"]
+    body = card.find("div", recursive=False)
+    assert body.find("b").get_text(strip=True) == "5,478"
+    assert body.find("strong").get("data-i18n") == "Species pages|物种页面"
+    small = body.find("small")
+    assert small and "Browse taxonomy" in small.get_text()
 
 
 def test_internal_data_cards_are_admin_only() -> None:
-    """SRA STAT / Serratus Discovery cards are internal: admin account only.
+    """Serratus Discovery (and any SRA metric that is present) is admin-only.
 
-    The cards must ship with ``admin-only`` (default hidden by CSS) and the
-    role attribute is set by ``/lib/mode.js`` only after whoami confirms
+    Each internal metric must ship with ``admin-only`` (default hidden by CSS)
+    and ``/lib/mode.js`` sets ``data-pvdb-admin="1"`` only after whoami confirms
     ``is_admin``.  A missing class would leak the entries to guests.
     """
     html = HOME.read_text(encoding="utf-8")
     soup = BeautifulSoup(html, "html.parser")
     cards = {}
-    for card in soup.select(".card"):
-        hit = card.select_one("a.card-hit")
-        if hit is not None and hit.get("href") in ("/sra/", "/serratus/"):
-            cards[hit["href"]] = card
-    assert set(cards) == {"/sra/", "/serratus/"}
+    for card in soup.select("a.pv-metric"):
+        href = card.get("href")
+        if href in ("/sra/", "/serratus/"):
+            cards[href] = card
+    assert "/serratus/" in cards
     for href, card in cards.items():
         assert "admin-only" in (card.get("class") or []), href
     assert ('html:not([data-pvdb-admin="1"]) .admin-only'
             '{display:none!important}') in html
-    assert ('html[data-pvdb-admin="1"] .card.admin-only'
-            '{display:flex!important}') in html
+    # The base .pv-metric rule restores flex display once the admin attribute is set.
+    assert re.search(r'\.pv-metric\{[^}]*display:flex', html)

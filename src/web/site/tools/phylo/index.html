@@ -37,8 +37,8 @@ button:hover,.file-btn:hover{background:#f0f7f4}
 .file-btn input{display:none}
 .status{font-size:12.5px;color:var(--muted);min-height:18px;flex-basis:100%}
 .status.error{color:#b42318}
-.workspace{display:flex;gap:18px;align-items:flex-start;margin-bottom:18px}
-.workspace .viewer-layout{flex:1 1 auto;min-width:0;margin-bottom:0}
+.workspace{display:flex;flex-direction:column;gap:18px;margin-bottom:18px}
+.workspace .viewer-layout{width:100%;min-width:0;margin-bottom:0}
 .viewer-layout{display:flex;gap:18px;align-items:stretch;margin-bottom:18px}
 .viewer-layout .card{margin-bottom:0}
 .control-card{flex:0 0 300px;min-width:0;padding:14px;display:flex;flex-direction:column}
@@ -60,43 +60,48 @@ button:hover,.file-btn:hover{background:#f0f7f4}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .sw{width:14px;height:8px;border-radius:2px;background:#3f83bf;display:inline-block}
 .sw.link{background:linear-gradient(90deg,#dfe8f5,#a8cbe8,#5fb0cf,#4db56a,#eda238)}
-.build-card{flex:0 0 410px;min-width:0;padding:16px 18px;margin-bottom:0;order:-1}
+.build-card{min-width:0;padding:16px 18px;margin-bottom:0}
 .build-head h2{margin:0;font-family:var(--sans);font-size:18px;color:#1a5276}
-.build-head p{margin:6px 0 14px;color:var(--muted);font-size:12.5px;line-height:1.55}
-.build-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.build-head p{margin:6px 0 14px;color:var(--muted);font-size:12.5px;line-height:1.55;max-width:1100px}
+.build-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.build-col{display:flex;flex-direction:column;min-width:0}
+.build-col:first-child #seqInput{flex:1 1 auto}
 .block-label{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 #seqInput{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:#fbfcfd;padding:10px 12px;font-family:var(--mono);font-size:12px;line-height:1.45;color:var(--ink)}
 .build-meta{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--muted);margin-top:6px}
 .ref-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:8px;align-items:end}
 .ref-grid .field{font-size:12px;color:var(--muted);gap:4px;display:flex;flex-direction:column;min-width:0}
 .ref-grid select,.ref-grid input{max-width:100%;width:100%}
-.ref-grid button{align-self:stretch;white-space:nowrap;grid-column:1/-1}
+.ref-grid button{align-self:end;white-space:nowrap;grid-column:1/-1}
 .build-card .hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;max-height:120px;overflow:auto}
 .chip{font-family:var(--mono);font-size:10.5px;background:#eef5f1;border:1px solid #d8e6dd;border-radius:999px;padding:2px 7px;color:#2c3e50}
-.build-actions{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.build-actions .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);width:100%}
-.build-actions .tree-method select{max-width:none;width:100%}
-.build-actions button{width:100%}
-.build-actions .status{flex:1 1 100%;min-width:0}
-@media(max-width:1200px){
-  .workspace{flex-direction:column}
-  .workspace .build-card{flex:none;width:100%;order:-1}
-  .build-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
-  .ref-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
-  .ref-grid .field{flex-direction:row;align-items:center;min-width:0}
-  .ref-grid select,.ref-grid input{width:auto;flex:1 1 auto;min-width:0}
-  .ref-grid .field:nth-child(3){grid-column:1/2}
-  .ref-grid .field:nth-child(3) input{flex:0 0 90px;width:90px}
-  .ref-grid button{grid-column:2/3;width:100%}
-  .build-actions{align-items:center}
-  .build-actions .field{flex-direction:row;align-items:center;width:auto}
-  .build-actions .tree-method select{max-width:220px;width:auto}
-  .build-actions button{width:auto}
-  .build-actions .status{flex:1;min-width:180px}
+.build-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.build-actions .field{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:12px;color:var(--muted);width:auto}
+.build-actions .tree-method select{max-width:220px;width:auto}
+.build-actions button{width:auto}
+.build-actions .status{flex:1;min-width:180px}
+@media(max-width:900px){
+  .page{padding:16px}
+  .viewer-layout{flex-direction:column}
+  .control-card{flex:0 0 auto;max-height:none;width:100%}
+  .control-host{max-height:360px}
+  .control-host .aptx-panel{height:auto!important;max-height:360px!important}
+  #treeBox{height:70vh;min-height:420px}
+  h1{font-size:26px}
+  .build-grid{grid-template-columns:1fr}
+  .ref-grid{grid-template-columns:minmax(0,1fr)}
+  .ref-grid .field{flex-direction:column;align-items:stretch}
+  .ref-grid select,.ref-grid input{width:100%;flex:none}
+  .ref-grid .field:nth-child(3){grid-column:auto}
+  .ref-grid .field:nth-child(3) input{width:100%;flex:none}
+  .ref-grid button{grid-column:auto;width:100%}
+  .build-actions{align-items:stretch}
+  .build-actions .field{flex-direction:column;align-items:stretch;gap:4px;width:100%}
+  .build-actions .tree-method select{max-width:none;width:100%}
+  .build-actions button{width:100%}
+  .build-actions .status{flex:1 1 100%;min-width:0}
 }
-@media(max-width:900px){.build-grid{grid-template-columns:1fr}.ref-grid .field{flex-direction:column;align-items:stretch}.ref-grid .field:nth-child(3){grid-column:auto}.ref-grid button{grid-column:1/-1}}
-@media(max-width:900px){.page{padding:16px}.viewer-layout{flex-direction:column}.control-card{flex:0 0 auto;max-height:none;width:100%}.control-host{max-height:360px}.control-host .aptx-panel{height:auto!important;max-height:360px!important}#treeBox{height:70vh;min-height:420px}h1{font-size:26px}}
 </style>
 </head>
 <body>
@@ -127,29 +132,6 @@ button:hover,.file-btn:hover{background:#f0f7f4}
   </section>
 
   <div class="workspace">
-    <div class="viewer-layout">
-    <section class="card control-card">
-      <div class="control-head"><h2 data-i18n="Viewer controls|查看器控制">Viewer controls</h2></div>
-      <div class="control-host" id="controlHost" data-i18n-skip>
-        <div class="control-host-empty" data-i18n="Controls appear after a tree is loaded.|树加载后显示控制面板。">Controls appear after a tree is loaded.</div>
-      </div>
-    </section>
-    <section class="card viewer-card">
-      <div class="viewer-head">
-        <h2 data-i18n="Tree &amp; genome overlay|树与基因组叠加">Tree &amp; genome overlay</h2>
-        <div class="meta" id="meta">–</div>
-      </div>
-      <div id="treeBox" data-i18n-skip>
-        <div id="empty" data-i18n-html="Load a Newick tree to start.&lt;br /&gt;The demo includes 17 taxa, 141 genes and 129 homology links.|加载一棵 Newick 树开始。&lt;br /&gt;示例包含 17 个分类单元、141 个基因与 129 条同源连线。">Load a Newick tree to start.<br />The demo includes 17 taxa, 141 genes and 129 homology links.</div>
-      </div>
-      <div class="legend">
-        <span><i class="sw"></i> <span data-i18n="gene / ORF|基因 / ORF">gene / ORF</span></span>
-        <span><i class="sw link"></i> <span data-i18n="protein identity (30 → 100%)|蛋白同一性（30 → 100%）">protein identity (30 → 100%)</span></span>
-        <span><i class="sw" style="background:#e8c6d0"></i> <span data-i18n="genus band|属色带">genus band</span></span>
-      </div>
-    </section>
-    </div>
-
     <section class="card build-card">
       <div class="build-head">
         <div>
@@ -173,26 +155,49 @@ button:hover,.file-btn:hover{background:#f0f7f4}
           </div>
           <div class="hint" id="refStatus" data-i18n="Reference catalog loads from Plant_Virus_Ref.fasta + Ref.Info.tsv.|参考目录来自 Plant_Virus_Ref.fasta + Ref.Info.tsv。">Reference catalog loads from Plant_Virus_Ref.fasta + Ref.Info.tsv.</div>
           <div class="chips" id="refList"></div>
+        <div class="build-actions">
+          <label class="field tree-method"><span data-i18n="Trim|修剪">Trim</span>
+            <select id="trimMethod">
+              <option value="trimal" selected>trimAl wasm (-gt 0.8 -st 0.005)</option>
+              <option value="gap" data-i18n="Gap filter only|仅 gap 过滤">Gap filter only</option>
+            </select>
+          </label>
+          <label class="field tree-method"><span data-i18n="Tree method|建树方法">Tree method</span>
+            <select id="treeMethod">
+              <option value="fasttree" selected>FastTree (GTR+Gamma, wasm)</option>
+              <option value="nj" data-i18n="NJ quick tree|NJ 快速树">NJ quick tree</option>
+            </select>
+          </label>
+          <button id="buildTree" class="primary" data-i18n="3 · Align, trim &amp; build tree|3 · 比对、修剪并建树">3 · Align, trim &amp; build tree</button>
+          <button id="downloadAlignment" class="ghost" disabled data-i18n="Download aligned FASTA|下载比对 FASTA">Download aligned FASTA</button>
+          <span id="buildStatus" class="status">MUSCLE wasm → trimAl wasm → FastTree wasm / NJ</span>
+        </div>
         </div>
       </div>
-      <div class="build-actions">
-        <label class="field tree-method"><span data-i18n="Trim|修剪">Trim</span>
-          <select id="trimMethod">
-            <option value="trimal" selected>trimAl wasm (-gt 0.8 -st 0.005)</option>
-            <option value="gap" data-i18n="Gap filter only|仅 gap 过滤">Gap filter only</option>
-          </select>
-        </label>
-        <label class="field tree-method"><span data-i18n="Tree method|建树方法">Tree method</span>
-          <select id="treeMethod">
-            <option value="fasttree" selected>FastTree (GTR+Gamma, wasm)</option>
-            <option value="nj" data-i18n="NJ quick tree|NJ 快速树">NJ quick tree</option>
-          </select>
-        </label>
-        <button id="buildTree" class="primary" data-i18n="3 · Align, trim &amp; build tree|3 · 比对、修剪并建树">3 · Align, trim &amp; build tree</button>
-        <button id="downloadAlignment" class="ghost" disabled data-i18n="Download aligned FASTA|下载比对 FASTA">Download aligned FASTA</button>
-        <span id="buildStatus" class="status">MUSCLE wasm → trimAl wasm → FastTree wasm / NJ</span>
+    </section>
+
+    <div class="viewer-layout">
+    <section class="card control-card">
+      <div class="control-head"><h2 data-i18n="Viewer controls|查看器控制">Viewer controls</h2></div>
+      <div class="control-host" id="controlHost" data-i18n-skip>
+        <div class="control-host-empty" data-i18n="Controls appear after a tree is loaded.|树加载后显示控制面板。">Controls appear after a tree is loaded.</div>
       </div>
     </section>
+    <section class="card viewer-card">
+      <div class="viewer-head">
+        <h2 data-i18n="Tree &amp; genome overlay|树与基因组叠加">Tree &amp; genome overlay</h2>
+        <div class="meta" id="meta">–</div>
+      </div>
+      <div id="treeBox" data-i18n-skip>
+        <div id="empty" data-i18n-html="Load a Newick tree to start.&lt;br /&gt;The demo includes 17 taxa, 141 genes and 129 homology links.|加载一棵 Newick 树开始。&lt;br /&gt;示例包含 17 个分类单元、141 个基因与 129 条同源连线。">Load a Newick tree to start.<br />The demo includes 17 taxa, 141 genes and 129 homology links.</div>
+      </div>
+      <div class="legend">
+        <span><i class="sw"></i> <span data-i18n="gene / ORF|基因 / ORF">gene / ORF</span></span>
+        <span><i class="sw link"></i> <span data-i18n="protein identity (30 → 100%)|蛋白同一性（30 → 100%）">protein identity (30 → 100%)</span></span>
+        <span><i class="sw" style="background:#e8c6d0"></i> <span data-i18n="genus band|属色带">genus band</span></span>
+      </div>
+    </section>
+    </div>
   </div>
 
   <section class="card info">
@@ -209,7 +214,7 @@ button:hover,.file-btn:hover{background:#f0f7f4}
 <script src="vendor/archaeopteryx/forester.js"></script>
 <script src="vendor/archaeopteryx/jspdf.umd.min.js"></script>
 <script src="vendor/archaeopteryx/svg2pdf.umd.min.js"></script>
-<script src="vendor/archaeopteryx/archaeopteryx.js?v=20261218e"></script>
+<script src="vendor/archaeopteryx/archaeopteryx.js?v=20261220b"></script>
 <script type="module">
   import { Canvg } from './vendor/archaeopteryx/canvg.js';
   window.Canvg = Canvg;
@@ -217,7 +222,7 @@ button:hover,.file-btn:hover{background:#f0f7f4}
   import './workflow.js?v=20261205t';
   // gene labels are drawn by the patched archaeopteryx.js
 </script>
-<script src="/lib/local-workbench.js?v=20261218d"></script>
-<script src="/lib/local-tool-bridge.js?v=20261218c"></script>
+<script src="/lib/local-workbench.js?v=1271c472bb31"></script>
+<script src="/lib/local-tool-bridge.js?v=b73291fc6959"></script>
 </body>
 </html>

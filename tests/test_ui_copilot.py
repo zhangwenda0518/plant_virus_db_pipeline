@@ -165,6 +165,34 @@ def test_confirm_request_approve_redeem_one_time_and_owner_scoped(tmp_path):
     assert "confirm_token" not in r.get_json()
 
 
+def test_default_forwarder_blocks_redirects(monkeypatch):
+    seen = []
+
+    class RedirectResp:
+        status_code = 302
+        headers = {}
+        text = ""
+
+        def json(self):
+            return {}
+
+        def close(self):
+            pass
+
+    class FakeSession:
+        def post(self, url, **kwargs):
+            seen.append(kwargs)
+            return RedirectResp()
+
+    monkeypatch.setattr(ui_copilot.requests, "Session", lambda: FakeSession())
+    forward = ui_copilot._default_forwarder(
+        "key", "https://api.deepseek.com/v1/chat/completions", "model", 100)
+    status, body = forward({"messages": []})
+    assert status == 502
+    assert "redirect" in body["error"]["message"].lower()
+    assert seen and seen[0]["allow_redirects"] is False
+
+
 def test_agent_chat_registers_ui_copilot_routes(tmp_path):
     import agent_chat
     app = Flask(__name__)

@@ -263,8 +263,10 @@ DATASETS = [
 
     # ============ hosts 宿主分析 ============
     dict(id='hosts.range', path='data/site/host_analysis/virus_host_range.tsv', format='tsv',
-         description='Host range per virus species: number of host plants and the full host list '
-                     '(join Host_List names to hosts.taxonomy for NCBI taxids).',
+         description='Host range per virus species: Num_Hosts counts semicolon-separated Host_List '
+                     'entries (not deduplicated species; may include genus-/family-level labels, '
+                     'synonyms, typos and unidentified plant). Join Host_List names to hosts.taxonomy '
+                     'for NCBI taxids; treat rows as recorded host labels, not verified host range.',
          pk='Species', filter=['Family', 'Host_Range'], search=['Species', 'Host_List'], numeric=['Num_Hosts']),
     dict(id='hosts.range-summary', path='data/site/host_analysis/virus_host_range_summary.tsv', format='tsv',
          description='Host-range aggregate per virus family (46 families).',
@@ -364,14 +366,19 @@ DATASETS = [
 
     # ============ network 关系网络 ============
     dict(id='network.triplets', path=None, format='custom', records=_network_triplets,
-         description='1,375 virus-vector-host transmission triplets with resolved transmission mode.',
+         description='Curated/literature virus-vector-host transmission triplets from network.json '
+                     '(read evidence_status from vectors.triplets before treating any row as validated).',
          filter=['mode'], search=['virus', 'vector', 'host']),
 
     # ============ vectors 媒介库（src/tools/plant_insect）============
     dict(id='vectors.triplets', path='src/tools/plant_insect/virus_vector_host.tsv', format='tsv',
-         description='1,375 validated virus-vector-host records with DOI evidence and transmission mode.',
+         description='Virus-vector-host records with DOI and transmission mode. evidence_status marks '
+                     'verification strength (verified_fulltext/verified_abstract/weak/database_only/'
+                     'legacy_unverified); legacy_unverified rows are not validated and can include '
+                     'nonvector mentions. Check evidence_status and corroborate the DOI before calling '
+                     'a species a vector.',
          filter=['Virus Family', 'Virus Genus', 'Vector Order', 'Vector Family', 'Vector Genus',
-                 'Vector', 'Virus Transmission Mode'],
+                 'Vector', 'Virus Transmission Mode', 'evidence_status', 'source_batch'],
          search=['Virus Name', 'Vector', 'Virus Host'],
          default_exclude=['DOI for Validation Virus-Insect Relationships',
                           'DOI for Validation Virus Transmission Mode', 'Lineage']),
@@ -413,23 +420,23 @@ DATASETS = [
 
     # ============ structures 结构 ============
     dict(id='structures.rvpsd.species', path=None, format='custom', records=_rvpsd_species,
-         description='4,252 virus species in the RVPSD model atlas (protein count per species). Detail: /api/v1/structures/rvpsd/species/{name}.',
+         description='Virus species in the separate raw model archive (protein count per species). Detail: /api/v1/structures/rvpsd/species/{name}.',
          pk='name', filter=['family'], search=['name'], numeric=['count', 'n_proteins']),
     dict(id='structures.rvpsd.proteins', path=None, format='custom', records=_rvpsd_proteins,
-         description='53,240 predicted protein models with pLDDT and source (RVPSD/vpSAT/AFDB).',
+         description='Raw model archive records, not the deduplicated 3D library.',
          pk='acc', filter=['species', 'family', 'host'], search=['acc', 'product'], numeric=['plddt']),
     dict(id='structures.vad.species', path=None, format='custom', records=_vad_species,
          description='328 virus-associated domain (VAD) species with 2,033 proteins.',
          pk='key', filter=['clade', 'host'], search=['name'], numeric=['taxid', 'n_proteins']),
     dict(id='structures.uniprot.proteins', path=None, format='custom', records=_uniprot_proteins,
-         description='4,810 UniProt plant-virus proteins with all structure sources (PDB/AFDB/BFVD/RVPSD/SelfFold).',
+         description='Coverage atlas proteins from representative genomes, including those without a model file.',
          pk='accession', filter=[], search=['accession', 'entry', 'organism'], numeric=['length']),
     dict(id='structures.uniprot.reps', path=None, format='custom', records=_uniprot_reps,
          description='11,017 representative protein clusters across 8,787 reference genomes.',
          pk='rep_id', filter=[], search=['rep_id', 'virus', 'protein_id'], numeric=['length', 'n_models']),
     dict(id='structures.uniprot.coverage', path='src/tools/uniprot_structures/webapp/data/virus_coverage.json',
          format='json_list',
-         description='Per-organism structure coverage (413 organisms): PDB/AFDB/RVPSD/BFVD counts and percentages.',
+         description='Coverage atlas by species: available files, source counts and percentages.',
          pk='organism', filter=[], search=['organism'],
          numeric=['n_proteins', 'n_pdb', 'n_afdb', 'n_rvpsd', 'own_pct', 'any_pct']),
 

@@ -257,7 +257,8 @@ def _default_forwarder(api_key: str, url: str, model: str, max_tokens: int,
         last_body: Any = {"error": {"message": "upstream LLM unavailable"}}
         for attempt in range(2):
             try:
-                resp = session.post(url, headers=headers, json=body, timeout=timeout)
+                resp = session.post(url, headers=headers, json=body, timeout=timeout,
+                                    allow_redirects=False)
             except requests.RequestException as exc:
                 last_status = 502
                 last_body = {"error": {"message": "upstream LLM request failed: %s" % type(exc).__name__}}
@@ -265,6 +266,12 @@ def _default_forwarder(api_key: str, url: str, model: str, max_tokens: int,
                     time.sleep(0.4)
                     continue
                 return last_status, last_body
+            if 300 <= resp.status_code < 400:
+                try:
+                    resp.close()
+                except Exception:
+                    pass
+                return 502, {"error": {"message": "upstream LLM redirected; redirects are not followed"}}
             try:
                 parsed = resp.json()
             except ValueError:

@@ -1,0 +1,83 @@
+{
+  "states": [
+    [
+      "running",
+      0
+    ],
+    [
+      "running",
+      1
+    ],
+    [
+      "running",
+      2
+    ],
+    [
+      "done",
+      3
+    ]
+  ],
+  "report": {
+    "checks": {
+      "facts": [
+        "S1 · 去重数 + 额外行 + 缺失 = 125"
+      ],
+      "issues": []
+    },
+    "decision": "supported",
+    "reviews": [
+      {
+        "model": "deepseek-flash",
+        "reason": "S1 的 selected、distinct、duplicates、missing 分别为 125、52、73、0，分母为 125，且缓存版本号与回答一致，数据表归属正确。",
+        "role": "references",
+        "sources": [
+          "S1"
+        ],
+        "verdict": "supported"
+      },
+      {
+        "model": "deepseek-flash",
+        "reason": "S1 的 preview 与答案一致：selected=125、missing=0、valid=125、distinct=52、duplicates=73，且分母为筛选后的 125；答案未将同一期刊同年的多篇题录误判为重复。",
+        "role": "scope",
+        "sources": [
+          "S1"
+        ],
+        "verdict": "supported"
+      },
+      {
+        "model": "deepseek-flash",
+        "reason": "S1 的 selected 与 denominator 均为125，missing=0、valid=125、distinct=52、duplicates=73，且过滤 year=2020、relevant=1、键 journal/year 与回答一致；仅“区分大小写”未在证据中明示。",
+        "role": "statistics",
+        "sources": [
+          "S1"
+        ],
+        "verdict": "supported"
+      }
+    ],
+    "sources": [
+      {
+        "dataset": "literature.papers",
+        "id": "S1",
+        "reference": {
+          "recipe": {
+            "dataset": "literature.papers",
+            "denominator": "selected",
+            "filters": {
+              "relevant": "1",
+              "year": "2020"
+            },
+            "keys": [
+              "journal",
+              "year"
+            ],
+            "rule": "trim-v1"
+          }
+        },
+        "snapshot": "2026-12-07"
+      }
+    ],
+    "truncated": false
+  },
+  "mode": "verified_counts",
+  "question": "literature.papers 2020 / relevant=1 / journal,year"
+}

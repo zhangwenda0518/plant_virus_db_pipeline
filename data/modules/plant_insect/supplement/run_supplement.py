@@ -26,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vipmine import (CARDS, epmc_fulltext, epmc_search, make_card,  # noqa: E402
                      paper_on_topic, PREPRINT_RE, acronyms, net_tripped,
-                     net_stats)
+                     net_stats, net_wait)
 
 HERE = Path(__file__).resolve().parent
 HITS = HERE / "hits"

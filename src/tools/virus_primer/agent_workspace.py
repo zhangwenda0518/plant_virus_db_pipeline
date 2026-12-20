@@ -22,8 +22,9 @@ import sys
 import threading
 import time
 import uuid
+from collections import OrderedDict
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional
 
 from flask import Response, jsonify, request
 
@@ -120,12 +121,17 @@ RECIPES = {
         "description": "Evidence-tiered virus briefs, comparisons and cited literature synthesis.",
         "description_zh": "按证据等级整理病毒简报、比较和带引用的文献综述。",
         "allowed_tools": [
+            "pvdp_dictionary", "pvdp_dashboard", "pvdp_output_guide",
             "resolve_virus_name", "virus_profile", "dataset_query", "global_search",
             "get_record", "aggregate_dataset", "cohort_report", "knowledge_query",
             "search_diseases", "get_control_measures", "get_molecular_phylogeny",
             "export_task_result",
+            "pubmed_search", "pubmed_fetch", "europepmc_search", "crossref_get_work",
+            "openalex_search_works", "openalex_get_work", "openalex_citations",
+            "openalex_references", "openalex_venue_info", "openalex_search_authors",
+            "openalex_get_author", "arxiv_search", "arxiv_get_papers",
         ],
-        "default_skills": ["plant-virus-db", "plant-virus-evidence", "plant-virus-workflow"],
+        "default_skills": ["plant-virus-evidence", "wisp-literature-review", "pvdp-result-audit"],
         "system_prompt": (
             "This is an evidence/literature project. Distinguish curated records, GenBank rows, "
             "literature mentions and predictions; cite dataset/tool, count and snapshot date, and "
@@ -138,9 +144,10 @@ RECIPES = {
     },
     "readonly_audit": {
         "key": "readonly_audit", "title": "Read-only metadata audit", "title_zh": "只读元数据审计",
-        "description": "Query, verify and summarize PVDB metadata with 36 read-only tools; no job submission, cancellation or state-changing tools.",
-        "description_zh": "使用 36 个只读工具查询、核对和总结 PVDB 元数据；不提交任务、不取消任务、不调用任何改状态工具。",
+        "description": "Query and verify PVDP metadata without changing records or jobs.",
+        "description_zh": "核对 PVDP 数据字典、统计口径与工具输出，不修改记录或任务。",
         "allowed_tools": [
+            "pvdp_dictionary", "pvdp_dashboard", "pvdp_output_guide",
             "api_catalog", "dataset_query", "get_record", "fetch_document", "global_search",
             "resolve_virus_name", "virus_profile", "get_sequence", "aggregate_dataset",
             "cohort_report", "get_structures", "similarity_search", "get_similarity_result",
@@ -259,6 +266,16 @@ class WorkspaceStore:
             ):
                 if name not in cols:
                     conn.execute("ALTER TABLE agent_projects ADD COLUMN %s %s" % (name, ddl))
+            # Rolling context summary: older turns are summarized once and the
+            # watermark (highest summarized message id) is persisted so later
+            # turns do not re-summarize the same history every time.
+            conv_cols = {r[1] for r in conn.execute("PRAGMA table_info(agent_conversations)")}
+            for name, ddl in (
+                ("context_summary", "TEXT NOT NULL DEFAULT ''"),
+                ("context_summary_upto", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                if name not in conv_cols:
+                    conn.execute("ALTER TABLE agent_conversations ADD COLUMN %s %s" % (name, ddl))
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.path), timeout=10.0)
@@ -443,6 +460,15 @@ class WorkspaceStore:
             cur = conn.execute(
                 "DELETE FROM agent_conversations WHERE project_id=? AND owner_key=?", (pid, key))
             deleted_convs = max(0, cur.rowcount)
+            try:
+                conn.execute(
+                    "CREATE TABLE IF NOT EXISTS artifact_reviews(file_id TEXT PRIMARY KEY, checked INTEGER, state TEXT, changes TEXT)")
+                conn.execute(
+                    "DELETE FROM artifact_reviews WHERE file_id IN "
+                    "(SELECT id FROM agent_artifacts WHERE owner_key=? AND project_id=?)",
+                    (key, pid))
+            except sqlite3.Error:
+                pass
             conn.execute("DELETE FROM agent_projects WHERE id=? AND owner_key=?", (pid, key))
         return {"deleted": True, "project_id": pid, "deleted_conversations": deleted_convs,
                 "deleted_messages": deleted_messages}
@@ -602,6 +628,29 @@ class WorkspaceStore:
 
     # --------------------------------------------------------------- messages
     @staticmethod
+    def _compact_attachments(att: Any) -> Any:
+        """Safe bounded summary that preserves attachment truthiness for review privacy."""
+        if not att:
+            return [] if isinstance(att, list) else bool(att)
+        if isinstance(att, list):
+            out: List[Dict[str, Any]] = []
+            for item in att[:8]:
+                if isinstance(item, dict):
+                    entry: Dict[str, Any] = {}
+                    for key in ("id", "filename", "ext", "kind"):
+                        if item.get(key) is not None:
+                            entry[key] = str(item.get(key))[:160]
+                    if isinstance(item.get("size"), int):
+                        entry["size"] = item["size"]
+                    if "truncated" in item:
+                        entry["truncated"] = bool(item.get("truncated"))
+                    out.append(entry)
+                elif item is not None:
+                    out.append(str(item)[:160])
+            return out or [{"count": len(att)}]
+        return True
+
+    @staticmethod
     def _trim_meta(meta: Optional[Dict[str, Any]]) -> str:
         if not isinstance(meta, dict):
             return "{}"
@@ -609,23 +658,49 @@ class WorkspaceStore:
         if len(raw.encode("utf-8", "replace")) <= MAX_META_BYTES:
             return raw
         slim: Dict[str, Any] = {}
-        for k in ("stopped", "tool_calls", "tool_errors", "context", "skills_used", "allowed_tools"):
+        for k in ("stopped", "tool_calls", "tool_errors", "tool_calls_dropped",
+                  "tool_call_limits", "context", "skills_used", "allowed_tools",
+                  "provider_kind", "provider_id", "model", "model_label", "requested_model",
+                  "answer_mode", "recipe_key", "project_id", "workflow_run_id", "workflow_key",
+                  "verification", "finish_reason", "truncated", "retry_count", "model_params",
+                  "registry_version", "pending_calls", "empty_response"):
             if k in meta:
                 slim[k] = meta.get(k)
+        if "attachments" in meta:
+            slim["attachments"] = WorkspaceStore._compact_attachments(meta.get("attachments"))
         steps = []
         for s in (meta.get("steps") or [])[:20]:
             if not isinstance(s, dict):
                 continue
-            step = {k: v for k, v in s.items() if k != "result_preview"}
+            step = {k: v for k, v in s.items() if k not in ("result_preview", "display")}
             step["result_preview"] = str(s.get("result_preview") or "")[:200]
             steps.append(step)
         slim["steps"] = steps
         slim["evidence"] = (meta.get("evidence") or [])[:20] if isinstance(meta.get("evidence"), list) else []
         slim["presentation"] = []
+        remaining = MAX_META_BYTES - len(json.dumps(slim, ensure_ascii=False).encode("utf-8")) - 256
+        for item in meta.get("presentation") or []:
+            if not isinstance(item, dict):
+                continue
+            size = len(json.dumps(item, ensure_ascii=False).encode("utf-8")) + 1
+            if size <= remaining:
+                slim["presentation"].append(item)
+                remaining -= size
         slim["meta_truncated"] = True
         raw = json.dumps(slim, ensure_ascii=False, separators=(",", ":"), default=str)
         if len(raw.encode("utf-8", "replace")) > MAX_META_BYTES:
-            raw = json.dumps({"stopped": meta.get("stopped"), "meta_truncated": True}, ensure_ascii=False)
+            slim["presentation"] = []
+            raw = json.dumps(slim, ensure_ascii=False, separators=(",", ":"), default=str)
+        if len(raw.encode("utf-8", "replace")) > MAX_META_BYTES:
+            fallback: Dict[str, Any] = {
+                "stopped": str(meta.get("stopped"))[:32] if meta.get("stopped") is not None else None,
+                "meta_truncated": True,
+            }
+            if "provider_kind" in meta:
+                fallback["provider_kind"] = str(meta.get("provider_kind") or "")[:32]
+            if "attachments" in meta:
+                fallback["attachments"] = WorkspaceStore._compact_attachments(meta.get("attachments"))
+            raw = json.dumps(fallback, ensure_ascii=False, separators=(",", ":"), default=str)
         return raw
 
     def append_message(self, owner: str, conversation_id: str, role: str,
@@ -664,45 +739,90 @@ class WorkspaceStore:
         return {"id": msg_id, "conversation_id": cid, "role": role, "content": content,
                 "meta": json.loads(meta_json or "{}"), "created_at": now}
 
+    def _history_rows(self, conn: sqlite3.Connection, key: str, rows) -> List[Dict[str, Any]]:
+        """Format stored messages for the LLM, including prior attachments."""
+        out: List[Dict[str, Any]] = []
+        for r in rows:
+            content = str(r["content"] or "")
+            if r["role"] == "user" and format_attachment_context is not None:
+                try:
+                    meta = json.loads(r["meta_json"] or "{}")
+                except ValueError:
+                    meta = {}
+                atts = meta.get("attachments") if isinstance(meta, dict) else None
+                if isinstance(atts, list) and atts:
+                    ids = [str(a.get("id")) for a in atts
+                           if isinstance(a, dict) and a.get("id")]
+                    files = []
+                    if ids:
+                        placeholders = ",".join("?" for _ in ids)
+                        try:
+                            found = conn.execute(
+                                "SELECT * FROM agent_uploads WHERE owner_key=? AND id IN (%s)" % placeholders,
+                                tuple([key] + ids)).fetchall()
+                            by_id = {str(x["id"]): dict(x) for x in found}
+                            files = [by_id[i] for i in ids if i in by_id]
+                        except sqlite3.Error:
+                            files = []
+                    ctx = format_attachment_context(
+                        files, per_file_chars=2000, total_chars=MAX_HISTORY_ATTACHMENT_CHARS)
+                    if ctx:
+                        content = (content + ctx).strip()
+            if content.strip():
+                entry: Dict[str, Any] = {"role": r["role"], "content": content}
+                try:
+                    entry["id"] = int(r["id"])
+                except (KeyError, IndexError, TypeError, ValueError):
+                    pass
+                out.append(entry)
+        return out
+
     def history_for_llm(self, owner: str, conversation_id: str, limit: int = 12) -> List[Dict[str, str]]:
         key = _owner_key(owner)
         cid = str(conversation_id)
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT role, content, meta_json FROM agent_messages WHERE conversation_id=? AND owner_key=? "
+                "SELECT id, role, content, meta_json FROM agent_messages WHERE conversation_id=? AND owner_key=? "
                 "AND role IN ('user','assistant') ORDER BY id DESC LIMIT ?",
                 (cid, key, max(1, int(limit)))).fetchall()
             rows = list(reversed(rows))
-            out: List[Dict[str, str]] = []
-            for r in rows:
-                content = str(r["content"] or "")
-                if r["role"] == "user" and format_attachment_context is not None:
-                    try:
-                        meta = json.loads(r["meta_json"] or "{}")
-                    except ValueError:
-                        meta = {}
-                    atts = meta.get("attachments") if isinstance(meta, dict) else None
-                    if isinstance(atts, list) and atts:
-                        ids = [str(a.get("id")) for a in atts
-                               if isinstance(a, dict) and a.get("id")]
-                        files = []
-                        if ids:
-                            placeholders = ",".join("?" for _ in ids)
-                            try:
-                                found = conn.execute(
-                                    "SELECT * FROM agent_uploads WHERE owner_key=? AND id IN (%s)" % placeholders,
-                                    tuple([key] + ids)).fetchall()
-                                by_id = {str(x["id"]): dict(x) for x in found}
-                                files = [by_id[i] for i in ids if i in by_id]
-                            except sqlite3.Error:
-                                files = []
-                        ctx = format_attachment_context(
-                            files, per_file_chars=2000, total_chars=MAX_HISTORY_ATTACHMENT_CHARS)
-                        if ctx:
-                            content = (content + ctx).strip()
-                if content.strip():
-                    out.append({"role": r["role"], "content": content})
-        return out
+            out = self._history_rows(conn, key, rows)
+        return [{"role": i["role"], "content": i["content"]} for i in out]
+
+    def context_for_llm(self, owner: str, conversation_id: str) -> Dict[str, Any]:
+        """Return the incremental LLM context for a conversation.
+
+        ``summary`` holds older turns already compressed in earlier requests,
+        ``upto`` is the highest message id folded into it and ``items`` are the
+        messages after that watermark (with ids) that are still sent verbatim
+        until they age out of the context budget.
+        """
+        key = _owner_key(owner)
+        cid = str(conversation_id)
+        with self._connect() as conn:
+            conv = conn.execute(
+                "SELECT context_summary, context_summary_upto FROM agent_conversations "
+                "WHERE id=? AND owner_key=? AND archived=0", (cid, key)).fetchone()
+            if conv is None:
+                raise WorkspaceError("conversation not found", 404, "not_found")
+            summary = str(conv["context_summary"] or "")
+            upto = int(conv["context_summary_upto"] or 0)
+            rows = conn.execute(
+                "SELECT id, role, content, meta_json FROM agent_messages WHERE conversation_id=? AND owner_key=? "
+                "AND role IN ('user','assistant') AND id>? ORDER BY id ASC",
+                (cid, key, upto)).fetchall()
+            items = self._history_rows(conn, key, rows)
+        return {"items": items, "summary": summary, "upto": upto}
+
+    def save_context_summary(self, owner: str, conversation_id: str, summary: str, upto: int) -> None:
+        key = _owner_key(owner)
+        cid = str(conversation_id)
+        text = str(summary or "")[:16000]
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "UPDATE agent_conversations SET context_summary=?, context_summary_upto=? "
+                "WHERE id=? AND owner_key=?",
+                (text, max(0, int(upto or 0)), cid, key))
 
     def stats(self, owner: str) -> Dict[str, int]:
         key = _owner_key(owner)
@@ -733,9 +853,15 @@ class WorkspaceStore:
                     result["deleted_conversations"] += 1
                     result["deleted_messages"] += int(cnt or 0)
                 else:
-                    cur = conn.execute("DELETE FROM agent_messages WHERE conversation_id=?", (cid,))
-                    result["deleted_messages"] += max(0, cur.rowcount)
-                    conn.execute("DELETE FROM agent_conversations WHERE id=?", (cid,))
+                    # Re-check activity in the DELETE itself so a turn refreshed after
+                    # the candidate query cannot lose its history to the sweeper.
+                    cur = conn.execute(
+                        "DELETE FROM agent_conversations WHERE id=? AND updated_at < ?",
+                        (cid, cutoff))
+                    if not cur.rowcount:
+                        continue
+                    msgs = conn.execute("DELETE FROM agent_messages WHERE conversation_id=?", (cid,))
+                    result["deleted_messages"] += max(0, msgs.rowcount)
                     result["deleted_conversations"] += 1
             if "agent_messages" in tables:
                 orphan_where = ("created_at < ? AND conversation_id NOT IN "
@@ -752,9 +878,16 @@ class WorkspaceStore:
                     "(SELECT 1 FROM agent_conversations c WHERE c.project_id=p.id AND c.owner_key=p.owner_key)",
                     (cutoff,)).fetchall()]
                 for pid in old_projects:
-                    if not dry_run:
-                        conn.execute("DELETE FROM agent_projects WHERE id=?", (pid,))
-                    result["deleted_projects"] += 1
+                    if dry_run:
+                        result["deleted_projects"] += 1
+                        continue
+                    cur = conn.execute(
+                        "DELETE FROM agent_projects WHERE id=? AND updated_at < ? AND NOT EXISTS "
+                        "(SELECT 1 FROM agent_conversations c WHERE c.project_id=agent_projects.id "
+                        "AND c.owner_key=agent_projects.owner_key)",
+                        (pid, cutoff))
+                    if cur.rowcount:
+                        result["deleted_projects"] += 1
             if "agent_uploads" in tables:
                 if dry_run:
                     result["deleted_uploads"] = int(conn.execute(
@@ -762,6 +895,14 @@ class WorkspaceStore:
                 else:
                     cur = conn.execute("DELETE FROM agent_uploads WHERE created_at < ?", (cutoff,))
                     result["deleted_uploads"] = max(0, cur.rowcount)
+            if not dry_run and "artifact_reviews" in tables and "agent_artifacts" in tables:
+                # Artifacts may be physically removed by project cascades or
+                # soft-deleted in other routes; avoid leaving review rows
+                # pointing at absent/deleted artifacts after retention sweeps.
+                conn.execute(
+                    "DELETE FROM artifact_reviews WHERE file_id NOT IN "
+                    "(SELECT id FROM agent_artifacts) OR file_id IN "
+                    "(SELECT id FROM agent_artifacts WHERE deleted=1)")
             if not dry_run:
                 conn.commit()
             else:
@@ -818,14 +959,11 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
     except (TypeError, ValueError):
         retention_days = DEFAULT_HISTORY_DAYS
 
+    from agent_identity import browser_scope, install_privacy, private_identity
+    install_privacy(app)
+
     def _identity():
-        if _pvdb_sso is not None:
-            try:
-                owner, user, new_guest = _pvdb_sso.owner_and_user(request)
-                return owner, user, new_guest
-            except Exception:
-                pass
-        return "web_anonymous", None, None
+        return private_identity(_pvdb_sso)
 
     def _attach_guest(resp, new_guest):
         if new_guest and _pvdb_sso is not None:
@@ -928,6 +1066,11 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
             resp, status = _err("workspace error", 500, "workspace_error")
             return _attach_guest(resp, new_guest), status
 
+    @app.route("/api/agent/workspace/session", methods=["GET"])
+    def pvdp_workspace_session():
+        owner, _user, new_guest = _owner_ok()
+        return _attach_guest(jsonify(ok=True, workspace_scope=browser_scope(owner)), new_guest)
+
     def workspace_meta():
         owner, user, new_guest = _owner_ok()
         stats = store.stats(owner)
@@ -978,7 +1121,9 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
             "mcp_endpoint": "/mcp",
             "mcp_help_url": "/help/mcp.html",
             "skills_api": "/api/agent/skills",
+            "workspace_scope": browser_scope(owner),
             "history_retention_days": retention_days,
+            "retention_basis": {"conversation": "updated_at", "upload": "created_at"},
             "limits": {
                 "projects": MAX_PROJECTS,
                 "conversations_per_project": MAX_CONVERSATIONS_PER_PROJECT,
@@ -1018,6 +1163,237 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
                 example_questions=_normalize_examples(body.get("example_questions") if "example_questions" in body else recipe.get("example_questions")),
             )}
         return _call(_create, owner, new_guest)
+
+    _audit_cache_lock = threading.Lock()
+    _audit_cache: "OrderedDict[tuple, tuple]" = OrderedDict()
+    AUDIT_CACHE_TTL = 60.0
+    AUDIT_CACHE_MAX = 64
+
+    def _audit_cache_get(key):
+        now = time.time()
+        with _audit_cache_lock:
+            hit = _audit_cache.get(key)
+            if hit is None:
+                return None
+            if now - hit[0] >= AUDIT_CACHE_TTL:
+                _audit_cache.pop(key, None)
+                return None
+            _audit_cache.move_to_end(key)
+            return hit[1]
+
+    def _audit_cache_put(key, payload):
+        with _audit_cache_lock:
+            _audit_cache[key] = (time.time(), payload)
+            _audit_cache.move_to_end(key)
+            while len(_audit_cache) > AUDIT_CACHE_MAX:
+                _audit_cache.popitem(last=False)
+
+    def dataset_audit(dataset):
+        import urllib.request
+        from agent_runtime.pvdp_reference import full_counts, structured_counts
+        _owner, _user, new_guest = _owner_ok()
+
+        def audit_err(message, status=400, code='invalid_request'):
+            resp, status = _err(message, status, code)
+            return _attach_guest(resp, new_guest), status
+
+        def audit_ok(payload):
+            resp = jsonify(payload)
+            resp.headers['Cache-Control'] = 'no-store'
+            return _attach_guest(resp, new_guest)
+
+        spec = None
+        cache_key = None
+        if request.method == 'POST':
+            if (not request.is_json or request.content_length is None
+                    or request.content_length > 8192):
+                return audit_err('Small JSON recipe required', 400)
+            spec = request.get_json(silent=True)
+            if not isinstance(spec, dict) or spec.get('dataset') != dataset:
+                return audit_err('Invalid dataset', 400)
+            try:
+                encoded = json.dumps(spec, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
+            except (TypeError, ValueError):
+                encoded = repr(spec)
+            cache_key = ('POST', dataset, encoded)
+            cached = _audit_cache_get(cache_key)
+            if cached is not None:
+                return audit_ok(cached)
+        else:
+            cached = _audit_cache_get(('GET', dataset))
+            if cached is not None:
+                return audit_ok(cached)
+        try:
+            import http.client
+            import urllib.error
+            class _NoRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, req, fp, code, msg, headers, newurl):
+                    raise urllib.error.HTTPError(
+                        req.full_url, code, 'redirects are not followed', headers, fp)
+            opener = urllib.request.build_opener(
+                urllib.request.ProxyHandler({}), _NoRedirect())
+            with opener.open('http://127.0.0.1:5010/api/v1/', timeout=4) as response:
+                catalog = json.load(response)
+        except (ValueError, OSError, http.client.HTTPException):
+            return audit_err('Catalog unavailable', 503, 'unavailable')
+        if request.method == 'POST':
+            try:
+                analysis = structured_counts(catalog, spec)
+            except (TypeError, ValueError) as exc:
+                return audit_err(str(exc), 400, 'invalid_arguments')
+            except FileNotFoundError:
+                return audit_err('No complete table available', 404, 'not_found')
+            except OSError:
+                return audit_err('Dataset cache unavailable', 503, 'unavailable')
+            except sqlite3.Error:
+                return audit_err('Table unavailable or query timeout', 503, 'unavailable')
+            payload = {'ok': True, 'analysis': analysis}
+            _audit_cache_put(cache_key, payload)
+            return audit_ok(payload)
+        try:
+            for group in catalog['modules'].values():
+                for item in group['datasets']:
+                    if item['endpoint'].split('/api/v1/')[-1].replace('/', '.') == dataset:
+                        result = full_counts(item, raise_errors=True)
+                        if result:
+                            payload = {'ok': True, 'counts': result}
+                            _audit_cache_put(('GET', dataset), payload)
+                            return audit_ok(payload)
+                        return audit_err('No complete table available', 404, 'not_found')
+        except (KeyError, TypeError, AttributeError):
+            return audit_err('Catalog unavailable', 503, 'unavailable')
+        except FileNotFoundError:
+            return audit_err('No complete table available', 404, 'not_found')
+        except OSError:
+            return audit_err('Dataset cache unavailable', 503, 'unavailable')
+        except sqlite3.Error:
+            return audit_err('Table unavailable or query timeout', 503, 'unavailable')
+        return audit_err('Unknown dataset', 404, 'not_found')
+
+    app.add_url_rule('/api/agent/counts/<dataset>','pvdp_counts',dataset_audit,methods=['GET','POST'])
+
+    def project_artifacts(project_id, file_id=None):
+        import base64
+        import binascii
+        owner, user, new_guest = _owner_ok()
+        if not user:
+            resp, status = _err('Sign in to sync project files', 401)
+            return _attach_guest(resp, new_guest), status
+        key = _owner_key(owner)
+        def execute():
+            if request.method != 'GET' and not request.is_json:
+                raise WorkspaceError('JSON required', 415)
+            if request.headers.get('Sec-Fetch-Site') == 'cross-site':
+                raise WorkspaceError('Cross-site request', 403)
+            if (request.content_length or 0) > 3000000:
+                raise WorkspaceError('File too large', 413)
+            with store._connect() as conn:
+                conn.execute('BEGIN IMMEDIATE')
+                if not conn.execute('SELECT 1 FROM agent_projects WHERE owner_key=? AND id=? AND archived=0',
+                                    (key,project_id)).fetchone():
+                    raise WorkspaceError('Project not found',404)
+                conn.execute('''CREATE TABLE IF NOT EXISTS agent_artifacts(
+                    id TEXT PRIMARY KEY, owner_key TEXT NOT NULL, project_id TEXT NOT NULL,
+                    name TEXT NOT NULL, version INTEGER NOT NULL, source TEXT, conversation TEXT,
+                    created TEXT NOT NULL, ext TEXT NOT NULL, payload BLOB NOT NULL, deleted INTEGER DEFAULT 0,
+                    UNIQUE(owner_key,project_id,name,version))''')
+                conn.execute('''CREATE TRIGGER IF NOT EXISTS agent_artifact_cleanup AFTER DELETE ON agent_projects
+                    BEGIN DELETE FROM agent_artifacts WHERE owner_key=OLD.owner_key AND project_id=OLD.id; END''')
+                artifact_cols = {r[1] for r in conn.execute('PRAGMA table_info(agent_artifacts)')}
+                if 'folder' not in artifact_cols:
+                    conn.execute("ALTER TABLE agent_artifacts ADD COLUMN folder TEXT NOT NULL DEFAULT ''")
+                if 'snapshot' not in artifact_cols:
+                    conn.execute("ALTER TABLE agent_artifacts ADD COLUMN snapshot TEXT NOT NULL DEFAULT ''")
+                data = (key,project_id)
+                if request.method=='PATCH':
+                    body = request.get_json(silent=True)
+                    if not isinstance(body,dict):
+                        raise WorkspaceError('Expected object')
+                    ids = body.get('ids')
+                    if not isinstance(ids,list) or not 1<=len(ids)<=200 or not all(isinstance(v,str) for v in ids):
+                        raise WorkspaceError('Select 1–200 files')
+                    ids = list(dict.fromkeys(ids))
+                    where = ' WHERE owner_key=? AND project_id=? AND deleted=0 AND id IN ('+','.join('?' for _ in ids)+')'
+                    args = data+tuple(ids)
+                    records = conn.execute('SELECT name,ext FROM agent_artifacts'+where,args).fetchall()
+                    if len(records)!=len(ids):
+                        raise WorkspaceError('Selection unavailable',404)
+                    action=body.get('action')
+                    if action=='move':
+                        folder=str(body.get('folder') or '').strip()
+                        if len(folder)>64 or any(ord(c)<32 for c in folder):
+                            raise WorkspaceError('Invalid folder')
+                        conn.execute('UPDATE agent_artifacts SET folder=?'+where,(folder,)+args)
+                    elif action=='delete':
+                        conn.execute("UPDATE agent_artifacts SET payload=X'',deleted=1,source='',conversation='',folder='',snapshot=''"+where,args)
+                        conn.execute('CREATE TABLE IF NOT EXISTS artifact_reviews(file_id TEXT PRIMARY KEY, checked INTEGER, state TEXT, changes TEXT)')
+                        conn.execute('DELETE FROM artifact_reviews WHERE file_id IN ('+','.join('?' for _ in ids)+')', tuple(ids))
+                    elif action=='rename' and len(records)==1:
+                        name=str(body.get('name') or '').strip()
+                        if not 1<len(name)<=120 or not name.lower().endswith('.'+records[0]['ext']) or any(ord(c)<32 or c in '/'+chr(92) for c in name):
+                            raise WorkspaceError('Invalid file name')
+                        if conn.execute('SELECT 1 FROM agent_artifacts WHERE owner_key=? AND project_id=? AND name=?',data+(name,)).fetchone():
+                            raise WorkspaceError('File name already used',409)
+                        conn.execute('UPDATE agent_artifacts SET name=? WHERE owner_key=? AND project_id=? AND name=?',(name,)+data+(records[0]['name'],))
+                    else:
+                        raise WorkspaceError('Unsupported operation')
+                    return {'changed':len(ids)}
+                where = ' FROM agent_artifacts WHERE owner_key=? AND project_id=? AND deleted=0'
+                if file_id:
+                    where += ' AND id=?'
+                    data += (file_id,)
+                    if request.method == 'DELETE':
+                        cursor = conn.execute("UPDATE agent_artifacts SET payload=X'',deleted=1,source='',conversation='',folder='',snapshot=''"+where[where.index(' WHERE'):], data)
+                        if not cursor.rowcount:
+                            raise WorkspaceError('File not found',404)
+                        conn.execute('CREATE TABLE IF NOT EXISTS artifact_reviews(file_id TEXT PRIMARY KEY, checked INTEGER, state TEXT, changes TEXT)')
+                        conn.execute('DELETE FROM artifact_reviews WHERE file_id=?', (file_id,))
+                        return {'deleted':True}
+                    row = conn.execute('SELECT payload'+where,data).fetchone()
+                    if row is None:
+                        raise WorkspaceError('File not found',404)
+                    return {'content':base64.b64encode(row[0]).decode('ascii')}
+                if request.method == 'GET':
+                    usage=conn.execute('SELECT count(*),coalesce(sum(length(payload)),0) FROM agent_artifacts WHERE owner_key=? AND deleted=0',(key,)).fetchone()
+                    conn.execute('CREATE TABLE IF NOT EXISTS artifact_reviews(file_id TEXT PRIMARY KEY, checked INTEGER, state TEXT, changes TEXT)')
+                    files=[dict(r) for r in conn.execute(
+                        'SELECT id,name,version,source,conversation,created,ext,folder,snapshot,length(payload) AS size,checked,state AS review_state,changes AS review_changes FROM agent_artifacts LEFT JOIN artifact_reviews ON file_id=id WHERE owner_key=? AND project_id=? AND deleted=0 ORDER BY created DESC',data)]
+                    return {'usage':dict(files=usage[0],bytes=usage[1],max_files=200,max_bytes=52428800),'files':files}
+                body = request.get_json(silent=True)
+                if not isinstance(body,dict):
+                    raise WorkspaceError('Expected object')
+                name = str(body.get('name') or '').strip()
+                ext = name.rsplit('.',1)[-1].lower()
+                if not 1<len(name)<=120 or '.' not in name or ext not in ('md','tsv','png') or any(ord(c)<32 or c in '/'+chr(92) for c in name):
+                    raise WorkspaceError('Invalid artifact name')
+                try:
+                    content = base64.b64decode(body.get('content',''),validate=True)
+                    if ext!='png':
+                        content.decode('utf8')
+                    elif not content.startswith(bytes.fromhex('89504e470d0a1a0a0000000d49484452')):
+                        raise WorkspaceError('Invalid PNG')
+                except (ValueError,TypeError,binascii.Error):
+                    raise WorkspaceError('Invalid content')
+                if not content or len(content)>2097152:
+                    raise WorkspaceError('Expected non-empty file up to 2 MiB',413)
+                count,used = conn.execute('SELECT count(*),coalesce(sum(length(payload)),0) FROM agent_artifacts WHERE owner_key=? AND deleted=0',(key,)).fetchone()
+                if count>=200 or used+len(content)>52428800:
+                    raise WorkspaceError('Account storage limit reached',413)
+                cid = str(body.get('conversation') or '')
+                if cid and not conn.execute('SELECT 1 FROM agent_conversations WHERE owner_key=? AND project_id=? AND id=?',data+(cid,)).fetchone():
+                    raise WorkspaceError('Unknown conversation',404)
+                version = conn.execute('SELECT coalesce(max(version),0)+1 FROM agent_artifacts WHERE owner_key=? AND project_id=? AND name=?',data+(name,)).fetchone()[0]
+                fid = uuid.uuid4().hex
+                conn.execute('INSERT INTO agent_artifacts(id,owner_key,project_id,name,version,source,conversation,created,ext,payload) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                             (fid,key,project_id,name,version,str(body.get('source') or '')[:2000],cid,time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),ext,content))
+                conn.execute('UPDATE agent_artifacts SET snapshot=? WHERE id=?',(str(body.get('snapshot') or '')[:2500],fid))
+                return {'id':fid,'version':version}
+        response = _call(execute,owner,new_guest)
+        (response[0] if isinstance(response,tuple) else response).headers['Cache-Control']='private, no-store'
+        return response
+
+    app.add_url_rule('/api/agent/projects/<project_id>/artifacts','pvdp_artifacts',project_artifacts,methods=['GET','POST','PATCH'])
+    app.add_url_rule('/api/agent/projects/<project_id>/artifacts/<file_id>','pvdp_artifact',project_artifacts,methods=['GET','DELETE'])
 
     def project_item(project_id: str):
         owner, _user, new_guest = _owner_ok()

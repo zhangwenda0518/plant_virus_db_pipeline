@@ -11,9 +11,17 @@ Output
 
 URLs
   /viruspage/                         landing (priority 1.0)
-  /viruspage/<module>.html            four module pages (priority 0.8)
+  /viruspage/<module>.html            six module templates (priority 0.8)
   /viruspage/methods.html             this methods page (priority 0.5)
-  /viruspage/?v=<slug>                one URL per entity (priority 0.6)
+
+These pages are excluded from the main `/sitemap.xml` via
+`site_pages.PAGES[*].sitemap_exclude`, so every URL is listed in exactly one
+sitemap (robots.txt declares both).
+
+Per-virus profiles (`/viruspage/?v=<slug>`) are intentionally NOT listed here:
+their canonical URL is the static entity page `/virus/<slug>/`, which is already
+enumerated in the main `/sitemap.xml`.  Listing the query-string app routes
+would publish duplicates that point to a different canonical URL.
 
 All URLs use <lastmod> = meta.generated date (YYYY-MM-DD), <changefreq>
 monthly.  Query strings are XML-escaped (``&`` -> ``&amp;``).
@@ -41,11 +49,12 @@ DEFAULT_META = ROOT / "data" / "site" / "virus_pages" / "meta.json"
 DEFAULT_OUT = ROOT / "src/web/site" / "viruspage" / "sitemap.xml"
 DEFAULT_BASE = "https://plantvirusdb.top"
 
-# Landing + the four module pages documented in src/web/site/viruspage/README.md,
+# Landing + the module pages documented in src/web/site/viruspage/README.md,
 # plus the public methods page.  Priorities follow the site convention.
 STATIC_PAGES = [
     ("/viruspage/", "1.0"),
     ("/viruspage/sequence.html", "0.8"),
+    ("/viruspage/distribution.html", "0.8"),
     ("/viruspage/dossier.html", "0.8"),
     ("/viruspage/regulation.html", "0.8"),
     ("/viruspage/control.html", "0.8"),
@@ -66,36 +75,12 @@ def build_urls(index: dict, meta: dict, base: str) -> tuple[list[tuple[str, str,
         raise SystemExit("meta.json/index.json has no ISO generated date")
     lastmod = match.group(1)
 
-    entities = index.get("entities")
-    if not isinstance(entities, list) or not entities:
-        raise SystemExit("index.json has no entities[]")
-    declared = meta.get("entities")
-    if isinstance(declared, int) and declared != len(entities):
-        print(
-            "warning: meta.entities=%d but index has %d entities"
-            % (declared, len(entities)),
-            file=sys.stderr,
-        )
-
+    # Entity `?v=` URLs are intentionally omitted (see module docstring):
+    # their canonical URL is `/virus/<slug>/`, enumerated by build_site_meta.py.
     base = base.rstrip("/")
     urls: list[tuple[str, str, str]] = [
         (base + path, lastmod, priority) for path, priority in STATIC_PAGES
     ]
-
-    seen: set[str] = set()
-    skipped = 0
-    for ent in entities:
-        slug = str((ent or {}).get("s") or "").strip()
-        if not slug or slug in seen:
-            skipped += 1
-            continue
-        # Slugs are ASCII kebab-case; quote() is still a safety net.
-        loc = base + "/viruspage/?v=" + quote(slug, safe="-._~")
-        urls.append((loc, lastmod, "0.6"))
-        seen.add(slug)
-
-    if skipped:
-        print("warning: skipped %d empty/duplicate slugs" % skipped, file=sys.stderr)
     return urls, lastmod
 
 
@@ -151,9 +136,8 @@ def main(argv: list[str] | None = None) -> int:
     atomic_write(args.out, text)
 
     size = args.out.stat().st_size
-    entities = sum(1 for loc, _, pri in urls if pri == "0.6")
     print("wrote %s" % args.out)
-    print("urls=%d (entities=%d, static=%d)" % (len(urls), entities, len(urls) - entities))
+    print("urls=%d (static templates only; per-virus entities live in /sitemap.xml)" % len(urls))
     print("lastmod=%s bytes=%d (%.1f KiB)" % (lastmod, size, size / 1024))
     return 0
 

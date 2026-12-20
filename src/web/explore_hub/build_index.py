@@ -16,6 +16,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -33,6 +34,12 @@ OUT_JSON = os.path.join(OUT_DIR, "explore_index.json")
 OUT_HUB = os.path.join(OUT_DIR, "explore_hub.json")
 
 MAX_EXAMPLES = 12
+HOST_DISPLAY_LIMIT = 500
+SNAPSHOT_HISTORY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snapshot-history.json")
+TIME_DESCRIPTION = {
+    "desc_en": "Records and first records of species by collection year, using the public release year when the collection year is missing.",
+    "desc_zh": "按采集年份统计记录数和库内首次记录物种数。缺少采集年份时使用公开发布年份。",
+}
 
 REG_STATUS_LABELS = {
     "quarantine": "Quarantine",
@@ -60,40 +67,91 @@ def load_json(*parts):
         return json.load(fh)
 
 
-def hub_payload(payload):
-    """Summary for /explore/ so the landing page does not download the full index.
+def record_years(df, cutoff_year):
+    """Do not silently substitute a different date for an out-of-range year."""
+    def parse(column):
+        years = df[column].astype(str).str.extract(r"(\d{4})")[0]
+        return pd.to_numeric(years, errors="coerce")
 
-    Mirrors topTags() in src/web/site/explore/app.js: first three distinct non-"unknown"
-    tags across the rows of a dimension.
-    """
+    year = parse("Collection_Date").fillna(parse("Release_Date"))
+    return year.where(year.between(1900, cutoff_year))
+
+
+def period_bounds(start, width, cutoff_year):
+    return start, min(start + width - 1, cutoff_year)
+
+
+def hub_payload(payload, previous=None):
+    """Compact overview of an existing snapshot. Never sum overlapping species counts."""
+    source = payload["dimensions"]
+    dates = source["time"]["rows"]
+    locations = source["country"]["rows"]
+    totals = payload["totals"]
+    covered = {
+        "year": sum(r["value"] for r in dates),
+        "molecule": sum(r["value2"] for r in source["genome"]["rows"]),
+        "location": sum(r["value2"] for r in locations),
+        "iso3": sum(r["value2"] for r in locations if r.get("iso3")),
+    }
+    if (not all(0 <= n <= totals["records"] for n in covered.values())
+            or covered["iso3"] > covered["location"]):
+        raise ValueError("Coverage must be measured against the same record population")
+    annual = sorted([[r["sort_key"], r["value"]] for r in dates])
+    year_keys = {year for year, _ in annual}
+    if (len(year_keys) != len(annual) or len(year_keys) != totals["years"]
+            or any(not 1900 <= year <= int(payload["generated_at"][:4]) or n < 0
+                   for year, n in annual)):
+        raise ValueError("Annual totals must contain one row per valid year in the snapshot")
+    first_records = sum(r["value2"] for r in dates)
+    if not 0 <= first_records <= min(totals["species"], covered["year"]):
+        raise ValueError("First records must be a subset of species with dated records")
+    # Keep a small audit trail, not an archive of the underlying data. Re-running
+    # --hub-only for the same timestamp must not invent another data release.
+    previous = previous or {}
+    history = {e["generated_at"]: e for e in previous.get("history", [])}
+    for entry in load_json(SNAPSHOT_HISTORY):
+        history.setdefault(entry["generated_at"], entry)
+    for item in (previous, payload):
+        if item.get("generated_at") and item.get("totals"):
+            stamp = item["generated_at"]
+            history[stamp] = {"generated_at": stamp, "species": item["totals"]["species"],
+                              "records": item["totals"]["records"]}
     dims = {}
-    for key, dim in (payload.get("dimensions") or {}).items():
+    for key, dim in source.items():
         rows = dim.get("rows") or []
-        tags, seen = [], set()
-        for r in rows:
-            for t in (r.get("tags") or []):
-                if not t or str(t).lower() == "unknown" or t in seen:
-                    continue
-                seen.add(t)
-                tags.append(t)
-                if len(tags) >= 3:
-                    break
-            if len(tags) >= 3:
-                break
         dims[key] = {
             "title_en": dim.get("title_en", ""),
             "title_zh": dim.get("title_zh", ""),
             "desc_en": dim.get("desc_en", ""),
             "desc_zh": dim.get("desc_zh", ""),
             "count": len(rows),
-            "top_tags": tags,
+            "top_tags": [],  # Older clients read this field. Row tags are not topics.
         }
+    dims["time"].update(TIME_DESCRIPTION)
+    history_keys = sorted((k for k in history if k <= payload["generated_at"]), reverse=True)
     return {
         "schema": "pvdb-explore-hub/1",
         "generated_at": payload.get("generated_at", ""),
-        "totals": payload.get("totals", {}),
+        "totals": totals,
+        "overview": {
+            "annual": annual,
+            "covered": covered,
+            "first_records": first_records,
+            "host_limit": totals.get("host_limit", HOST_DISPLAY_LIMIT),
+        },
+        "history": [history[key] for key in history_keys[:30]],
         "dimensions": dims,
     }
+
+
+def write_hub(payload):
+    previous = load_json(OUT_HUB) if os.path.isfile(OUT_HUB) else None
+    summary = hub_payload(payload, previous)
+    tmp = OUT_HUB + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(summary, fh, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, OUT_HUB)
+    print("Wrote %s (%.1f KB)" % (OUT_HUB, os.path.getsize(OUT_HUB) / 1024))
 
 
 def norm(s):
@@ -376,23 +434,30 @@ def family_of(sp, meta, fallback):
 
 
 def strict_taxonomy_counts():
-    """ICTV MSL41 strict plant baseline: 42 families / 200 genera.
-
-    The directory's `family` field is a label set (81 non-empty strings,
-    including `unclassified X` and non-strict families).  The KPI should use
-    the strict baseline; the taxonomy dimension keeps the label counts.
-    """
+    """The directory label set includes unclassified names outside the strict baseline."""
     path = os.path.join(DATA, "plant_virus_taxonomy_crosswalk.tsv")
     try:
         df = pd.read_csv(path, sep="\t", dtype=str).fillna("")
     except Exception:
         return None, None
-    if "In_strict_baseline" in df.columns:
-        sub = df[df["In_strict_baseline"].str.strip() == "1"]
-    else:
-        sub = df
+    if not {"In_strict_baseline", "Family", "Genus"}.issubset(df.columns):
+        return None, None
+    sub = df[df["In_strict_baseline"].str.strip() == "1"]
+    if sub.empty:
+        return None, None
     return (sub["Family"].str.strip().replace("", pd.NA).dropna().nunique(),
             sub["Genus"].str.strip().replace("", pd.NA).dropna().nunique())
+
+
+def taxonomy_release():
+    """Record only a declared ICTV release, never one inferred from counts."""
+    try:
+        manifest = load_json(DATA, "download_manifest.json")
+        label = manifest["data_version"]["sources"]["ictv"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    match = re.match(r"^MSL\d+\b", str(label).strip(), re.I)
+    return match.group().upper() if match else None
 
 
 def write_dim_slices(payload):
@@ -424,6 +489,8 @@ def write_dim_slices(payload):
 
 
 def main():
+    snapshot = datetime.now(timezone.utc)
+    cutoff_year = snapshot.year
     print("Loading virus directory …")
     directory = load_json(DATA, "virus_directory.json")
     species = directory["species"]
@@ -525,15 +592,11 @@ def main():
 
     # ── 时间段 ────────────────────────────────────────────────────────────
     # 与 Explorer 的 Year 口径一致：优先 Collection_Date 的 4 位年份，缺失回退
-    # Release_Date；1900 以下视为脏数据。按年统计记录量、新出现物种、国家覆盖、
+    # Release_Date；年份须在 1900 至快照年度之间。按年统计记录量、库内首次记录物种、国家覆盖、
     # 完整基因组与优势科，并额外给出十年 / 五年两种聚合。
     print("Aggregating time periods …")
-    _cy = pd.to_numeric(
-        df["Collection_Date"].astype(str).str.extract(r"(\d{4})")[0], errors="coerce")
-    _ry = pd.to_numeric(
-        df["Release_Date"].astype(str).str.extract(r"(\d{4})")[0], errors="coerce")
-    _year = _cy.fillna(_ry)
-    _tmask = _year.notna() & (_year >= 1900) & (_year <= 2026)
+    _year = record_years(df, cutoff_year)
+    _tmask = _year.notna()
     time_df = pd.DataFrame({
         "year": _year[_tmask].astype(int),
         "species": df.loc[_tmask, "_species"],
@@ -607,18 +670,18 @@ def main():
         lambda a, b: "%ds" % (a // 10 * 10),
         lambda a, b: "")
     decade_rows = _time_rows(
-        lambda y: y // 10 * 10, lambda k: (k, min(k + 9, 2026)),
+        lambda y: y // 10 * 10, lambda k: period_bounds(k, 10, cutoff_year),
         lambda a, b: "%ds" % a,
         lambda a, b: "%d–%d" % (a, b),
         lambda a, b: "")
     fiveyear_rows = _time_rows(
         lambda y: 1900 + (y - 1900) // 5 * 5,
-        lambda k: (k, min(k + 4, 2026)),
+        lambda k: period_bounds(k, 5, cutoff_year),
         lambda a, b: "%d–%d" % (a, b),
         lambda a, b: "5-year period",
         lambda a, b: "")
 
-    # 时间 × 科属热图：按物种「库内首次出现年份」归入十年桶，统计各科的新出现病毒数。
+    # 按物种的库内首次有效记录年份归入十年桶。
     family_first = defaultdict(Counter)
     for sp, y in first_year.items():
         family_first[family_of(sp, meta, tsv_family)][y // 10 * 10] += 1
@@ -640,8 +703,8 @@ def main():
             "x": ["%ds" % d for d in heat_decades],
             "y": heat_y,
             "z": heat_z,
-            "note_en": "New viruses = species whose earliest record in the database falls in that decade; top 15 families shown, the rest grouped as Other.",
-            "note_zh": "新出现病毒 = 库内最早记录落在该十年的物种；显示前 15 个科，其余归入 Other。",
+            "note_en": "Each species is counted in the decade of its earliest dated record in this snapshot, not its discovery. Top 15 family labels; the remainder are grouped.",
+            "note_zh": "按本快照中最早的有效记录年份归入对应年代，不代表发现时间。显示前 15 个科标签，其余合并。",
         }
     else:
         family_heatmap = None
@@ -689,7 +752,7 @@ def main():
             "search": h + " " + host_genus.get(h, ""),
         })
     host_rows.sort(key=lambda r: (-r["value"], r["label"].lower()))
-    host_rows = host_rows[:500]
+    host_rows = host_rows[:HOST_DISPLAY_LIMIT]
 
     # 宿主分类层级：物种 → 属 → 科 → 目（host_taxonomy.tsv 提供 Order/Family/Genus/Group）
     host_tax = {}
@@ -748,7 +811,7 @@ def main():
                                     " ".join(f[0] for f in agg_fams[key].most_common(6))]),
             })
         rows.sort(key=lambda r: (-r["value"], r["label"].lower()))
-        return rows[:500]
+        return rows[:HOST_DISPLAY_LIMIT]
 
     host_rows_genus = _host_level_rows("genus", "family")
     host_rows_family = _host_level_rows("family", "order")
@@ -1203,11 +1266,12 @@ def main():
         "year_max": _year_span[-1] if _year_span else None,
         "countries": len([r for r in country_rows if r["iso3"]]),
         "hosts": len(host_viruses),
-        # `families`/`genera` are label counts (81 / 210, incl. unclassified).
-        # KPI uses the ICTV MSL41 strict baseline (42 / 200); the taxonomy
-        # dimension shows both so the two denominators cannot be confused.
-        "families": strict_families if strict_families else len(family_species),
-        "genera": strict_genera if strict_genera else len(genus_species),
+        # Directory labels can include unclassified names outside the strict baseline.
+        # Directory labels and the strict ICTV baseline are separate denominators.
+        "families": strict_families,
+        "genera": strict_genera,
+        "taxonomy_release": taxonomy_release() if strict_families else None,
+        "host_limit": HOST_DISPLAY_LIMIT,
         "family_labels": len(family_species),
         "genus_labels": len(genus_species),
         "vectors": len(vector_viruses),
@@ -1219,7 +1283,7 @@ def main():
 
     payload = {
         "schema": "pvdb-explore-index/1",
-        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_at": snapshot.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "totals": totals,
         "dimensions": {
             "country": {
@@ -1238,14 +1302,13 @@ def main():
             "time": {
                 "title_en": "Time period",
                 "title_zh": "时间段",
-                "desc_en": "GenBank records and newly observed viruses by collection year (release year when collection date is missing).",
-                "desc_zh": "按采集年份（缺失回退提交年份）统计序列记录与新出现病毒；可切换按年 / 十年 / 五年。",
+                **TIME_DESCRIPTION,
                 "value_label_en": "Records",
                 "value_label_zh": "序列记录",
-                "value2_label_en": "New viruses",
-                "value2_label_zh": "新出现病毒",
-                "value3_label_en": "Countries",
-                "value3_label_zh": "国家",
+                "value2_label_en": "Species first recorded",
+                "value2_label_zh": "库内首次记录物种数",
+                "value3_label_en": "Location labels",
+                "value3_label_zh": "地理标签数",
                 "rows": year_rows,
                 "rows_decade": decade_rows,
                 "rows_5year": fiveyear_rows,
@@ -1314,7 +1377,7 @@ def main():
                 "title_en": "Family & genus",
                 "title_zh": "病毒科 / 属",
                 "desc_en": "ICTV plant-virus families and genera with species and GenBank record counts.",
-                "desc_zh": "ICTV 植物病毒科/属及其物种数与 GenBank 记录数；可进入 /taxa/ 知识页。",
+                "desc_zh": "目录中的科属标签、对应物种数和 GenBank 记录数，可前往分类知识库。",
                 "value_label_en": "Species",
                 "value_label_zh": "物种数",
                 "value2_label_en": "Genera",
@@ -1363,6 +1426,8 @@ def main():
                 "desc_zh": "列入检疫、RNQP 或其他官方管控措施的病毒物种，按辖区数排序；每行可展开状态与辖区。",
                 "value_label_en": "Jurisdictions",
                 "value_label_zh": "辖区数",
+                "value2_label_en": "Status count",
+                "value2_label_zh": "状态数",
                 "value3_label_en": "Latest year",
                 "value3_label_zh": "最近年份",
                 "rows": quarantine_rows,
@@ -1378,12 +1443,8 @@ def main():
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmp, OUT_JSON)
-    hub_tmp = OUT_HUB + ".tmp"
-    with open(hub_tmp, "w", encoding="utf-8") as fh:
-        json.dump(hub_payload(payload), fh, ensure_ascii=False, separators=(",", ":"))
-    os.replace(hub_tmp, OUT_HUB)
+    write_hub(payload)
     print("Wrote %s (%.1f MB)" % (OUT_JSON, os.path.getsize(OUT_JSON) / 1024 / 1024))
-    print("Wrote %s (%.1f KB)" % (OUT_HUB, os.path.getsize(OUT_HUB) / 1024))
     for key, size in write_dim_slices(payload):
         print("Wrote explore_dim_%s.json (%.1f KB)" % (key, size / 1024))
     print("Totals:", json.dumps(totals, ensure_ascii=False))
@@ -1397,4 +1458,10 @@ def _urlq(s):
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hub-only", action="store_true",
+                        help="Refresh overview and snapshot history from the existing index only")
+    if parser.parse_args().hub_only:
+        write_hub(load_json(OUT_JSON))
+    else:
+        main()

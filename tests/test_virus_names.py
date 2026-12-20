@@ -67,6 +67,9 @@ def test_expand_returns_both_naming_systems(idx):
     lowered = {t.lower() for t in terms}
     assert "tomato spotted wilt virus" in lowered
 
+    # Bare geographic isolate tags must not leak into LIKE expansion.
+    assert "brazil" not in {t.lower() for t in idx.expand("ToCMoV")}
+
 
 def test_junk_titles_are_not_canonical(idx):
     lowered = {c.lower() for c in idx.canon}

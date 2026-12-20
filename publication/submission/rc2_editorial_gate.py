@@ -56,8 +56,17 @@ def validate_pair(t):
 
 def reconcile(r,a,old):
     require(r['edition']==a['edition']==ED and r['receipt_sha256']==a['receipt'],'edition or digest mismatch')
-    require(all(r[k]==v for k,v in a['integrity'].items()),'verification scope changed')
+    expected_scope = {'frozen_files_rechecked': 15, 'numeric_fields_matched': 29,
+                      'stamp_fields_matched': 4}
+    require(a['integrity'] == expected_scope and all(
+        type(a['integrity'][k]) is int and type(r.get(k)) is int and r[k] == v
+        for k, v in expected_scope.items()), 'verification scope changed')
+    expected_receipts = {'manifest.json', 'counts.tsv'}
+    require(set(a['receipt']) == expected_receipts and all(
+        isinstance(d, str) and len(d) == 64 and set(d) <= set('0123456789abcdef')
+        for d in a['receipt'].values()), 'invalid receipt set')
     tables=a['tables']; issues=[]
+    require(set(tables) == {'Full', 'Ref', 'Ref.nr', 'Ref.species_rep'}, 'unexpected layer set')
     require(set(tables)=={row['layer'] for row in r['aggregates']} and len(r['aggregates'])==4,'layer mismatch')
     for row in r['aggregates']:
         key=row['layer'];t=tables[key];validate_pair(t)

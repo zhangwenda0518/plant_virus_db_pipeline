@@ -118,7 +118,11 @@ def language_blocks(page: str) -> str:
                 '<span data-ui-lang="zh" lang="zh-CN">' + zh + '</span>')
     page = re.sub(r'(<b>[^<>]+</b>|[^<>]+)<(?:span|div) class="zh(?:-name)?" lang="zh-CN">([^<>]+)</(?:span|div)>', render, page)
     css = '<style>html:lang(zh) [data-ui-lang="en"],html:not(:lang(zh)) [data-ui-lang="zh"]{display:none!important}</style>'
-    return page.replace('</head>', css + '</head>', 1)
+    # The style is emitted in page() before the generated site-meta block so
+    # that build_site_meta.py stays idempotent; keep this as a fallback only.
+    if css not in page:
+        page = page.replace('</head>', css + '</head>', 1)
+    return page
 
 
 def bilingual(en: str, zh: str | None = None) -> str:
@@ -126,6 +130,22 @@ def bilingual(en: str, zh: str | None = None) -> str:
     if zh:
         out += '<div class="zh" lang="zh-CN">%s</div>' % esc(zh)
     return out
+
+
+def bi(en: str, zh: str | None = None) -> str:
+    """Inline English/Chinese pair consumed by ``language_blocks``."""
+    return bilingual(en, zh)
+
+
+def inline_bilingual(en: str, zh: str | None = None) -> str:
+    """Render sibling inline language spans without nesting a block in a heading."""
+    if not zh or zh == en:
+        return esc(en)
+    return (
+        '<span data-ui-lang="en" lang="en">%s</span>'
+        '<span data-ui-lang="zh" lang="zh-CN">%s</span>'
+        % (esc(en), esc(zh))
+    )
 
 
 def default_text(param: dict[str, Any]) -> str:
@@ -217,6 +237,7 @@ def page(title_en: str, title_zh: str, desc: str, canonical_path: str,
         '<script src="/lib/site-nav.js?v=14"></script>',
         '<script src="/i18n.js?v=9"></script>',
         "<style>%s</style>" % CSS,
+        '<style>html:lang(zh) [data-ui-lang="en"],html:not(:lang(zh)) [data-ui-lang="zh"]{display:none!important}</style>',
     ]
     if block is not None:
         head = "\n".join(head_lines) + "\n" + block + "\n</head>"
@@ -272,12 +293,12 @@ def hero_block(eyebrow: str, h1_en: str, h1_zh: str, lead_en: str, lead_zh: str,
 
 def version_badge(schema: dict[str, Any]) -> str:
     return (
-        '<div class="legend"><b>%s</b> · <span data-i18n="Schema|架构">Schema</span> %s · '
+        '<div class="legend">%s · <span data-i18n="Schema|架构">Schema</span> %s · '
         '<span data-i18n="Generated|生成日期">Generated</span> %s · '
         '<span data-i18n="Data version|数据版本">Data version</span> %s · '
         '<span data-i18n="Source|来源">Source</span> %s</div>'
     ) % (
-        esc("PlantVirusDB · Analysis tools registry"),
+        '<b>%s</b>' % inline_bilingual("PVDP · Analysis tools registry", "PVDP · 分析工具注册表"),
         code(schema.get("schema", "")),
         code(schema.get("generated", "")),
         code(schema.get("data_version", "")),
@@ -285,9 +306,18 @@ def version_badge(schema: dict[str, Any]) -> str:
     )
 
 
-def toc(items: list[tuple[str, str]]) -> str:
-    lis = "".join('<li><a href="#%s">%s</a></li>' % (esc(anchor), esc(label)) for label, anchor in items)
-    return '<nav class="toc" aria-label="Page contents"><h2 data-i18n="On this page|本页目录">On this page</h2><ul>%s</ul></nav>' % lis
+def toc(items: list[tuple[str, str]], translations: dict[str, str] | None = None) -> str:
+    rendered = []
+    for label, anchor in items:
+        translated = (translations or {}).get(anchor)
+        if translated:
+            rendered.append(
+                '<li><a href="#%s" data-i18n="%s|%s">%s</a></li>'
+                % (esc(anchor), esc(label), esc(translated), esc(label))
+            )
+        else:
+            rendered.append('<li><a href="#%s">%s</a></li>' % (esc(anchor), esc(label)))
+    return '<nav class="toc" aria-label="Page contents"><h2 data-i18n="On this page|本页目录">On this page</h2><ul>%s</ul></nav>' % "".join(rendered)
 
 
 def tool_badges(tool: dict[str, Any]) -> str:
@@ -314,11 +344,11 @@ def build_parameter_wiki(schema: dict[str, Any]) -> str:
     general = schema.get("general") or {}
     tools = sorted(schema.get("tools") or [], key=lambda t: (t.get("order", 0), t.get("id", "")))
     hero = hero_block(
-        "PLANTVIRUSDB · ANALYSIS TOOLS",
+        "PVDP · ANALYSIS TOOLS",
         "Parameter Wiki",
         "参数百科",
-        "Every tunable job parameter across the PVDB analysis workflow and tool pages: type, default, range or options, and plain-language help.",
-        "汇总 PVDB 分析工作流与各工具页的所有可调参数：类型、默认值、范围或选项及通俗说明。",
+        "Every tunable job parameter across the PVDP analysis workflow and tool pages: type, default, range or options, and plain-language help.",
+        "汇总 PVDP 分析工作流与各工具页的所有可调参数：类型、默认值、范围或选项及通俗说明。",
         [
             ("Output Formats", "/help/output-formats.html"),
             ("API & Tools", "/help/api-tools.html"),
@@ -329,11 +359,18 @@ def build_parameter_wiki(schema: dict[str, Any]) -> str:
 
     body_parts: list[str] = [version_badge(schema)]
     toc_items: list[tuple[str, str]] = [("General options", "general")]
+    toc_translations: dict[str, str] = {"general": "通用选项"}
     for sec in general.get("sections") or []:
-        toc_items.append((sec.get("title", sec.get("id", "")), "general-%s" % sec.get("id", "")))
+        anchor = "general-%s" % sec.get("id", "")
+        label = sec.get("title", sec.get("id", ""))
+        toc_items.append((label, anchor))
+        toc_translations[anchor] = sec.get("title_zh") or label
     for tool in tools:
-        toc_items.append((tool.get("name", tool.get("id", "")), tool.get("docs_anchor") or tool.get("id", "")))
-    body_parts.append(toc(toc_items))
+        anchor = tool.get("docs_anchor") or tool.get("id", "")
+        label = tool.get("name", tool.get("id", ""))
+        toc_items.append((label, anchor))
+        toc_translations[anchor] = tool.get("name_zh") or label
+    body_parts.append(toc(toc_items, toc_translations))
 
     # General sections
     body_parts.append('<h2 class="sec" id="general" data-i18n="General options|通用选项">General options</h2>')
@@ -455,9 +492,9 @@ def build_parameter_wiki(schema: dict[str, Any]) -> str:
         % esc("See also:")
     )
     return page(
-        "Parameter Wiki — Plant Virus DB",
-        "参数百科 — 植物病毒数据库",
-        "Generated parameter reference for the PVDB analysis workflow and tool pages: type, default, range or options and help text from data/site/analysis_tools.json.",
+        "Parameter Wiki — PVDP",
+        "参数百科 — PVDP",
+        "Generated parameter reference for the PVDP analysis workflow and tool pages: type, default, range or options and help text from data/site/analysis_tools.json.",
         "/help/parameter-wiki.html",
         hero,
         "\n".join(body_parts),
@@ -468,7 +505,7 @@ def build_output_formats(schema: dict[str, Any]) -> str:
     general = schema.get("general") or {}
     tools = sorted(schema.get("tools") or [], key=lambda t: (t.get("order", 0), t.get("id", "")))
     hero = hero_block(
-        "PLANTVIRUSDB · ANALYSIS TOOLS",
+        "PVDP · ANALYSIS TOOLS",
         "Output Formats & Interpretation",
         "输出格式与解读",
         "What every workflow and tool writes: files, columns, directory trees, provenance conventions and honest downstream notes.",
@@ -483,16 +520,21 @@ def build_output_formats(schema: dict[str, Any]) -> str:
 
     parts: list[str] = [version_badge(schema)]
     toc_items: list[tuple[str, str]] = [("General conventions", "conventions")]
+    toc_translations: dict[str, str] = {"conventions": "通用输出约定"}
     for tool in tools:
-        toc_items.append((tool.get("name", tool.get("id", "")), tool.get("docs_anchor") or tool.get("id", "")))
+        label = tool.get("name", tool.get("id", ""))
+        anchor = tool.get("docs_anchor") or tool.get("id", "")
+        toc_items.append((label, anchor))
+        toc_translations[anchor] = tool.get("name_zh") or label
     toc_items.append(("Downstream notes", "downstream"))
-    parts.append(toc(toc_items))
+    toc_translations["downstream"] = "下游使用说明"
+    parts.append(toc(toc_items, toc_translations))
 
     parts.append('<h2 class="sec" id="conventions" data-i18n="General output conventions|通用输出约定">General output conventions</h2>')
     for conv in general.get("conventions") or []:
         cid = conv.get("id", "")
         parts.append('<section class="card" id="conv-%s">' % esc(cid))
-        parts.append('<h3>%s</h3>' % esc(conv.get("title", "")))
+        parts.append('<h3>%s</h3>' % inline_bilingual(conv.get("title", ""), conv.get("title_zh")))
         parts.append('<p>%s</p>' % bilingual(conv.get("body", ""), conv.get("body_zh")))
         parts.append("</section>")
 
@@ -557,19 +599,27 @@ def build_output_formats(schema: dict[str, Any]) -> str:
     parts.append('<h2 class="sec" id="downstream" data-i18n="Downstream notes|下游使用说明">Downstream notes</h2>')
     for item in general.get("downstream") or []:
         parts.append('<section class="card">')
-        parts.append('<h3>%s</h3>' % esc(item.get("title", "")))
+        parts.append('<h3>%s</h3>' % inline_bilingual(item.get("title", ""), item.get("title_zh")))
         parts.append('<p>%s</p>' % bilingual(item.get("body", ""), item.get("body_zh")))
         parts.append("</section>")
 
+    legend_links = (
+        '<a href="/help/parameter-wiki.html">%s</a> · '
+        '<a href="/help/api-tools.html">%s</a> · '
+        '<a href="/analyze/">%s</a>'
+        % (
+            inline_bilingual("Parameter wiki", "参数百科"),
+            inline_bilingual("API & endpoint reference", "API 与端点参考"),
+            inline_bilingual("Open the workbench", "打开工作台"),
+        )
+    )
     parts.append(
-        '<div class="legend">%s <a href="/help/parameter-wiki.html">Parameter wiki</a> · '
-        '<a href="/help/api-tools.html">API &amp; endpoint reference</a> · '
-        '<a href="/analyze/">Open the workbench</a></div>'
-        % esc("See also:")
+        '<div class="legend">%s %s</div>'
+        % (inline_bilingual("See also:", "另见："), legend_links)
     )
     return page(
-        "Output Formats — Plant Virus DB",
-        "输出格式 — 植物病毒数据库",
+        "Output Formats — PVDP",
+        "输出格式 — PVDP",
         "Generated reference for analysis-tool output files, manifest and summary conventions, provenance columns, directory trees and downstream notes.",
         "/help/output-formats.html",
         hero,
@@ -585,7 +635,7 @@ def json_c_body_example(tool: dict[str, Any]) -> str:
         return (
             '{\n'
             '  "fasta": "%s",\n'
-            '  "title": "PVDB analysis",\n'
+            '  "title": "PVDP analysis",\n'
             '  "params": {"min_len": 50, "max_sequences": 20, "kmer_k": 21, '
             '"min_containment": 0.30, "tree_top_n": 5}\n'
             '}' % fasta
@@ -605,7 +655,7 @@ def json_c_body_example(tool: dict[str, Any]) -> str:
 def build_api_tools(schema: dict[str, Any]) -> str:
     tools = sorted(schema.get("tools") or [], key=lambda t: (t.get("order", 0), t.get("id", "")))
     hero = hero_block(
-        "PLANTVIRUSDB · ANALYSIS TOOLS",
+        "PVDP · ANALYSIS TOOLS",
         "API & Tool Endpoints",
         "API 与工具端点",
         "Execution contracts for every analysis tool: launch URLs, submit endpoints or launch-only mode, response fields, and copy-ready curl / JavaScript snippets.",
@@ -620,18 +670,22 @@ def build_api_tools(schema: dict[str, Any]) -> str:
 
     parts: list[str] = [version_badge(schema)]
     parts.append(
-        '<div class="legend warn"><b>%s</b> %s <code>python scripts/build_analysis_docs.py</code> %s</div>'
+        '<div class="legend warn">%s %s <code>python scripts/build_analysis_docs.py</code> %s</div>'
         % (
-            esc("Generated file — do not edit by hand."),
-            esc("This page and the parameter/output help pages are generated from data/site/analysis_tools.json. Regenerate with"),
-            esc("; add --check to verify that committed HTML is up to date."),
+            bi("Generated file — do not edit by hand.", "自动生成文件——请勿手动修改。"),
+            bi("This page and the parameter/output help pages are generated from data/site/analysis_tools.json. Regenerate with", "本页及参数/输出帮助页由 data/site/analysis_tools.json 生成。重新生成命令："),
+            bi("; add --check to verify that committed HTML is up to date.", "；添加 --check 可核验已提交 HTML 是否最新。"),
         )
     )
     toc_items: list[tuple[str, str]] = [("Tool overview", "overview")]
+    toc_translations: dict[str, str] = {"overview": "工具总览", "launch-only": "仅启动工具"}
     for tool in tools:
-        toc_items.append((tool.get("name", tool.get("id", "")), tool.get("docs_anchor") or tool.get("id", "")))
+        anchor = tool.get("docs_anchor") or tool.get("id", "")
+        label = tool.get("name", tool.get("id", ""))
+        toc_items.append((label, anchor))
+        toc_translations[anchor] = tool.get("name_zh") or label
     toc_items.append(("Launch-only tools", "launch-only"))
-    parts.append(toc(toc_items))
+    parts.append(toc(toc_items, toc_translations))
 
     # Overview table
     parts.append('<h2 class="sec" id="overview" data-i18n="Tool overview|工具总览">Tool overview</h2>')
@@ -652,7 +706,7 @@ def build_api_tools(schema: dict[str, Any]) -> str:
             "</tr>"
             % (
                 esc(tool.get("docs_anchor") or tool.get("id", "")),
-                esc(tool.get("name", "")),
+                inline_bilingual(tool.get("name", ""), tool.get("name_zh") or tool.get("name", "")),
                 esc(tool.get("id", "")),
                 esc(tool.get("kind", "")),
                 esc(tool.get("launch_url", "")),
@@ -795,7 +849,7 @@ def build_api_tools(schema: dict[str, Any]) -> str:
                     '  headers: { "Content-Type": "application/json" },\n'
                     "  body: JSON.stringify({\n"
                     '    fasta,\n'
-                    '    title: "PVDB analysis",\n'
+                    '    title: "PVDP analysis",\n'
                     '    params: { min_len: 200, max_sequences: 20, kmer_k: 21, min_containment: 0.30, tree_top_n: 5 }\n'
                     "  })\n"
                     "});\n"
@@ -814,7 +868,7 @@ def build_api_tools(schema: dict[str, Any]) -> str:
                     '  -F "task=blastn" \\\n'
                     '  -F "max_target_seqs=25" \\\n'
                     '  -F "max_hsps=25" \\\n'
-                    '  -F "name=PVDB demo"\n'
+                    '  -F "name=PVDP demo"\n'
                     '\n# poll job; result page is /taxablast/?job=<id>\n'
                     'curl -sS "%s/taxablast/api/jobs/<job_id>"\n'
                     'curl -sS -o result.zip "%s/taxablast/api/jobs/<job_id>/download.zip"'
@@ -840,7 +894,7 @@ def build_api_tools(schema: dict[str, Any]) -> str:
                     'form.append("task", "blastn");\n'
                     'form.append("max_target_seqs", "25");\n'
                     'form.append("max_hsps", "25");\n'
-                    'form.append("name", "PVDB demo");\n'
+                    'form.append("name", "PVDP demo");\n'
                     'const res = await fetch("/taxablast/api/jobs", { method: "POST", body: form });\n'
                     'if (!res.ok) throw new Error("HTTP " + res.status + ": " + await res.text());\n'
                     "const data = await res.json();  // {job: {id, status, ...}}\n"
@@ -940,9 +994,9 @@ def build_api_tools(schema: dict[str, Any]) -> str:
         % esc("See also:")
     )
     return page(
-        "API & Tool Endpoints — Plant Virus DB",
-        "API 与工具端点 — 植物病毒数据库",
-        "Generated execution contracts for PVDB analysis tools: launch URLs, submit endpoints, request fields, response fields and curl/JavaScript examples for end_to_end, TaxaBLAST and Evolution.",
+        "API & Tool Endpoints — PVDP",
+        "API 与工具端点 — PVDP",
+        "Generated execution contracts for PVDP analysis tools: launch URLs, submit endpoints, request fields, response fields and curl/JavaScript examples for end_to_end, TaxaBLAST and Evolution.",
         "/help/api-tools.html",
         hero,
         "\n".join(parts),

@@ -46,9 +46,15 @@ def aggregate(path, now):
                 source='PVDP · UTC', by_service=[],top_last7=[])
 
 
+def data_root(docs):
+    if docs.parts[-3:] == ('src', 'web', 'site'):
+        return docs.parents[2] / 'data' / 'site'
+    return docs / 'data'
+
+
 def build(docs, registry):
     now=datetime.now(timezone.utc).replace(microsecond=0)
-    inv=json.loads((src/web/site/'data/platform_stats.json').read_bytes())['inventory']
+    inv=json.loads((data_root(docs)/'platform_stats.json').read_bytes())['inventory']
     scale=[]
     for key,(label,zh,unit) in LAYERS.items():
         value=inv['fields'][key]['value']
@@ -85,5 +91,5 @@ if __name__=='__main__':
     args=cli.parse_args()
     doc=build(args.docs,args.registry)
     if args.write:
-        write_snapshot(args.docs/'data/statistics.json',doc)
+        write_snapshot(data_root(args.docs)/'statistics.json',doc)
     print(doc['generated_at'],len(doc['data_scale']),'layers; registry available:',doc['usage']['available'])

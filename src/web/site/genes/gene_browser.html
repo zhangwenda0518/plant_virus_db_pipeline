@@ -84,12 +84,13 @@ body.embed .wrap { padding-top: 8px; }
 <script src="/lib/virus-search.js?v=1"></script>
 <script>window.VirusSearch&&VirusSearch.load();</script>
 <nav class="pvdb-subnav">
-  <a href="/genes/index.html" data-i18n="Dashboard|仪表盘">Dashboard</a>
-  <a href="#" onclick="showPanel('nlr');return false" id="navNLR">NLR</a>
-  <a href="#" onclick="showPanel('srna');return false" id="navSRNA">sRNA</a>
-  <a href="#" onclick="showPanel('ups');return false" id="navUPS">UPS</a>
-  <a href="#" onclick="showPanel('mirna');return false" id="navMIRNA">miRNA</a>
-  <a href="#" onclick="showPanel('downloads');return false" id="navDL" data-i18n="Downloads|下载">Downloads</a>
+  <a href="/genes/" data-i18n="Dashboard|仪表盘">Dashboard</a>
+  <a href="#nlr" id="navNLR">NLR</a>
+  <a href="#srna" id="navSRNA">sRNA</a>
+  <a href="#ups" id="navUPS">UPS</a>
+  <a href="#mirna" id="navMIRNA">miRNA</a>
+  <a href="/genes/chem/" data-i18n="Antiviral Chemistry|抗病毒化合物">Antiviral Chemistry</a>
+  <a href="#downloads" id="navDL" data-i18n="Downloads|下载">Downloads</a>
 </nav>
 <div class="wrap">
 
@@ -787,41 +788,40 @@ function gselTsv(panel){
   dlText('pvdb_'+panel+'_selection.tsv',lines.join('\n'),'text/tab-separated-values');
 }
 
-// Check hash for initial panel before anything renders
-var hash = window.location.hash.replace('#','');
-var currentPanel = (['nlr','srna','ups','mirna','downloads'].indexOf(hash) >= 0) ? hash : 'nlr';
-// Set initial active panel immediately to avoid flash
-(function(){
-  var initId = currentPanel;
-  var elId='pnl'+(initId==='downloads'?'Downloads':(initId==='mirna'?'MIRNA':initId.toUpperCase()));
-  var navId='nav'+(initId==='downloads'?'DL':(initId==='mirna'?'MIRNA':initId.toUpperCase()));
-  var allPanels = ['pnlNLR','pnlSRNA','pnlUPS','pnlMIRNA','pnlDownloads'];
-  var allNavs = ['navNLR','navSRNA','navUPS','navMIRNA','navDL'];
-  for(var i=0;i<allPanels.length;i++){
-    var pe=document.getElementById(allPanels[i]);
-    if(pe)pe.style.display = (allPanels[i]===elId?'block':'none');
-    var ne=document.getElementById(allNavs[i]);
-    if(ne)ne.className = (allNavs[i]===navId?'on':'');
-  }
-})();
-
-// 2026-10-08：同文档改 hash 也能切面板。
-// 原先只在载入时读一次 location.hash，没有 hashchange 监听 →
-// 在地址栏把 #nlr 改成 #srna 回车、或页内锚点跳转，面板都不会切。
+// The flyout and page tabs share the same fragment, including on back/forward.
+var genePanels = {nlr:'pnlNLR', srna:'pnlSRNA', ups:'pnlUPS', mirna:'pnlMIRNA', downloads:'pnlDownloads'};
+function panelFromHash(){
+  var id = location.hash.slice(1);
+  return Object.hasOwn(genePanels, id) ? id : 'nlr';
+}
+var currentPanel = panelFromHash();
+function syncGeneNav(){
+  document.querySelectorAll('#pvdb-nav .sub a[href^="/genes/gene_browser.html#"], .pvdb-subnav a[href^="#"]').forEach(function(link){
+    var on = link.hash === '#' + currentPanel;
+    link.classList.toggle('on', on);
+    if(on) link.setAttribute('aria-current', 'page');
+    else {
+      link.classList.remove('active');
+      link.removeAttribute('aria-current');
+    }
+  });
+}
+function displayGenePanel(){
+  Object.keys(genePanels).forEach(function(id){
+    document.getElementById(genePanels[id]).style.display = id === currentPanel ? 'block' : 'none';
+  });
+  syncGeneNav();
+}
+displayGenePanel();
+window.addEventListener('DOMContentLoaded', syncGeneNav);
 window.addEventListener('hashchange', function(){
-  var h = window.location.hash.replace('#','');
-  if(['nlr','srna','ups','mirna','downloads'].indexOf(h) >= 0) showPanel(h);
+  showPanel(panelFromHash());
 });
 
 function showPanel(id){
   if(currentPanel===id) return;
   currentPanel=id;
-  ['nlr','srna','ups','mirna','downloads'].forEach(function(p){
-    var elId='pnl'+(p==='downloads'?'Downloads':(p==='mirna'?'MIRNA':p.toUpperCase()));
-    var el=$(elId); if(el)el.style.display=(p===id?'block':'none');
-    var navId='nav'+(p==='downloads'?'DL':(p==='mirna'?'MIRNA':p.toUpperCase()));
-    var nav=$(navId); if(nav)nav.className=(p===id?'on':'');
-  });
+  displayGenePanel();
   if(id==='nlr') renderNLR();
   if(id==='srna') renderSRNA();
 }
@@ -1066,6 +1066,7 @@ function renderAntiviralNLR(pg){
     renderVsiRNA();
   }
   renderNLR();
+  if(currentPanel==='srna') renderSRNA();
   renderUPS();
   ['nlr','srna','ups','vsir'].forEach(gselBar);
   if(typeof ANTIVIRAL_NLR_DATA!=='undefined'){

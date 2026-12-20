@@ -27,18 +27,19 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
 
-      - name: Audit local docs (EN mode)
+      - name: Audit local site (EN mode)
         run: |
-          python -m http.server 8000 --directory docs &
+          test -s src/web/site/sitemap.xml
+          test -d data/site
+          ln -sT "$GITHUB_WORKSPACE/data/site" src/web/site/data
+          python -m http.server 8000 --bind 127.0.0.1 --directory src/web/site &
           SERVER_PID=$!
-          sleep 1
+          trap 'kill "$SERVER_PID" || true' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8000/sitemap.xml -o /dev/null
           python src/web/tools/i18n_check.py \
             --base http://127.0.0.1:8000 \
             --quick \
             --json i18n-report.json
-          RC=$?
-          kill $SERVER_PID || true
-          exit $RC
 
       - name: Upload report
         if: always()

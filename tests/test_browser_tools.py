@@ -163,7 +163,7 @@ def test_local_browser_tool_registry_and_display(tmp_path):
                          task_store=TaskStore(str(tmp_path / "tasks.db")))
     tool = reg.get("local_browser_tool")
     assert tool is not None and tool.read_only is False and tool.idempotent is False
-    assert len(reg.names()) == 37
+    assert len(reg.names()) == 66
 
     nl = chr(10)
     fasta = ">a" + nl + "ACGT" + nl + ">b" + nl + "ACGA" + nl

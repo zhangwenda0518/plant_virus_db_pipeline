@@ -6,10 +6,23 @@ L=Path(__file__).resolve().parent
 BASE=L/'language-baseline.json'
 DYNAMIC=re.compile(r'''(?:\b(alert|prompt|confirm|toast|showError|Error)\s*\(\s*|\b(title|placeholder|textContent|innerText)\s*=\s*)(['"\x60])([^\n]{1,260}?)\3''')
 HAN=re.compile('[一-鿿]')
+MOVED = {new.rstrip('/') + '/': old.rstrip('/') + '/'
+         for new, old in re.findall(r'\| `(src/[^`]+)` \| `([^`]+)`',
+                                    (ui.ROOT / 'docs/MODULE_MAP.md').read_text(encoding='utf8'))}
+
+
+def legacy_path(path):
+    # Preserve pre-migration finding IDs without accepting new wording.
+    for prefix, original in MOVED.items():
+        if path.startswith(prefix):
+            return original + path[len(prefix):]
+    return path
+
+
 def audit():
     findings={};pages=[];batch=[]
     def add(path,kind,message,line=0):
-        key=hashlib.sha256(json.dumps([path,kind,message],ensure_ascii=False).encode()).hexdigest()[:24]
+        key=hashlib.sha256(json.dumps([legacy_path(path),kind,message],ensure_ascii=False).encode()).hexdigest()[:24]
         findings[key]=[path,kind,line,message[:180]]
     def dynamic(path,src):
         for m in DYNAMIC.finditer(src):

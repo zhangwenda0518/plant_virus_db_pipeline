@@ -1,6 +1,6 @@
 # 数字事实表 · 当前候选 2026-12-17-rc2（HOLD）
 
-> RC2 的表格、覆盖和证据汇总与 RC1 一致；清单所列源文件中仅 DATA_VERSION 摘要不同。冻结版日期 2026-12-07 不等于候选版日期。以 [本次清单](../release/2026-12-17-rc2/manifest.json) 及 [字段定义](../numbers.html#edition-contract) 为本次审核依据。下方保留历史 RC1 清点记录，切勿将候选统计当作正式发布。
+> RC2 的表格、覆盖和证据汇总与 RC1 一致；清单所列源文件中仅 DATA_VERSION 摘要不同。冻结版日期 2026-12-07 不等于候选版日期。以 [本次清单](../../src/web/site/release/2026-12-17-rc2/manifest.json) 及 [字段定义](../../src/web/site/numbers.html#edition-contract) 为本次审核依据。下方保留历史 RC1 清点记录，切勿将候选统计当作正式发布。
 
 ## 数字事实表（2026-12-17-rc1 本地编辑清点复核；原由 `scripts/import_inducer_compounds.py` + 本表人工复核生成；勿手改数值，改数据后重算）
 
@@ -56,12 +56,12 @@
 | `pubchem_structures` | 392 | `compound_index.json` 中 `pubchem_cid` 非空 | 2026-12-06 |
 | `rvpsd_models` | 48795 | `14.rvpsd_structures/webapp/data/structures_index.json` | 2026-10-11 |
 | `rvpsd_species` | 4224 | 同索引 `count_species` | 2026-10-11 |
-| `structure_best_models` | 14508 | `structures_best.json` `count_models` | 2026-12-03 |
-| `structure_best_species` | 4067 | 同文件 `count_species` | 2026-12-03 |
-| `atlas_proteins` | 13519 | `15.uniprot_plant_virus_structures/webapp/data/stats.json`（每物种一个代表基因组，植物口径） | 2026-12-07 |
-| `atlas_species` | 4448 | 同文件 `species`（有代表基因组蛋白的植物病毒物种） | 2026-12-07 |
-| `atlas_proteins_with_model` | 12734 | 同文件 `own`（RVPSD/AF3/ESM/SELF/同源任一有模型） | 2026-12-07 |
-| `atlas_proteins_no_model` | 785 | 同文件 `none` | 2026-12-07 |
+| `structure_best_models` | 13885 | `structures_best.json` `count_models` | 2026-12-20 |
+| `structure_best_species` | 4224 | 同文件 `count_species` | 2026-12-20 |
+| `atlas_proteins` | 21175 | `15.uniprot_plant_virus_structures/webapp/data/stats.json`（各已注释参考节段，按蛋白登录号去重） | 2026-12-20 |
+| `atlas_species` | 4517 | 同文件 `species`（已索引蛋白的名称标签） | 2026-12-20 |
+| `atlas_proteins_with_model` | 13885 | 同文件 `own`（结构库有可用文件） | 2026-12-20 |
+| `atlas_proteins_no_model` | 7290 | 同文件 `none` | 2026-12-20 |
 | `vector_triplet_rows` | 2092 | `8.plant-insect/virus_vector_host.tsv` | 2026-12-06 |
 | `vector_vh_viruses` | 682 | 同表 `Virus Name` 去重 | 2026-12-06 |
 | `vector_union_viruses` | 1910 | VH ∪ WUR `wur_virus_full.tsv` 病毒名 | 2026-12-06 |
@@ -99,5 +99,5 @@
 > 3. `primer_rows=103,642` 是设计行数；`primer_pairs=83,830` 是按 (Species,Fwd,Rev) 去重后的对数，二者不可互换。
 > 4. `photos=7,820` 是当前图库记录数（RC1 recount）；1,242 条有 DOI 字段，4,613 条有 license 字段，字段存在不代表授权已核实。
 > 5. `compounds=1,697` = 1,670 chemical + 27 inducer；`compound_virus_links=2,082`。
-> 6. 结构层有三个可复算口径：RVPSD 48,795 蛋白 / 4,224 种；best 14,508 / 4,067；Atlas 13,519 / 4,448（其中 12,734 条有模型）。Atlas 是“每物种一个代表基因组 + 植物口径”的对账视图，不是 UniProt 全量层；不要再使用旧的 50k/53k 结构口径。
+> 6. 按蛋白登录号去重，纳入各参考记录中已有注释的节段。不同登录号可能对应相同序列。图谱共 21,175 个蛋白、4,517 个物种标签。3D 结构库收录其中 13,885 个蛋白（65.6%），覆盖 4,224 个物种。7,290 个蛋白暂无可核实文件，其中 1 条待核实。结构库每个有模型的蛋白只展示一个文件，多个来源不重复计数。原始归档独立统计：48,795 条模型记录、4,224 个物种（含片段），不与图谱相加。
 > 7. `Ref.nr` 与 `Ref.species_rep` 有序标识检查通过；`Ref`（308 unmatched headers / 308 unmatched metadata rows）与 `Full`（1,982 unmatched headers / 1,981 unmatched metadata rows，1 个 metadata ID 重复）未通过，RC1 仅作候选清点，不是干净发布数据集。

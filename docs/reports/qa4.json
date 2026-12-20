@@ -1,0 +1,864 @@
+{
+  "default": [
+    {
+      "question": "请比较2020年 literature.papers 与 literature.curated 的文献数量，按照 PMID 去重，计算两表交集、各自独有数量以及精选文献占比。",
+      "utc": "2026-12-19T17:12:32.255496Z",
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "## 2020 年 `literature.papers` 与 `literature.curated` 的 PMID 去重比较\n\n**数据来源**：PVDP 全量本地表，按 `pmid` 去重（trim-v1 规则），筛选条件为 `year=2020`\n**快照日期**：2026-12-07（检索时间 2026-12-19）\n\n### 1. 各自表内 2020 年记录数（去重 PMID）\n\n| 数据集 | 2020 年记录数（去重 PMID） | 表内总记录数 | 2020 年所选记录占该表总数 |\n|---|---|---|---|\n| literature.papers | **1,955** | 33,557 | 5.83% |\n| literature.curated | **371** | 7,023 | 5.28% |\n\n两个表的 `pmid` 主键完整，缺失 0 个、重复 0 个，因此可以确定这些数字是去重后的 PMID 数。\n\n### 2. 按 PMID 的交集与各自独有记录\n\n| 集合关系 | 数量 |\n|---|---|\n| 交集（shared，两表共有的 PMID） | **371** |\n| 仅在 papers 中存在（left_only） | **1,584** |\n| 仅在 curated 中存在（right_only） | **0** |\n| 并集（2020 年文献合计） | 1,955 |\n\n这个结果表示：2020 年精选库（curated）中的 371 条 PMID 全部包含在 papers 的 2020 年记录中，没有 curated 独有的 PMID；papers 中另有 1,584 条 2020 年记录尚未进入精选库。\n\n### 3. 精选文献占比\n\n- **以 2020 年 papers 为分母（推荐定义）**：371 / 1,955 = **18.98%**\n- 另一种算法（按 curated 全表计）：371 / 7,023 = 5.28% 的精选条目属于 2020 年\n\n### 注意事项\n\n- 这里的计数单位是**题录行（PMID）**，不等于独立研究数或证据条数；按题录条数去重后，仍可能有多篇论文报道同一种病毒或同一个发现。\n- `year` 是各表自身的年份字段，表定义说明该字段的“具体事件”依表而定；需要注意在线发表日期与印刷日期的差异。如果严格按 `pub_date` 计算，数字可能略有出入。\n- 精选库占比反映的是平台纳入策略（AI 深读覆盖率），不代表文献质量或证据强度等级。\n- 以上数据来自 2026-12-07 快照；后续增补（如 2020 年文献补录）会改变这些数字。",
+      "error": null,
+      "steps": [
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        }
+      ],
+      "cards": [
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.curated"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.curated"
+        ]
+      ]
+    },
+    {
+      "question": "统计2020年 literature.papers 中 relevant 等于1的记录，按 journal 和 year 复合键去重，说明记录数、不同组合数及统计分母。",
+      "utc": "2026-12-19T17:12:32.256083Z",
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "## 结果（literature.papers，快照 checked_on 2026-12-07）\n\n筛选条件：`year = 2020` AND `relevant = 1`\n\n| 指标 | 数值 |\n|---|---|\n| 筛选后记录数（selected） | **125** 行 |\n| 按复合键 (journal, year) 去重后的不同组合数（distinct） | **52** |\n| 重复行数（duplicates = selected − distinct） | **73** |\n| 有效行数（valid，即两个键都非空且非空白的行） | 125（valid_pct = 100.0） |\n| 统计分母（denominator） | **selected = 125**（本次筛选后的行数，不是全表 33,557） |\n\n### 说明与注意事项\n- 统计分母有两种：本次按 `denominator=selected` 报告，即 125 行；若改用 `denominator=table`，分母则是整表 **33,557** 行（按声明主键 pmid 去重后仍为 33,557 行，无重复、无缺号）。请勿把 125/33,557 当作\"相关率\"，因为两者的口径不同（见 schema 说明：`relevant` 只是相关性标记，不代表独立证据数）。\n- 因为 `year` 固定为 2020，复合键 (journal, year) 的去重结果实际就等价于按 `journal` 去重：2020 年 relevant=1 的 125 条题录分布在 **52 种期刊**上，平均每种期刊 2.4 条，重复的 73 行是同一期刊的多篇论文，而非重复题录（题录已按 pmid 唯一）。\n- 一个独立校验：`dataset_query`（literature.papers, year=2020, relevant=1）的 `meta.total = 125`，与字典的 selected 一致，结果未被截断（limits.truncated=false）。\n- 计数单位是文献题录行，不是独立研究数，也不是物种数；本条不涉及物种计数。\n\n来源：pvdp_dictionary(literature.papers, keys=[journal,year], filters={year:2020, relevant:1}) 与 dataset_query，PVDP API v1，快照 2026-12-07，检索于 2026-12-19。",
+      "error": null,
+      "steps": [
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        }
+      ],
+      "cards": [
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ]
+      ]
+    },
+    {
+      "question": "为什么病毒名称映射表中的记录数量不能直接代表植物病毒物种数量？请结合真实数据说明。",
+      "utc": "2026-12-19T17:12:36.941493Z",
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "",
+      "error": null,
+      "steps": [
+        {
+          "tool": "api_catalog",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        }
+      ],
+      "cards": [
+        [
+          "object",
+          null
+        ],
+        [
+          "table",
+          "reference.names"
+        ],
+        [
+          "table",
+          "reference.names"
+        ],
+        [
+          "table",
+          "taxonomy.species"
+        ],
+        [
+          "table",
+          "taxonomy.plant-crosswalk"
+        ],
+        [
+          "table",
+          "reference.names"
+        ],
+        [
+          "table",
+          "reference.names"
+        ],
+        [
+          "table",
+          "reference.names"
+        ],
+        [
+          "table",
+          "reference.names"
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "table",
+          "coverage.matrix"
+        ],
+        [
+          "table",
+          "taxonomy.vmr"
+        ],
+        [
+          "table",
+          "taxonomy.species"
+        ]
+      ]
+    },
+    {
+      "question": "请检查文献表的 PMID 完整率、重复记录数量及实际使用的统计分母，并明确区分题录数和独立研究数。",
+      "utc": "2026-12-19T17:12:38.771315Z",
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "",
+      "error": null,
+      "steps": [
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": true
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        }
+      ],
+      "cards": [
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.curated"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "table",
+          "literature.curated"
+        ],
+        [
+          "table",
+          "literature.curated"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.curated"
+        ],
+        [
+          "table",
+          "literature.curated"
+        ]
+      ]
+    }
+  ],
+  "stream": [
+    {
+      "question": "请比较2020年 literature.papers 与 literature.curated 的文献数量，按照 PMID 去重，计算两表交集、各自独有数量以及精选文献占比。",
+      "utc": "2026-12-19T17:13:50.226929Z",
+      "status": 200,
+      "end": "done",
+      "stopped": "final",
+      "message": null,
+      "errors": 0,
+      "elapsed": 8.696,
+      "model": "deepseek-flash",
+      "answer": "# 2020 年 literature.papers 与 literature.curated 文献量比较（按 PMID 去重）\n\n**比较规则**：使用 `pvdp_dictionary(dataset='literature.papers', keys=['pmid'], filters={'year':'2020'}, compare='literature.curated', denominator='selected')`。两表的 PubMed 主键均为 `pmid`，在各自数据范围内没有缺失值、也没有重复值（见字典 full_counts）；并且两个表都按 `year` 精确筛选为 2020 年记录。数据快照日为 **2026-12-07**。\n\n## 主要结果\n\n| 指标 | 数值 |\n|---|---|\n| literature.papers · year=2020 | **1,955** 个不同 PMID |\n| literature.curated · year=2020 | **371** 个不同 PMID |\n| 交集（两个表共有的 PMID） | **371** |\n| 仅出现在 papers 中 | **1,584** |\n| 仅出现在 curated 中 | **0** |\n\n其他统计方式：\n- **精选占比（以 2020 年 papers 去重后的题录为分母）**：371/1,955 = **18.98%**\n- **以 curated 的 2020 年记录为分母的反向占比**：371/371 = **100%**（curated 的 2020 年记录是 papers 的 2020 年记录的子集）\n- **Jaccard 相似度**：371/(1,955+371−371) = **18.98%**\n- **各表内部年份占比**：papers 的 2020 年记录占全表 33,557 条的 **5.83%**；curated 的 2020 年记录占全表 7,023 条的 **5.28%**\n\n## 补充与注意事项\n\n- **curated 是 papers 的子集**：2020 年没有任何 curated 记录缺少对应的 papers 记录（only_right = 0），这与 curated 是 papers 经过论文深读和整理后的子集的定位一致。\n- **不要把 curated 等同于 `relevant=1`**：在 2020 年 papers 中，`relevant` 的分布为 0（1,339 条）、null（491 条）、1（125 条）；`ai_done` 和 `relevant` 都是机器处理标记，不是人工审核结论，因此 18.98% 只是“被 curate 的比例”，不是“相关文献比例”。\n- **年份字段的判定标准**：两表的 `year` 各自按其表定义取值（字典注明“本条记录的年份，具体事件按表定义”），可能分别指发表年份、入库年份或整理年份；如果要做严格的可比性分析，建议改用 `pub_date`，并通过 DOI 复核。\n- **这些计数只表示题录的统计数量**，不代表独立的证据条数；PMID 去重后的一条记录不等于一项独立研究。",
+      "error": null,
+      "steps": [
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        }
+      ],
+      "cards": [
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.curated"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.curated"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ]
+      ]
+    },
+    {
+      "question": "统计2020年 literature.papers 中 relevant 等于1的记录，按 journal 和 year 复合键去重，说明记录数、不同组合数及统计分母。",
+      "utc": "2026-12-19T17:13:50.227703Z",
+      "status": 200,
+      "end": "done",
+      "stopped": "final",
+      "message": null,
+      "errors": 0,
+      "elapsed": 6.193,
+      "model": "deepseek-flash",
+      "answer": "## 结果：literature.papers 中 year=2020 且 relevant=1\n\n**工具链**：`pvdp_dictionary(dataset='literature.papers')` 获取字段与全表计数 → `pvdp_dictionary(keys=['journal','year'], filters={year:2020, relevant:1}, denominator=selected)` 做复合键去重 → `cohort_report` 交叉核对。\n\n| 指标 | 数值 |\n|---|---|\n| 筛选后记录数（selected） | **125** |\n| 去重组合数（journal + year） | **52** |\n| 重复行数（duplicates） | **73** |\n| 键缺失 / 无效 | 0 / 0（valid_pct = 100%） |\n| 统计分母（denominator=selected） | **125**（该筛选子集） |\n| 作为对照的表分母（table） | 33,557（literature.papers 全表行数；主键 pmid 去重后 33,557，无缺号无重复） |\n\n规则与说明：\n- 去重规则 `trim-v1`：journal 与 year 两个键做 AND 精确等值（仅去首尾 ASCII 空格，**区分大小写**）；任一键为 NULL/空白则不计入。\n- 因为 year 已被固定为 2020，所以 52 个复合键组合实际等价于 52 个不同 journal 值；但大小写或标点差异的刊名（如 \"PloS one\"、\"PLoS pathogens\" 各自的写法）按本规则会算作不同组合，未做刊名规范化合并。\n- `cohort_report` 独立核对 total = 125，与字典结果一致。期刊分布前列（该 125 条内）：Archives of virology 20、Journal of agricultural and food chemistry 7、Plant disease 7、Frontiers in microbiology 6、International journal of molecular sciences 6、Viruses 6；其余 19 条以上刊物的分项见上，长尾覆盖 52 个刊名。\n\n证据口径提醒：\n- 计数单位是**题录行**（PubMed 每日抓取的文献元数据），\"relevant\" 是**文献相关性标记**字段，不是人工审核结论，也**不等于独立研究或实验证据条数**；denominator=selected 表示比例以这 125 条筛选后题录为分母。\n- 快照日期：`checked_on 2026-12-07`（PVDP API v1，retrieved 2026-12-19）。空结果只代表本快照无记录，不代表不存在。",
+      "error": null,
+      "steps": [
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "cohort_report",
+          "is_error": false
+        }
+      ],
+      "cards": [
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "object",
+          null
+        ]
+      ]
+    },
+    {
+      "question": "为什么病毒名称映射表中的记录数量不能直接代表植物病毒物种数量？请结合真实数据说明。",
+      "utc": "2026-12-19T17:13:56.465565Z",
+      "status": 200,
+      "end": "done",
+      "stopped": "max_steps",
+      "message": "Stopped at max_steps before a final answer; narrow the question or raise max_steps (1-10).",
+      "errors": 4,
+      "elapsed": 24.194,
+      "model": "deepseek-flash",
+      "answer": "",
+      "error": null,
+      "steps": [
+        {
+          "tool": "api_catalog",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "cohort_report",
+          "is_error": true
+        },
+        {
+          "tool": "fetch_document",
+          "is_error": false
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": true
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": true
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        },
+        {
+          "tool": "dataset_query",
+          "is_error": false
+        }
+      ],
+      "cards": [
+        [
+          "object",
+          null
+        ],
+        [
+          "table",
+          "reference.names"
+        ],
+        [
+          "table",
+          "reference.names"
+        ],
+        [
+          "table",
+          "reference.names"
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "table",
+          "taxonomy.plant-crosswalk"
+        ],
+        [
+          "table",
+          "reference.names"
+        ],
+        [
+          "table",
+          "taxonomy.species"
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "table",
+          "taxonomy.species"
+        ],
+        [
+          "table",
+          "reference.names"
+        ]
+      ]
+    },
+    {
+      "question": "请检查文献表的 PMID 完整率、重复记录数量及实际使用的统计分母，并明确区分题录数和独立研究数。",
+      "utc": "2026-12-19T17:13:58.972516Z",
+      "status": 200,
+      "end": "done",
+      "stopped": "max_steps",
+      "message": "Stopped at max_steps before a final answer; narrow the question or raise max_steps (1-10).",
+      "errors": 2,
+      "elapsed": 18.963,
+      "model": "deepseek-flash",
+      "answer": "",
+      "error": null,
+      "steps": [
+        {
+          "tool": "api_catalog",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "fetch_document",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        },
+        {
+          "tool": "fetch_document",
+          "is_error": false
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": true
+        },
+        {
+          "tool": "aggregate_dataset",
+          "is_error": false
+        }
+      ],
+      "cards": [
+        [
+          "object",
+          null
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "table",
+          "literature.curated"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "object",
+          null
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.curated"
+        ],
+        [
+          "object",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "table",
+          "literature.papers"
+        ]
+      ]
+    }
+  ],
+  "diagnostic": [
+    {
+      "question": "为什么病毒名称映射表中的记录数量不能直接代表植物病毒物种数量？请结合真实数据说明。",
+      "utc": "2026-12-19T17:14:32.938194Z",
+      "status": 200,
+      "end": "done",
+      "stopped": "final",
+      "message": null,
+      "errors": 14,
+      "elapsed": 11.468,
+      "model": "deepseek-flash",
+      "answer": "## 先说明一件事：本轮没有取到任何数据\n\n我无法取得该平台的 `api_catalog()`（本会话未暴露此工具），因此按名称去猜数据集 id 的尝试**全部失败**，返回的都是 `invalid_arguments: \"Unknown dataset. Check the current api_catalog.\"`：\n\n- `virus_name_map`、`name_mapping`、`virus_names`、`taxonomy.names`、`taxonomy.virus_names`、`reference.virus_names`、`virus_name_map.entries`\n- `catalog`、`api.catalog`、`platform.datasets`\n- `taxonomy.name_map`、`reference.name_map`、`viruses.name_map`、`reference.vmr`\n\n因此，下面**没有任何具体数字**——按规则我不能凭记忆给出记录数或物种数。请把 `api_catalog()` 的输出（或映射表的确切 dataset id，形如 `module.name`）给我，我立刻跑出真实对比。\n\n## 方法论上为什么\"映射表记录数 ≠ 植物病毒物种数\"\n\n这几点是结构性的，与具体数值无关（等数据到位后可逐条验证）：\n\n1. **一行是\"名称条目\"，不是\"物种\"**\n   映射表通常保留 acronym、常用名、异名/旧名、拼写变体，甚至多语种名。同一个 ICTV 物种会对应多行 → 直接计数虚增。需要的是 `keys=[\"canonical_species\"或\"ICTV物种名\"]` 的去重计数，而不是表的行数。\n\n2. **一名多物 / 一物多名**\n   常用名存在歧义（同一 common name 或 acronym 指向不同病毒），映射表会保留一对多关系而不合并。这正是平台要求\"歧义身份先澄清、绝不合并计数\"的原因。\n\n3. **历史命名与分类变动**\n   ICTV 报告会拆分、合并、改名物种，旧名仍留在映射表里作为可检索别名，但对应物种种数应按当前 ICTV 分类统计，而不是按别名条目统计。\n\n4. **未定名 / 未分类条目**\n   大量 GenBank 名称只能映射到\"未分类病毒\"（unassigned/unclassified），没有 ICTV 物种归属。这些行必须排除出物种计数（`null` 表示未知，不能当 0 处理）。\n\n5. **宿主范围未过滤**\n   名称映射表是名称解析工具，可能同时收录非植物病毒。要回答\"植物病毒物种数\"，需先用宿主/分类字段过滤，否则把动物/噬菌体名称也算进来。\n\n6. **口径区分：记录总数 vs 分组总数**\n   平台明确要求区分\"记录总数\"与\"分组总数（distinct 数）\"。映射表的行数是前者，物种数是后者，两者只在\"名称与物种严格一一对应\"时才相等——而现实中从不成立。\n\n## 拿到 dataset id 后我会做的验证（可直接复现）\n\n- `pvdp_dictionary(dataset=<映射表>, keys=[\"icTv物种名字段\"])` → 去重后的物种分组数，并与 `full_counts` 的记录总数对比，得出\"平均一名多条\"的倍数。\n- 分组后统计\"无 ICTV 物种归属\"的条目占比。\n- 找出常用名/acronym 落在多个物种下的歧义簇（一对多）。\n- 与参考分类表（如 ICTV/VMR 类数据集）做 `compare`，报告 shared / left_only / right_only 与各自 snapshot 日期。\n\n请提供映射表的 dataset id，或允许我调用 catalog 类工具，我就能把上面每一条填上真实的计数与快照日期。",
+      "error": null,
+      "steps": [
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        }
+      ],
+      "cards": [
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ],
+        [
+          "error",
+          null
+        ]
+      ]
+    },
+    {
+      "question": "请检查文献表的 PMID 完整率、重复记录数量及实际使用的统计分母，并明确区分题录数和独立研究数。",
+      "utc": "2026-12-19T17:14:32.938759Z",
+      "status": 200,
+      "end": "done",
+      "stopped": "final",
+      "message": null,
+      "errors": 1,
+      "elapsed": 10.9,
+      "model": "deepseek-flash",
+      "answer": "## 结论\n\n### 1) PMID 完整率：写入表中的记录均为 100%\n\n| 表 | 行数（题录） | 声明主键 | 缺 PMID | 去重后不同 PMID（distinct） | 重复数 | 完整率 |\n|---|---|---|---|---|---|---|\n| `literature.papers` | 33,557 | pmid | 0 | 33,557 | 0 | **100.0%** |\n| `literature.curated` | 7,023 | pmid | 0 | 7,023 | 0 | **100.0%** |\n\n- 来源：`pvdp_dictionary` 对这两个数据集 `full_counts` 的计数结果，快照日期为 **checked_on 2026-12-07**（retrieved_at 2026-12-19T17:14:33Z）。\n- 注意，这个 100% 指的是“已写入表的记录中 PMID 不为空、且主键不重复”。它不能证明没有同一论文因不同 DOI 或标题写法而形成多条题录。\n\n### 2) 重复记录：声明主键层面的重复数为 0；在 DOI 和标题层面无法核实\n\n- 在 PMID 主键层面：两张表的 `missing=0, duplicates=0`（同上快照）。\n- 在 DOI 和标题层面：平台说明为 “No inferred entity deduplication”，并且 `doi` 字段虽可检索但**不是可筛选字段**，我尝试用 `keys=[\"pmid\",\"doi\"]` 做 DOI 交叉去重时被拒（`invalid_arguments`：只允许已声明主键和两表共享筛选字段）。因此，**无法在本快照内给出 DOI 或标题级去重后的记录数**，不能声称 DOI 级重复数为 0。\n- 规则本身留有隐患：统计规则是“先按有效 PMID 去重，缺 PMID 时用规范化 DOI 辅助核对，**二者都缺的记录不得合并为一条**”。这意味着双缺记录会各自单独计入分母，可能略微抬高分母。\n\n### 3) 实际使用的统计分母\n\n- 文档化的规范（`statistics_policy`）：**文献比例以“筛选后、去重后的题录数”为分母**；`valid_pct = 有效选中行 / 分母`。\n- `counting_unit`：**题录行**（按 DOI 或 PMID 去重），**不代表独立证据或独立研究的条数**。\n- 因此，当按某个字段筛选时（例如 `relevant`、`journal`、`year`），分母会变成“该筛选条件下的去重题录数”，而不是全表 33,557 条，也不是独立研究数。\n- 两表交叉核对（按 PMID，denominator=table）：**shared = 7,023，papers only = 26,534，curated only = 0**。curated 是 papers 的严格子集。因此，凡是基于 `literature.curated` 统计的主题占比，其分母上限为 **7,023 条题录**；任何借用 33,557 条作为分母的写法都算把两套分母混用。\n\n### 4) 题录数 ≠ 独立研究数（必须分开表述）\n\n- `pmid` 的字段定义为 “PubMed citation identifier; **not a count of independent studies**”（题录号，不等于独立研究数）。\n- `literature.curated` 的计数单位说明为 “多条发现可能来自同一论文”；其 `statistics_policy` 是“按 PMID 合并同篇文章……主题占比以纳入的不同题录为分母，**多标签可重叠**”。\n- 由此可以得出：33,557 和 7,023 都只能称为 **文献题录数**；本平台不提供“独立研究数（去重研究或实验数）”这一指标，`curated` 中的多标签（如一个研究涉及多种病毒、多个寄主或多种技术）也不能直接当作独立证据条数统计。\n\n### 5) 需提请注意的口径不一致（同一快照内）\n\n- `literature.papers` 的 `description` 写 “33,325 tracked plant-virus papers”，但 `record_count` 和 `catalog_rows` 都是 **33,557**（相差 232）。\n- `literature.curated` 的 `description` 写 “6,525 AI deep-read papers”，但 `record_count` 和 `catalog_rows` 都是 **7,023**（相差 498）。\n- 两者为同一快照（2026-12-07）内的自述差异，倾向于描述文字未随数据更新；引用数字时请以 `record_count` 和 `full_counts` 为准，并说明这一差异。\n\n**总结**：PMID 完整率（写入表内）100%，主键层面重复 0 条；DOI、标题级去重无法在本工具链中核实；统计分母统一为“筛选后去重题录数”，curated 侧上限 7,023，papers 侧 33,557，二者都是题录数而非独立研究数。",
+      "error": null,
+      "steps": [
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": false
+        },
+        {
+          "tool": "pvdp_dictionary",
+          "is_error": true
+        }
+      ],
+      "cards": [
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "table",
+          "literature.curated"
+        ],
+        [
+          "table",
+          "literature.papers"
+        ],
+        [
+          "error",
+          null
+        ]
+      ]
+    }
+  ],
+  "independent": {
+    "papers": {
+      "rows": 33557,
+      "valid": 33557,
+      "distinct": 33557,
+      "missing": 0,
+      "extra": 0,
+      "invalid_format": 0
+    },
+    "curated": {
+      "rows": 7023,
+      "valid": 7023,
+      "distinct": 7023,
+      "missing": 0,
+      "extra": 0,
+      "invalid_format": 0
+    },
+    "names": {
+      "rows": 49569,
+      "valid": 49569,
+      "distinct": 20316,
+      "missing": 0,
+      "extra": 29253,
+      "invalid_format": null
+    },
+    "year2020": [
+      1955,
+      371,
+      371,
+      1584,
+      0,
+      1955
+    ],
+    "percent": 18.9769820971867,
+    "composite": [
+      125,
+      52,
+      0
+    ],
+    "labels_with_multiple_rows": 17616,
+    "casefold_names": 20316
+  }
+}

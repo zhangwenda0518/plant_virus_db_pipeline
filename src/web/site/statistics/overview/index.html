@@ -52,14 +52,21 @@ footer{max-width:1500px;margin:0 auto;padding:0 20px 28px;font-size:11.5px;color
 @media (max-width:980px){.layout{display:block}.toc{position:static;margin-bottom:10px;overflow-x:auto}.toc nav{display:flex;gap:4px}.toc a{white-space:nowrap}.toc-title{display:none}}
 @media (max-width:760px){.chartbox{height:200px}}
 </style>
-<link rel="stylesheet" href="/statistics/shared.css?v=2bed115536a5">
+<link rel="stylesheet" href="/statistics/shared.css?v=8eee0e5e6a02">
 </head>
 <body class="stats-suite">
 <header class="stats-head">
   <h1 data-i18n="Dataset overview|数据概况">Dataset overview</h1>
   <p data-i18n="Browse charts and counts by module. The source file appears below each chart.|分模块查看图表和统计数据，每张图下方均标注来源文件。">Browse charts and counts by module. The source file appears below each chart.</p>
 </header>
-<nav class="subtabs" aria-label="Statistics and coverage views">
+<nav class="resource-tabs" aria-label="Resources" data-i18n-aria="Resources|资源导航">
+  <a href="/statistics/" class="on" aria-current="page" data-i18n="Statistics|数据统计">Statistics</a>
+  <a href="/download.html" data-i18n="Download Data|数据下载">Download Data</a>
+  <a href="/submit.html" data-i18n="Submit Data|数据提交">Submit Data</a>
+  <a href="/resources.html" data-i18n="Supplementary Resources|补充资源">Supplementary Resources</a>
+  <a href="/help/" data-i18n="Help &amp; Documentation|帮助文档">Help &amp; Documentation</a>
+</nav>
+<nav class="subtabs" aria-label="Statistics and coverage views" data-i18n-aria="Statistics and coverage views|统计与覆盖视图">
   <a href="/statistics/" data-i18n="Platform statistics|平台统计">Platform statistics</a>
   <a href="/statistics/coverage/" data-i18n="Coverage matrix|覆盖矩阵">Coverage matrix</a>
   <a href="/statistics/charts/" data-i18n="Coverage charts|覆盖统计图">Coverage charts</a>
@@ -69,7 +76,7 @@ footer{max-width:1500px;margin:0 auto;padding:0 20px 28px;font-size:11.5px;color
 
 <main class="wrap">
   <div class="stats-tools">
-    <div class="meta" id="meta">Loading snapshot…</div>
+    <div class="meta" id="meta" data-i18n="Loading snapshot…|正在加载数据快照…">Loading snapshot…</div>
     <div class="actions">
       <button class="btn" id="dl-png" data-i18n="Download figure (PNG)|下载整图（PNG）">Download figure (PNG)</button>
       <button class="btn" id="dl-json" data-i18n="Download data (JSON)|下载数据（JSON）">Download data (JSON)</button>
@@ -92,7 +99,7 @@ footer{max-width:1500px;margin:0 auto;padding:0 20px 28px;font-size:11.5px;color
   <a href="/statistics/coverage/" data-i18n="coverage matrix|覆盖矩阵">coverage matrix</a>
 </footer>
 
-<script src="/lib/chart.umd.min.js?v=20261123"></script>
-<script src="/statistics/overview/app.js?v=20"></script>
+<script src="/lib/chart.umd.min.js?v=0e2326c68680"></script>
+<script src="/statistics/overview/app.js?v=f06c5120ccf4"></script>
 </body>
 </html>

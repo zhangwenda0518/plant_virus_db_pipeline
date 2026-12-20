@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-<title data-zh="解读复核标记 · PVDP">Read a review flag · PVDP</title>
+<title data-zh="解读复核标记 · PVDP" data-i18n="Read a review flag · PVDP|解读复核标记 · PVDP">Read a review flag · PVDP</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#173446;background:#f3f7f8;font:16px/1.55 system-ui,sans-serif}header{background:#123e55;color:#fff}header div,main{max-width:1020px;margin:auto;padding:17px 24px}header div{display:flex;align-items:center;gap:18px;flex-wrap:wrap}header a{color:white;text-decoration:none}header strong{margin-right:auto;color:#a0ead8;letter-spacing:.09em}main{padding-top:38px}h1,h2,p{margin:0 0 14px}h1{font-size:clamp(28px,4vw,43px);line-height:1.12;letter-spacing:-.035em}h2{font-size:20px}small,.muted{color:#4a6473}.kicker{color:#086c62;letter-spacing:.1em;font-size:12px;font-weight:750}a{color:#04665e;text-underline-offset:3px}section{min-width:0;background:white;padding:23px;border:1px solid #d1dfe3;border-radius:12px}article{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;margin:25px 0}button,select{font:inherit;border:1px solid #8aa5b0;border-radius:6px;padding:9px 11px;background:white;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#e4f4f0}button[aria-pressed=true],#live{background:#00695f;color:white;border-color:#00695f}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ef9832;outline-offset:3px}#records{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 18px}label{display:block;margin:12px 0;font-weight:600}select{display:block;width:100%;margin-top:4px;font-weight:400}#conclusion{border-left:4px solid #ba6815;background:#fff6e8;padding:13px 15px}#live{display:inline-block;padding:10px 14px;border-radius:6px;text-decoration:none;margin-bottom:12px}#result{display:flex;flex-direction:column}#hint{margin-top:auto;padding-top:17px;border-top:1px solid #dae6e8}footer{margin:26px 0;font-size:14px}#copy{font-size:18px} @media(max-width:730px){article{grid-template-columns:1fr}main,header div{padding:16px}section{padding:17px}header div{gap:10px;font-size:14px}}
 </style><style data-pvdp-interior>
@@ -14,18 +14,90 @@ section{border-color:#dce7ef;box-shadow:0 3px 12px rgb(24 61 91 / 4%)}button,sel
 @media(max-width:700px){header div{gap:8px 15px;padding:12px 16px}header strong{font-size:22px}header a:not(.brand){order:2}header #lang{order:1}header div::after{content:"";flex-basis:100%;order:1}header a{font-size:14px}main{padding:23px 16px}h1{font-size:26px}section{padding:16px}}
 }
 </style>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=08d1"></head><body><header><div><strong><a href="/" class="brand">PVDP</a></strong><a href="/help/#examples" data-zh="示例解析">Worked examples</a><a href="/help/#methods" data-zh="方法与更新">Methods &amp; updates</a><a href="/license.html" data-zh="许可">Licence</a><button type="button" id="lang" lang="zh-CN">中文</button></div></header>
-<main><p class="kicker" data-zh="证据浏览器 / 交互指南">EVIDENCE BROWSER &nbsp; / &nbsp; INTERACTIVE GUIDE</p><h1 data-zh="高置信度表示已复核吗？">Does high confidence mean reviewed?</h1>
-<p class="muted" data-zh="不表示。置信度描述信息提取的可靠程度，复核标记则提醒读者查看原始依据。先试用下面的虚构记录，再与证据浏览器中的实际记录对照。">No. Confidence is an extraction label. A review flag is a separate request for attention. Try the fictional records below, then compare them with the real browser.</p>
-<article><section><h2 data-zh="1. 选择记录">1. Choose a record</h2><div id="records" role="group" aria-label="Fictional record"></div>
-<label><span data-zh="来源">Source</span><select id="origin"><option data-zh="目录">Catalogue</option><option data-zh="已发表的报告">Published report</option><option data-zh="用户结果">User output</option></select></label>
-<label><span data-zh="提取置信度">Extraction confidence</span><select id="conf"><option data-zh="高">High</option><option data-zh="中">Medium</option><option data-zh="低">Low</option></select></label>
-<label><span data-zh="处理状态">Workflow status</span><select id="stage"><option data-zh="需复核">Needs review</option><option data-zh="待处理">Pending</option><option data-zh="已提取">Extracted</option><option data-zh="已采用">Applied</option><option data-zh="已核对">Reconciled</option></select></label>
-<label><input type="checkbox" id="flag"> <span data-zh="带有复核标记">Review flag present</span></label><button id="reset" data-zh="还原示例">Restore example</button></section>
-<section id="result"><h2 data-zh="2. 解读结果">2. Interpret the result</h2><div aria-live="polite"><p id="example" class="kicker"></p><p id="copy"></p><p id="conclusion"></p><p id="what"></p></div><p id="hint" class="muted" data-zh="只修改置信度，注意观察：处理状态和复核标记都不会变化。本练习不会修改 PVDP 中的任何记录。">Change only the confidence field. Notice that neither the recorded status nor the flag changes. This exercise does not update any PVDP record.</p></section></article>
-<section><h2 data-zh="3. 查看真实记录">3. Inspect an actual result</h2><p data-zh="打开筛选后的证据页面，对照记录卡片上的处理状态、引文和来源链接。复核标记不表示结论错误。若无法查阅原始出处，应将证据标为未核实。清除筛选后可查看所有状态。">Open the filtered evidence view. On a card, compare its status, supporting quotation and source link. A flag does not mean a claim is false. If the source is inaccessible, report the evidence as unverified. Clear the filter to see all statuses.</p>
-<a id="live" href="/evidence/?status=needs_review" data-zh="查看待复核记录 →">Open records needing review →</a><p><span data-zh="作为对照，">For a contrasting example, </span><a href="/evidence/?status=applied" data-zh="查看标记为已采用的记录">inspect records marked applied</a><span data-zh="。已采用是处理状态，不等于有独立实验予以证实。">. This is a workflow state, not independent experimental confirmation.</span></p></section>
-<footer><span data-zh="此页使用虚构示例，输入内容不会上传。链接指向的证据浏览器使用当前网站数据。">Fictional examples run entirely in this page. No input is uploaded. The linked evidence browser uses the current site data.</span> <a href="/citation.html" data-zh="如何引用 PVDP">How to cite PVDP</a></footer></main>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=08d1"><style>/* Shared frame and navigation for the four Resources destinations. */
+body.resources-suite {
+  --res-gutter: clamp(18px, 3.4vw, 56px);
+  --res-inset: max(var(--res-gutter), calc((100% - 1440px) / 2));
+  --res-line: #d8e6ef; --res-ink: #133b5c; --res-muted: #536d81;
+  --res-accent: #00776d; --res-ground: #f5f8fb;
+  background: var(--res-ground); margin:0; color:#28475e;
+  font:15px/1.55 var(--pv-ui, 'Segoe UI',system-ui,sans-serif);
+}
+.resources-suite .resource-head {
+  padding:28px var(--res-inset) 26px;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20260%20140%22%20fill%3D%22none%22%20stroke%3D%22%23448dc2%22%20stroke-width%3D%221.2%22%20opacity%3D%22.19%22%3E%3Cpath%20d%3D%22M114-13%2072%2054l39%2065h78l39-65-40-67M72%2054l117%2065%2032%2052M111%20119l68-132M91%20152l20-33%20117-65%2041%2067-80-2M72%2054l-58%2086%22%2F%3E%3Cg%20fill%3D%22%23448dc2%22%3E%3Ccircle%20cx%3D%2272%22%20cy%3D%2254%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%22111%22%20cy%3D%22119%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%22189%22%20cy%3D%22119%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22228%22%20cy%3D%2254%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%22144%22%20cy%3D%2254%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") right center / auto 100% no-repeat,
+              linear-gradient(112deg, #e4f5f2, #f5fcff 42%, #edf5ff);
+  border-bottom:1px solid var(--res-line);
+}
+.resources-suite .resource-head h1 {
+  margin:0; font-size:clamp(28px,2.45vw,36px); line-height:1.2; letter-spacing:-.028em;
+  color:#123960; font-weight:720;
+}
+.resources-suite .resource-head p { margin:8px 0 0; font-size:16px; line-height:1.55; color:#425f78; text-wrap:pretty }
+/* Help articles and standalone records. Keep interactive content independent. */
+body.help-detail{overflow-wrap:anywhere;line-height:1.65}
+.help-detail .detail-title{box-sizing:border-box;text-align:left;margin:0 0 22px;max-width:none;width:100%;border:0;border-radius:0;color:#133b5c}
+.help-detail .detail-title .hero-inner{margin:0;padding:0;max-width:none}
+.help-detail .detail-title h1{max-width:none;text-align:left;text-shadow:none}
+.help-detail .detail-title p{opacity:1;max-width:86ch;text-align:left}
+.help-detail .detail-title .eyebrow{display:none}
+.help-detail .detail-title .kicker,.help-detail .detail-title .back-help{display:inline-block;color:#006e65;margin:0 0 8px;font:600 14px/1.5 system-ui;text-decoration:none;letter-spacing:normal}
+.help-detail .detail-title .back-help:hover{text-decoration:underline}
+.help-detail .detail-title .hero-links{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin:14px 0 0}
+.help-detail .detail-title .hero-links a{background:#fff;color:#006e65;border:1px solid #b9dad9;border-radius:8px;padding:5px 12px}
+.help-detail .detail-title .hero-links a:hover{background:#e4f5f2}
+.help-detail :is(.wrap,.record,main,.layout) {min-width:0;box-sizing:border-box}
+.help-detail>div.wrap,.help-detail>.record,.help-detail>div[style*="max-width:900px"]{max-width:1080px!important;padding-inline:var(--res-gutter)!important;box-sizing:border-box}
+.help-detail :is(.wrap,.record,main) :is(.card,.sheet,.panel,.toc){border:1px solid #d8e6ef;border-radius:14px;box-shadow:0 3px 12px #12396005;background:#fff;min-width:0}
+.help-detail :is(.wrap,.record,main) :is(h2,h3){color:#133b5c}
+.help-detail .wrap .sec{color:#006e65;border-color:#008477}
+.help-detail :is(.wrap,.record,main) pre{max-width:100%;overflow:auto;box-sizing:border-box}
+.help-detail .detail-scroll{max-width:100%;overflow:auto}
+.help-detail .detail-scroll table{min-width:560px}
+.help-detail .detail-scroll th{background:#edf6fa;color:#133b5c}
+.help-detail .detail-scroll td{overflow-wrap:anywhere}
+.help-detail main.wrap>.intro:has(#file){display:flex;flex-wrap:wrap;margin:0 0 18px}
+.help-detail main.wrap>.intro:has(#file)>div:empty{display:none}
+@media(max-width:680px){
+.help-detail .intro .file-actions,.help-detail .intro .file-actions button{min-width:0;max-width:100%;width:100%;white-space:normal;box-sizing:border-box;flex-wrap:wrap}
+.help-detail .wrap .card{padding:16px}
+.help-detail .detail-title{margin-bottom:14px}
+.help-detail .detail-title h1{font-size:26px}
+.help-detail .wrap .card-head{flex-wrap:wrap}
+}
+@media print{.help-detail .detail-title .back-help{display:none}.help-detail .detail-scroll{overflow:visible}}
+@media screen {
+  body.resources-suite { --res-gutter:clamp(16px,2vw,48px); --res-inset:max(var(--res-gutter), (100% - 1200px) / 2); }
+  body.help-detail > :is(main,.bar), body.help-detail > header > div { box-sizing:border-box; max-width:none; width:100%; padding-inline:var(--res-inset); }
+  body.help-detail main :is(article,section) > p { max-width:88ch; }
+}
+</style>
+<!-- standalone page: shared site-nav.js intentionally omitted (CSP-isolated) -->
+<!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
+<link rel="canonical" href="https://plantvirusdb.top/help/review-example.html">
+<meta name="description" content="Interactive fictional worked example showing how extraction confidence and review flags differ in the evidence browser; runs entirely in the page with no upload.">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Read a review flag · PVDP">
+<meta property="og:description" content="Interactive fictional worked example showing how extraction confidence and review flags differ in the evidence browser; runs entirely in the page with no upload.">
+<meta property="og:url" content="https://plantvirusdb.top/help/review-example.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Read a review flag · PVDP">
+<meta name="twitter:description" content="Interactive fictional worked example showing how extraction confidence and review flags differ in the evidence browser; runs entirely in the page with no upload.">
+<meta name="theme-color" content="#1a5276">
+<!--#[/site-meta]-->
+</head><body class="resources-suite help-detail"><header><div><strong><a href="/" class="brand">PVDP</a></strong><a href="/help/#examples" data-zh="示例解析" data-i18n="Worked examples|示例解析">Worked examples</a><a href="/help/#methods" data-zh="方法与更新" data-i18n="Methods &amp; updates|方法与更新">Methods &amp; updates</a><a href="/license.html" data-zh="许可" data-i18n="Licence|许可">Licence</a><button type="button" id="lang" lang="zh-CN" data-i18n-skip>中文</button></div></header>
+<div class="resource-head detail-title"><a class="back-help" href="/help/" data-zh="← 帮助文档" data-i18n="← Help &amp; Documentation|← 帮助文档">← Help &amp; Documentation</a><p class="kicker" data-zh="证据浏览器 / 交互指南" data-i18n="EVIDENCE BROWSER   /   INTERACTIVE GUIDE|证据浏览器 / 交互指南">EVIDENCE BROWSER &nbsp; / &nbsp; INTERACTIVE GUIDE</p><h1 data-zh="高置信度表示已复核吗？" data-i18n="Does high confidence mean reviewed?|高置信度表示已复核吗？">Does high confidence mean reviewed?</h1>
+<p class="muted" data-zh="不表示。置信度描述信息提取的可靠程度，复核标记则提醒读者查看原始依据。先试用下面的虚构记录，再与证据浏览器中的实际记录对照。" data-i18n="No. Confidence is an extraction label. A review flag is a separate request for attention. Try the fictional records below, then compare them with the real browser.|不表示。置信度描述信息提取的可靠程度，复核标记则提醒读者查看原始依据。先试用下面的虚构记录，再与证据浏览器中的实际记录对照。">No. Confidence is an extraction label. A review flag is a separate request for attention. Try the fictional records below, then compare them with the real browser.</p></div><main>
+<article><section><h2 data-zh="1. 选择记录" data-i18n="1. Choose a record|1. 选择记录">1. Choose a record</h2><div id="records" role="group" aria-label="Fictional record" data-i18n-aria="Fictional record|虚构记录"></div>
+<label><span data-zh="来源" data-i18n="Source|来源">Source</span><select id="origin"><option data-zh="目录" data-i18n="Catalogue|目录">Catalogue</option><option data-zh="已发表的报告" data-i18n="Published report|已发表的报告">Published report</option><option data-zh="用户结果" data-i18n="User output|用户结果">User output</option></select></label>
+<label><span data-zh="提取置信度" data-i18n="Extraction confidence|提取置信度">Extraction confidence</span><select id="conf"><option data-zh="高" data-i18n="High|高">High</option><option data-zh="中" data-i18n="Medium|中">Medium</option><option data-zh="低" data-i18n="Low|低">Low</option></select></label>
+<label><span data-zh="处理状态" data-i18n="Workflow status|处理状态">Workflow status</span><select id="stage"><option data-zh="需复核" data-i18n="Needs review|需复核">Needs review</option><option data-zh="待处理" data-i18n="Pending|待处理">Pending</option><option data-zh="已提取" data-i18n="Extracted|已提取">Extracted</option><option data-zh="已采用" data-i18n="Applied|已采用">Applied</option><option data-zh="已核对" data-i18n="Reconciled|已核对">Reconciled</option></select></label>
+<label><input type="checkbox" id="flag"> <span data-zh="带有复核标记" data-i18n="Review flag present|带有复核标记">Review flag present</span></label><button id="reset" data-zh="还原示例" data-i18n="Restore example|还原示例">Restore example</button></section>
+<section id="result"><h2 data-zh="2. 解读结果" data-i18n="2. Interpret the result|2. 解读结果">2. Interpret the result</h2><div aria-live="polite"><p id="example" class="kicker"></p><p id="copy"></p><p id="conclusion"></p><p id="what"></p></div><p id="hint" class="muted" data-zh="只修改置信度，注意观察：处理状态和复核标记都不会变化。本练习不会修改 PVDP 中的任何记录。" data-i18n="Change only the confidence field. Notice that neither the recorded status nor the flag changes. This exercise does not update any PVDP record.|只修改置信度，注意观察：处理状态和复核标记都不会变化。本练习不会修改 PVDP 中的任何记录。">Change only the confidence field. Notice that neither the recorded status nor the flag changes. This exercise does not update any PVDP record.</p></section></article>
+<section><h2 data-zh="3. 查看真实记录" data-i18n="3. Inspect an actual result|3. 查看真实记录">3. Inspect an actual result</h2><p data-zh="打开筛选后的证据页面，对照记录卡片上的处理状态、引文和来源链接。复核标记不表示结论错误。若无法查阅原始出处，应将证据标为未核实。清除筛选后可查看所有状态。" data-i18n="Open the filtered evidence view. On a card, compare its status, supporting quotation and source link. A flag does not mean a claim is false. If the source is inaccessible, report the evidence as unverified. Clear the filter to see all statuses.|打开筛选后的证据页面，对照记录卡片上的处理状态、引文和来源链接。复核标记不表示结论错误。若无法查阅原始出处，应将证据标为未核实。清除筛选后可查看所有状态。">Open the filtered evidence view. On a card, compare its status, supporting quotation and source link. A flag does not mean a claim is false. If the source is inaccessible, report the evidence as unverified. Clear the filter to see all statuses.</p>
+<a id="live" href="/evidence/?status=needs_review" data-zh="查看待复核记录 →" data-i18n="Open records needing review →|查看待复核记录 →">Open records needing review →</a><p><span data-zh="作为对照，" data-i18n="For a contrasting example,|作为对照，">For a contrasting example, </span><a href="/evidence/?status=applied" data-zh="查看标记为已采用的记录" data-i18n="inspect records marked applied|查看标记为已采用的记录">inspect records marked applied</a><span data-zh="。已采用是处理状态，不等于有独立实验予以证实。" data-i18n=". This is a workflow state, not independent experimental confirmation.|。已采用是处理状态，不等于有独立实验予以证实。">. This is a workflow state, not independent experimental confirmation.</span></p></section>
+<footer><span data-zh="此页使用虚构示例，输入内容不会上传。链接指向的证据浏览器使用当前网站数据。" data-i18n="Fictional examples run entirely in this page. No input is uploaded. The linked evidence browser uses the current site data.|此页使用虚构示例，输入内容不会上传。链接指向的证据浏览器使用当前网站数据。">Fictional examples run entirely in this page. No input is uploaded. The linked evidence browser uses the current site data.</span> <a href="/citation.html" data-zh="如何引用 PVDP" data-i18n="How to cite PVDP|如何引用 PVDP">How to cite PVDP</a></footer></main>
 <script>
 'use strict';
 const id=k=>document.getElementById(k),examples=[['E01',1,0,0,true],['E02',0,1,3,false],['E03',2,2,1,false]];

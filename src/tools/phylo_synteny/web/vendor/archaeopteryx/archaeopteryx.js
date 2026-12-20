@@ -497,6 +497,8 @@ function (root, d3, forester, phyloXml) {
     const GENOME_MAX_VIEWPORT_FRACTION = 0.5; // nor grows past this share of the display
     const GENOME_BOTTOM_RESERVE = 44;     // vertical room under the rows (coordinate ruler)
     const GENOME_MIN_TREE_PX = 220;       // the tree itself never shrinks below this
+    const GENOME_MIN_DRAG_BAND_PX = 120;  // user-dragged track area may shrink this far
+    const GENOME_MIN_TREE_DRAG_PX = 140;  // ...and the tree may yield to this while dragging
     const GENE_BOX_MAX_H = 16;            // gene box height caps at this, whatever the row allows
     const HOMOLOGY_LINK_OPACITY = 0.45;   // translucent ribbons, as in the reference figure
     // Protein identity (%) -> fill, a light-blue -> teal -> green -> amber ramp
@@ -508,6 +510,7 @@ function (root, d3, forester, phyloXml) {
     let _genomeGeom = null;               // last draw's geometry {originX, trackPx, maxLen, tipToTrack}
     let _genomeLegendPos = null;          // dragged identity-colorbar position {x, y}, in tree coords
     let _genusLabelOffsetX = 0;           // horizontal drag offset for the genus label column
+    let _genomeTrackWidthPx = null;       // user-dragged genome track area width (null = auto)
     // ------ time axis (the desktop's geologic / calendar overlays) ------
     const TIME_GEO_RESERVE = 52;          // two ICS band rows + the Ma ruler
     const TIME_CAL_RESERVE = 26;          // the calendar year ruler
@@ -1942,10 +1945,18 @@ function (root, d3, forester, phyloXml) {
             if (genomeShown()) {
                 let vp2 = svgSize();
                 let vw2 = Math.min(_displayWidth, (vp2 && vp2.w) ? vp2.w : _displayWidth);
-                let band2 = Math.max(GENOME_MIN_BAND_PX, Math.round(vw2 * GENOME_MAX_VIEWPORT_FRACTION));
+                let dragOverride = _genomeTrackWidthPx !== null;
+                let band2 = dragOverride
+                    ? _genomeTrackWidthPx
+                    : Math.max(GENOME_MIN_BAND_PX, Math.round(vw2 * GENOME_MAX_VIEWPORT_FRACTION));
+                let minBand2 = dragOverride ? GENOME_MIN_DRAG_BAND_PX : GENOME_MIN_BAND_PX;
+                let minTree2 = dragOverride ? GENOME_MIN_TREE_DRAG_PX : GENOME_MIN_TREE_PX;
                 let maxBand2 = _displayWidth - calcMaxTreeLengthForDisplay() - MSA_TRACK_GAP
-                    - _msaReserve - GENOME_TRACK_GAP - GENOME_MIN_TREE_PX;
-                band2 = Math.max(GENOME_MIN_BAND_PX, Math.min(band2, maxBand2));
+                    - _msaReserve - GENOME_TRACK_GAP - minTree2;
+                band2 = Math.max(minBand2, Math.min(band2, maxBand2));
+                if (dragOverride) {
+                    _genomeTrackWidthPx = band2;
+                }
                 _genomeReserve = GENOME_TRACK_GAP + band2;
             }
             _w = _displayWidth - calcMaxTreeLengthForDisplay() - _msaReserve - _genomeReserve;
@@ -4070,6 +4081,7 @@ function (root, d3, forester, phyloXml) {
         _genomeOverlay = null;
         _genomeReserve = 0;
         _genomeGeom = null;
+        _genomeTrackWidthPx = null;
         _in_subtree = false;
         _container = null;
     }
@@ -4149,6 +4161,7 @@ function (root, d3, forester, phyloXml) {
         _genomeGeom = null;
         _genomeLegendPos = null;
         _genusLabelOffsetX = 0;
+        _genomeTrackWidthPx = null;
         _vis = null;
 
 
@@ -5847,6 +5860,13 @@ function (root, d3, forester, phyloXml) {
                 }
             });
             let labelW = Math.min(340, Math.max(70, Math.round(maxChars * fs0 * 0.62) + 24));
+            // bands start at the label column and stay anchored to the track
+            // origin on the right, so dragging the labels moves the bands too
+            let trackOriginX = originX + _settings.rootOffset;
+            let maxLabelOffset = Math.max(-120, trackOriginX - labelW);
+            let bandLeft = function () {
+                return -_settings.rootOffset + _genusLabelOffsetX;
+            };
             let bandRows = bands.append('g').attr('class', 'aptx-genus-band-rows');
             let labelsG = bands.append('g').attr('class', 'aptx-genus-labels')
                 .attr('transform', 'translate(' + _genusLabelOffsetX + ',0)');
@@ -5858,9 +5878,10 @@ function (root, d3, forester, phyloXml) {
                 let y = Math.round(bounds[info.row]) + 1;
                 let h = Math.max(2, Math.round(bounds[info.row + 1] - y) - 1);
                 bandRows.append('rect')
-                    .attr('x', -_settings.rootOffset)
+                    .attr('class', 'aptx-genus-band')
+                    .attr('x', bandLeft())
                     .attr('y', y)
-                    .attr('width', originX + _settings.rootOffset)
+                    .attr('width', Math.max(0, originX - bandLeft()))
                     .attr('height', h)
                     .attr('rx', Math.min(6, h / 2))
                     .attr('fill', colors.band);
@@ -5883,7 +5904,13 @@ function (root, d3, forester, phyloXml) {
                     .style('pointer-events', 'all')
                     .style('cursor', 'ew-resize');
             });
-            labelsG.append('title').text('Drag horizontally to move the genus labels (double-click resets)');
+            let moveGenusBands = function () {
+                let x = bandLeft();
+                bandRows.selectAll('rect.aptx-genus-band')
+                    .attr('x', x)
+                    .attr('width', Math.max(0, originX - x));
+            };
+            labelsG.append('title').text('Drag horizontally to move the genus labels and bands (double-click resets)');
             labelsG.datum(null)
                 .call(d3.drag()
                     .on('start', function (event) {
@@ -5893,14 +5920,16 @@ function (root, d3, forester, phyloXml) {
                         d3.select(this).raise();
                     })
                     .on('drag', function (event) {
-                        _genusLabelOffsetX = Math.max(-120, Math.min(Math.max(120, _displayWidth - 80),
+                        _genusLabelOffsetX = Math.max(-120, Math.min(maxLabelOffset,
                             _genusLabelOffsetX + event.dx));
                         d3.select(this).attr('transform', 'translate(' + _genusLabelOffsetX + ',0)');
+                        moveGenusBands();
                     }))
                 .on('dblclick', function (event) {
                     event.stopPropagation();
                     _genusLabelOffsetX = 0;
                     d3.select(this).attr('transform', 'translate(0,0)');
+                    moveGenusBands();
                 });
         }
 
@@ -6099,6 +6128,85 @@ function (root, d3, forester, phyloXml) {
             .style('font-family', FONT_DEFAULTS.join(', '))
             .style('fill', _state.branchColorDefault)
             .text('Genome Coordinates (bp)');
+
+        // ---- draggable divider: move / resize the genome track area ----
+        let handleTop = Math.max(0, Math.round(bounds[0]) - 4);
+        let handleBottom = Math.min(_clusterH, axisY + 36);
+        let handle = g.append('g').attr('class', 'aptx-genome-resize')
+            .style('cursor', 'ew-resize');
+        handle.append('rect')
+            .attr('x', Math.round(originX) - 17).attr('y', handleTop)
+            .attr('width', 18).attr('height', Math.max(20, handleBottom - handleTop))
+            .attr('fill', '#ffffff').attr('fill-opacity', 0)
+            .style('pointer-events', 'all');
+        let gripMid = (handleTop + handleBottom) / 2;
+        handle.append('rect')
+            .attr('x', Math.round(originX) - 11).attr('y', gripMid - 24)
+            .attr('width', 6).attr('height', 48).attr('rx', 3)
+            .attr('fill', '#b7c6d4').attr('stroke', '#ffffff').attr('stroke-width', 1)
+            .style('pointer-events', 'none');
+        handle.append('title').text('Drag to move / resize the genome track area (double-click resets)');
+        let resizeDrag = null;
+        let resizeRaf = false;
+        let resizeClientX = 0;
+        let applyResizeDrag = function () {
+            resizeRaf = false;
+            if (!resizeDrag) {
+                return;
+            }
+            let k = 1;
+            if (_baseSvg) {
+                let t = d3.zoomTransform(_baseSvg.node());
+                if (t && t.k) {
+                    k = t.k;
+                }
+            }
+            let maxBand = _displayWidth - calcMaxTreeLengthForDisplay() - MSA_TRACK_GAP
+                - _msaReserve - GENOME_TRACK_GAP - GENOME_MIN_TREE_DRAG_PX;
+            let next = resizeDrag.width - ((resizeClientX - resizeDrag.clientX) / k);
+            next = Math.max(GENOME_MIN_DRAG_BAND_PX, Math.min(next, maxBand));
+            _genomeTrackWidthPx = next;
+            update(null, 0);
+        };
+        let onResizeMove = function (event) {
+            if (!resizeDrag) {
+                return;
+            }
+            resizeClientX = event.clientX;
+            if (!resizeRaf) {
+                resizeRaf = true;
+                requestAnimationFrame(applyResizeDrag);
+            }
+        };
+        let endResizeDrag = function () {
+            resizeDrag = null;
+            window.removeEventListener('pointermove', onResizeMove);
+            window.removeEventListener('pointerup', endResizeDrag);
+            window.removeEventListener('pointercancel', endResizeDrag);
+        };
+        handle.on('pointerdown', function (event) {
+            if (event.button !== undefined && event.button !== 0) {
+                return;
+            }
+            event.stopPropagation();
+            event.preventDefault();
+            resizeDrag = {clientX: event.clientX, width: trackPx};
+            resizeClientX = event.clientX;
+            window.addEventListener('pointermove', onResizeMove);
+            window.addEventListener('pointerup', endResizeDrag);
+            window.addEventListener('pointercancel', endResizeDrag);
+        });
+        handle.on('mousedown', function (event) {
+            event.stopPropagation();
+        });
+        handle.on('touchstart', function (event) {
+            event.stopPropagation();
+        });
+        handle.on('dblclick', function (event) {
+            event.stopPropagation();
+            _genomeTrackWidthPx = null;
+            update(null, 0);
+        });
 
         // ---- the identity colorbar, top-right of the track area ----
         // It is drawn on _baseSvg (not inside the zoomed tree group), like the

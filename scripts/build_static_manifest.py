@@ -27,12 +27,18 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "pvdb-static-manifest/1"
 DEFAULT_OUT = "manifest-static.json"
-DEFAULT_ROOTS = ("lib", "analyze", "help", "examples", "agent")
+DEFAULT_ROOTS = ("lib", "analyze", "help", "examples", "agent",
+                 "overview", "explore", "distribution", "viruspage", "statistics")
 DEFAULT_INCLUDE_FILES = ("data/analysis_tools.json", "data/browser_tools.json", "data/browser_tool_runners.json")
 
 SKIP_RE = re.compile(
     r"(?:\.bak(?:[._-]|$)|\.orig(?:[._-]|$)|\.old(?:[._-]|$)|\.tmp(?:$|[._-])"
     r"|\.pyc$|\.pyo$|\.gz$|\.br$|~$|^\.|^_)",
+    re.IGNORECASE,
+)
+# 目录级过滤：备份目录（backup-* / backup_*）、.bak / .tmp 目录、临时后缀。
+SKIP_DIR_RE = re.compile(
+    r"(?:^backup(?:[._-]|$)|\.bak(?:[._-]|$)|\.tmp|~$)",
     re.IGNORECASE,
 )
 COMPRESSIBLE_EXT = {".html", ".htm", ".js", ".mjs", ".css", ".json", ".svg", ".xml", ".txt", ".tsv"}
@@ -46,13 +52,22 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _asset_path(docs: Path, rel: str) -> Path:
+    # The exported URL stays /data/... even without a Windows junction.
+    if (docs.parts[-3:] == ('src', 'web', 'site') and rel.startswith('data/')
+            and '..' not in Path(rel).parts and not (docs / 'data').exists()):
+        return docs.parents[2] / 'data' / 'site' / Path(*Path(rel).parts[1:])
+    return docs / rel
+
+
 def _iter_scope_files(docs: Path, roots: Iterable[str], include_files: Iterable[str]) -> List[Path]:
     files: List[Path] = []
     seen = set()
     for rel in include_files:
         p = docs / rel
-        if p.is_file() and not SKIP_RE.search(p.name):
-            rp = p.resolve()
+        actual = _asset_path(docs, rel)
+        if actual.is_file() and not SKIP_RE.search(p.name):
+            rp = actual.resolve()
             if rp not in seen:
                 seen.add(rp)
                 files.append(p)
@@ -64,7 +79,9 @@ def _iter_scope_files(docs: Path, roots: Iterable[str], include_files: Iterable[
             if not p.is_file():
                 continue
             rel_parts = p.relative_to(docs).parts
-            if any(part == "__pycache__" or part.startswith(".") for part in rel_parts):
+            dir_parts = rel_parts[:-1]
+            if any(part == "__pycache__" or part.startswith(".") or SKIP_DIR_RE.search(part)
+                   for part in dir_parts):
                 continue
             if SKIP_RE.search(p.name):
                 continue
@@ -128,6 +145,7 @@ def build_manifest(docs: Path, *, roots: Iterable[str] = DEFAULT_ROOTS,
     total = 0
     for p in files:
         rel = p.relative_to(docs).as_posix()
+        p = _asset_path(docs, rel)
         size = p.stat().st_size
         total += size
         entries.append({
@@ -153,7 +171,7 @@ def verify_manifest(docs: Path, manifest: Dict[str, Any]) -> List[str]:
     errors: List[str] = []
     for entry in manifest.get("files") or []:
         rel = str(entry.get("path") or "").lstrip("/")
-        p = docs / rel
+        p = _asset_path(docs, rel)
         if not p.is_file():
             errors.append("missing file: %s" % entry.get("path"))
             continue

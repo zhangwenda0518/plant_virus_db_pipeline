@@ -1,0 +1,44 @@
+#quickstart:target>.guide-start{padding:28px var(--res-inset) 26px;background:linear-gradient(112deg,#e4f5f2,#f5fcff 42%,#edf5ff)}
+.guide-suite {--green-d:#006e65;--green:#00776d}
+.guide-suite .wrap {max-width:none;padding:22px var(--res-inset);margin:0 auto}
+.guide-suite .resource-head p {max-width:80ch}
+.guide-suite .guide-links {display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px;font-size:14px}
+.guide-suite .guide-links a,.guide-suite .hero-meta a,#quickstart .guide-full {color:#00766c;font-weight:600}
+.guide-suite .wrap .hero-meta {color:#526d82;font-size:14px;margin:0 0 16px}
+.guide-suite .wrap :is(.toc,.doc-card,.card,.legend),#quickstart:target .qs-step {
+ background:#fff;border:1px solid #d8e6ef;border-radius:14px;box-shadow:0 3px 12px #12396005;min-width:0}
+.guide-suite .wrap .legend {font-size:13px;color:#506b81;overflow-wrap:anywhere;padding:12px 18px}
+.guide-suite .wrap .toc {padding:18px 22px;margin:18px 0}
+.guide-suite .toc h2 {font-size:18px;color:#123960}
+.guide-suite .toc ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:2px 16px}
+.guide-suite .toc li a {display:block;border:none;background:none;border-radius:6px;color:#205772;font-size:14px;padding:6px 8px;overflow-wrap:anywhere}
+.guide-suite .toc li a:is(:hover,:focus-visible){background:#e5f6f2;color:#006f66}
+.guide-suite .wrap :is(h2,h3),.guide-suite .pv-tutorial h2 {color:#133b5c}
+.guide-suite .wrap .sec {border-color:#008477}
+.guide-suite .wrap :is(.card,.doc-card) {overflow-wrap:anywhere}
+.guide-suite .wrap table {font-size:14px}
+.guide-suite .wrap th {background:#edf6fa;color:#123960}
+.guide-suite .guide-scroll {overflow:auto;max-width:100%}
+.guide-suite .guide-scroll table {min-width:680px}
+.guide-suite .wrap pre {overflow:auto;max-width:100%}
+.guide-suite .wrap [id] {scroll-margin-top:10px}
+#quickstart:not(:target)>.resource-tabs {display:none}
+#quickstart:target {padding:0;border:0;background:none;scroll-margin-top:calc(var(--pv-bar,76px) - var(--pv-top,92px))}
+.pv-help:has(#quickstart:target){container-type:inline-size}
+#quickstart:target>:is(.guide-start,.resource-tabs){margin-inline:calc(50% - 50cqw)}
+#quickstart:target h2 {margin:0;font-size:clamp(28px,2.45vw,36px);line-height:1.2;color:#123960;letter-spacing:-.028em;border:none;padding:0}
+#quickstart:target .lead {margin:8px 0 0;font-size:16px;line-height:1.55;color:#425f78}
+#quickstart .guide-full {display:inline-block;margin:14px 0}
+#quickstart:target .qs-step {font-size:14px}
+#quickstart:target .qs-step b {font-size:16px}
+@media screen {.guide-suite .pv-tutorial :is(#tut-en,#tut-zh)>:is(h1,h1+p){display:none}}
+@media print {.guide-suite>.resource-head,.guide-suite>.resource-tabs,.guide-links,#quickstart>.resource-tabs{display:none}}
+@media(max-width:760px){
+.resources-suite .guide-tabs {display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.resources-suite .guide-tabs a {white-space:normal;font-size:13px;line-height:1.3;padding:9px 0}
+.resources-suite .guide-tabs a:first-child {grid-column:1/-1}
+.guide-suite .wrap :is(.toc,.card,.doc-card){padding:14px}
+.guide-suite .wrap .card-head {flex-wrap:wrap}
+.guide-suite .wrap .badges {flex-wrap:wrap;white-space:normal}
+#quickstart:target .lead {font-size:14px;line-height:1.5} #quickstart:target>.guide-start{padding-block:20px}
+}

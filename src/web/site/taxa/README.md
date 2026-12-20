@@ -99,18 +99,18 @@ docs/data/taxa/eppo_sections.tsv 每个 EPPO code 实际有哪些页签（审计
   - 312 篇种级描述匹配到 318 个种页（少数一篇覆盖多个株系页），其余旧版作为 `alternates` 展示；
   - 25 个旧名/拆分名（如 Tobacco necrosis virus、Pea enation mosaic virus）没有当前种页，保持未匹配，
     逐篇 `matched / alternate / unmatched / non_species` 见
-    [`dpv_coverage.tsv`](../data/taxa/dpv_coverage.tsv)。
+    [`dpv_coverage.tsv`](../../../../data/site/taxa/dpv_coverage.tsv)。
   - DPV 官方编号共 **422** 个；本地已镜像 **421**，仅缺 **#66 Potato spindle tuber**（DPV 页面持续 500，
-    未采到全文）。逐条缺口见 [`dpv_official_gap.tsv`](../data/taxa/dpv_official_gap.tsv)。
+    未采到全文）。逐条缺口见 [`dpv_official_gap.tsv`](../../../../data/site/taxa/dpv_official_gap.tsv)。
 - **EPPO**：从 `gd.eppo.int/taxonomy` 的 Viruses and viroids 分支完整抓取 **2,151 个节点**
   （1,878 种 / 170 属 / 41 科 / 其他分类层级），结构化后覆盖 **1,709 个种页**；
   1,605 个编码成功落到种页，546 个为组/科/属页面、未分类病毒或病害综合体，没有对应种页。
-  逐编码 `matched / unmatched` 见 [`eppo_coverage.tsv`](../data/taxa/eppo_coverage.tsv)。
+  逐编码 `matched / unmatched` 见 [`eppo_coverage.tsv`](../../../../data/site/taxa/eppo_coverage.tsv)。
 - **EPPO 其他页签**：对 1,606 个已落种页的 code 抓取 Overview、Distribution、Host plants、
   Host commodities、Vectors、Categorization、Reporting、Photos、Documents、EPPO links。
   实际有内容的 code 数：Overview 1,606 / Distribution 227 / Host plants 275 / Host commodities 55 /
   Vectors 315 / Categorization 414 / Reporting 285 / Photos 115 / Documents 290 / EPPO links 374。
-  逐 code 可用页签见 [`eppo_sections.tsv`](../data/taxa/eppo_sections.tsv)，正文在
+  逐 code 可用页签见 [`eppo_sections.tsv`](../../../../data/site/taxa/eppo_sections.tsv)，正文在
   `docs/data/eppo_extras/<CODE>.json`。种页顶部为 **DPV / EPPO** 两个页签，EPPO 页签内再按
   Overview/Hosts/... 折叠展示，右侧导航同步。
 - 名称：**4,085** 种有 ICTV 双名、**4,314** 种有 NCBI 常用名、**2,921** 种两者齐全；

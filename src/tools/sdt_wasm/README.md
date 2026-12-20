@@ -146,6 +146,7 @@ python -m http.server 8123
 - **Clusters**：不单独占卡片；阈值聚类用于 best 参考选择与 `clusters.tsv` 导出，聚类数显示在顶部统计。
 - **Phylogeny**：SDT 不再绘制任何树；`Matrix order` 的 NJ 只用于矩阵行列排序（display only），不是系统发育推断。真正的进化树 + 共线性见 `/tools/phylo/`（MAFFT/trimAl/FastTree 或任意 Newick）。
 - **导出**（右栏 Identity Distribution 下方）：`.sdt`、`_mat.txt`、`_col.txt`、`clusters.tsv`、**`sdt_representatives.fas`（每个阈值 cluster 的首条代表序列）**、矩阵 PNG、**矢量 SVG**；Codon 模式另有 **nt/aa CSV** 与 **heatmap CSV**（下三角 nt、上三角 aa）。
+- **卡片内快捷导出**：Pairwise Identity Matrix 卡片标题下提供 **Save PNG / Save SVG**；Identity Distribution 卡片提供 **Save PNG / Save SVG / Save CSV**（`sdt_distribution.{png,svg,csv}` / `codon_distribution.{png,svg,csv}`，CSV 列为 0.5% bin 的 `bin_start_pct,bin_end_pct,count,proportion,smoothed_proportion`）。
 
 ![SDT browser UI](web/screenshot.png)
 

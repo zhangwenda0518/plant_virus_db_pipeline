@@ -1591,7 +1591,10 @@ function renderSankey(){
     .map(function(l){return {source:idx[l.s],target:idx[l.t],value:l.n};});
 
   el.innerHTML='<div class="card" style="padding:8px 10px">'
-    +'<h3 style="font-size:10px;font-weight:700;color:var(--green);margin-bottom:6px">miRNA → Viral Protein Sankey</h3>'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">'
+    +'<h3 style="font-size:10px;font-weight:700;color:var(--green);margin:0">miRNA → Viral Protein Sankey</h3>'
+    +'<button class="exp-btn" style="padding:3px 9px;font-size:10px" onclick="exportEChartPNG(\'r-sankey-chart\',\'pamirdb_sankey.png\')" title="Download Sankey diagram as PNG">⬇ Save PNG</button>'
+    +'</div>'
     +'<div id="r-sankey-chart" class="echart-box" style="height:280px"></div>'
     +'</div>';
 
@@ -1659,7 +1662,10 @@ function renderNetworkGraph(){
       lineStyle:{color:'#2c6e49',opacity:0.25,width:Math.min(l.n*0.8,4)}};});
 
   el.innerHTML='<div class="card" style="padding:8px 10px">'
-    +'<h3 style="font-size:10px;font-weight:700;color:var(--orange);margin-bottom:6px">miRNA ↔ Viral Protein 网络图</h3>'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">'
+    +'<h3 style="font-size:10px;font-weight:700;color:var(--orange);margin:0">miRNA ↔ Viral Protein 网络图</h3>'
+    +'<button class="exp-btn" style="padding:3px 9px;font-size:10px" onclick="exportEChartPNG(\'r-graph-chart\',\'pamirdb_network.png\')" title="Download network graph as PNG">⬇ Save PNG</button>'
+    +'</div>'
     +'<div id="r-graph-chart" class="echart-box" style="height:280px"></div>'
     +'</div>';
 

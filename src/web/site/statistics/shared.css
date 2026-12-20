@@ -21,18 +21,18 @@ body.stats-suite {
   letter-spacing: -.028em; color: #123960; font-weight: 720;
 }
 .stats-suite .stats-head p { margin: 8px 0 0; font-size: 16px; line-height: 1.55; color: #425f78; text-wrap: pretty }
-.stats-suite .subtabs {
+.stats-suite .resource-tabs {
   display: flex; align-items: stretch; gap: clamp(18px, 2.6vw, 40px); padding: 0 var(--inset);
   background: white; border-bottom: 1px solid var(--line);
 }
-.stats-suite .subtabs a {
+.stats-suite .resource-tabs a {
   display: flex; align-items: center; padding: 14px 0 11px; color: #405d73;
   font: 600 15px/1.5 var(--pv-ui, 'Segoe UI', system-ui, sans-serif);
   text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap;
 }
-.stats-suite .subtabs a:hover, .stats-suite .subtabs a.on { color: var(--green); text-decoration: none }
-.stats-suite .subtabs a.on { border-bottom-color: #008477 }
-.stats-suite .subtabs a:focus-visible { outline: 2px solid #008477; outline-offset: -2px }
+.stats-suite .resource-tabs a:hover, .stats-suite .resource-tabs a.on { color: var(--green); text-decoration: none }
+.stats-suite .resource-tabs a.on { border-bottom-color: #008477 }
+.stats-suite .resource-tabs a:focus-visible { outline: 2px solid #008477; outline-offset: -2px }
 .stats-suite > main { margin: 0; padding: 0 var(--inset) 48px; width: 100%; max-width: none; box-sizing: border-box }
 .stats-suite .stats-tools {
   display:flex; align-items:center; flex-wrap:wrap; gap: 8px 16px; min-height: 64px;
@@ -95,15 +95,15 @@ body.stats-suite {
 .stats-suite main :is(section[id],.sec-head[id]) { scroll-margin-top:calc(var(--pv-bar,76px) + 14px) }
 @media (max-width: 940px) {
   .stats-suite .stats-head { background-image:linear-gradient(112deg,#e4f5f2,#f5fcff 42%,#edf5ff) }
-  .stats-suite .subtabs { gap:18px }
-  .stats-suite .subtabs a { font-size:14px }
+  .stats-suite .resource-tabs { gap:18px }
+  .stats-suite .resource-tabs a { font-size:14px }
 }
 @media (max-width: 760px) {
   .stats-suite .stats-head { padding-block:20px }
   .stats-suite .stats-head p { font-size:14px; line-height:1.5 }
-  .stats-suite .subtabs { flex-wrap:wrap; gap:4px; padding-block:8px }
-  .stats-suite .subtabs a { flex:1 1 29%; border:0; border-radius:7px; justify-content:center; padding:8px 3px; font-size:13px; white-space:normal; text-align:center; line-height:1.25 }
-  .stats-suite .subtabs a.on { background:#e3f5f1 }
+  .stats-suite .resource-tabs { flex-wrap:wrap; gap:4px; padding-block:8px }
+  .stats-suite .resource-tabs a { flex:1 1 29%; border:0; border-radius:7px; justify-content:center; padding:8px 3px; font-size:13px; white-space:normal; text-align:center; line-height:1.25 }
+  .stats-suite .resource-tabs a.on { background:#e3f5f1 }
   .stats-suite .stats-tools { gap:8px; min-height:0; font-size:12px; padding-block:14px }
   .stats-tools :is(.btn,a,summary) { padding:6px 9px; font-size:12px }
   .stats-suite main :is(.panel,.chart-cell) { padding:14px }
@@ -122,3 +122,15 @@ body.stats-suite {
   .stats-suite main .kpis .kpi:first-child b { display:inline-block; vertical-align:middle }
 }
 @media print { .stats-suite .stats-head { background:none } }
+
+/* View controls sit below the shared Resources navigation. */
+.stats-suite .subtabs{display:flex;flex-wrap:wrap;gap:4px 8px;padding:14px var(--inset) 0}
+.stats-suite .subtabs a{display:flex;align-items:center;justify-content:center;padding:7px 12px;border-radius:7px;font:600 14px/1.4 var(--pv-ui,system-ui);color:#405d73;text-decoration:none}
+.stats-suite .subtabs a:hover{background:#e5f4f2;color:#006e65}
+.stats-suite .subtabs a.on{background:#00776d;color:white}
+.stats-suite .subtabs a:focus-visible{outline:2px solid #00776d;outline-offset:2px}
+@media(max-width:760px){
+.stats-suite main canvas{max-width:100%}
+.stats-suite .subtabs{gap:4px;padding-block:10px 4px}
+.stats-suite .subtabs a{flex:1 1 29%;text-align:center;font-size:13px;padding:8px 3px}
+}

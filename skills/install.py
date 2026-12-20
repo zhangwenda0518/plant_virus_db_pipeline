@@ -18,7 +18,16 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SKILLS = ['plant-virus-db', 'plant-virus-evidence', 'plant-virus-workflow']
+SKILLS = ['plant-virus-db', 'plant-virus-evidence', 'plant-virus-workflow',
+          'wisp-literature-review', 'wisp-citation-check', 'wisp-citation-map',
+          'wisp-evidence-audit', 'wisp-research-handoff',
+          'wisp-pdf-explore',
+          'wisp-figure-review',
+          'wisp-journal-club',
+          'wisp-paper-narrative',
+          'wisp-integrity-review',
+          'wisp-ontology-lookup',
+          'wisp-analysis-plan', 'pvdp-result-audit']
 DEFAULT_TARGETS = {
     'claude': Path.home() / '.claude' / 'skills',
     'zcode': Path.home() / '.agents' / 'skills',

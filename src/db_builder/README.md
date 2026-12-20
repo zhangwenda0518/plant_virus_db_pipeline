@@ -1,14 +1,18 @@
-# db_builder — 植物序列数据库构建
+<p align="right"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-| 子模块 | 原目录 | 职责 |
+# PVDP · Database construction
+
+These modules describe the reference collections. A module name does not identify a released dataset.
+
+| Submodule | Old # | Role |
 | :--- | :--- | :--- |
-| `prepare/` | 1.Prepare_plant_virus_pipeline | A–G 七阶段主干流水线：下载、清洗、宿主分类、序列提取、聚类去冗余、评估 |
-| `build_databases/` | 2.Build_plant_virus_db | 将参考序列构建为 18 种下游软件本地库（metabuli/blast 等） |
-| `host_classify/` | 5.host_classify | 病毒宿主分类、跨界分析与网络交付 |
-| `genome_proteome/` | 17.genome_proteome | 基因组-蛋白宇宙与结构覆盖总账 |
-| `protein_annotation/` | 23.protein_annotation | 蛋白功能/结构域注释与 Protein Cards |
-| `orf_annotation/` | 24.orf_annotation | ORF 预测与蛋白注释（orfann） |
-| `ncbi_submission/` | 28.ncbi_submission | NCBI GenBank 提交包构建（ncbisub） |
-| `sequence_features/` | 35.sequence_features | 残基级统一序列特征层 |
+| [prepare/](./prepare/) | 1 | A–G main pipeline: NCBI/ICTV/KEGG download, cleaning, host classification, sequence extraction, clustering/dereplication, evaluation; incremental updates |
+| [build_databases/](./build_databases/) | 2 | Build local databases for 18 downstream tools (metabuli, BLAST, …) |
+| [host_classify/](./host_classify/) | 5 | Host classification, cross-kingdom analysis, host probability tables, network delivery |
+| [genome_proteome/](./genome_proteome/) | 17 | Genome–proteome universe and structural coverage ledger |
+| [protein_annotation/](./protein_annotation/) | 23 | Protein function/domain annotation and Protein Cards |
+| [orf_annotation/](./orf_annotation/) | 24 | ORF prediction and annotation (orfann) |
+| [ncbi_submission/](./ncbi_submission/) | 28 | NCBI GenBank submission package builder (ncbisub) |
+| [sequence_features/](./sequence_features/) | 35 | Unified residue-level sequence features |
 
-统一配置见仓库根 `config.py`；数据见 `data/site/`、`data/genome_annotations/` 与 `data/modules/<name>/`。
+[Project home](../../README.md) · [Maintenance](../../docs/MAINTENANCE.md)

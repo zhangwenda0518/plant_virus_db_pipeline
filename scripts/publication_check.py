@@ -15,7 +15,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "src/web/site"
-DATA = DOCS / "data"
+DATA = ROOT / "data" / "site"
 EDITION = "2026-12-17-rc2"
 OUT = DOCS / "release" / EDITION
 

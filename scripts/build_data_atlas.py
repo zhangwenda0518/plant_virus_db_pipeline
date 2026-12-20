@@ -201,9 +201,9 @@ def build() -> Dict[str, Any]:
         {"label": "Compounds", "label_zh": "化合物", "value": int(scale.get("compounds") or len(compounds.get("compounds", []))),
          "color": "#65539b", "href": "/chem/",
          "note": "Curated plant-antiviral compounds (compound_index.json)."},
-        {"label": "Structure models", "label_zh": "结构模型", "value": int(scale.get("rvpsd_models") or platform.get("rvpsd_models") or 0),
-         "color": "#2f7294", "href": "/structures3d/",
-         "note": "RVPSD protein structure models (src/tools/rvpsd_structures index)."},
+        {"label": "Structure models", "label_zh": "结构模型", "value": int(scale.get("structure_best_models") or scale.get("atlas_proteins_with_model") or 0),
+         "color": "#2f7294", "href": "/structures3d/#browse",
+         "note": "One available model per covered Atlas protein."},
     ]
 
     # ------------------------------------------------------- Entity treemap
@@ -227,7 +227,7 @@ def build() -> Dict[str, Any]:
         {"name": "Molecular and chemical evidence", "children": [
             {"name": "Compounds", "value": len(compounds.get("compounds", []))},
             {"name": "Compound-virus links", "value": int(compounds.get("stats", {}).get("virus_links") or 0)},
-            {"name": "Structure models", "value": int(scale.get("rvpsd_models") or platform.get("rvpsd_models") or 0)},
+            {"name": "Structure models", "value": int(scale.get("structure_best_models") or scale.get("atlas_proteins_with_model") or 0)},
             {"name": "Immunity genes", "value": int(platform.get("immune_genes") or 0)},
             {"name": "Core miRNA edges", "value": int(mirna.get("stats", {}).get("core_edges") or 0)},
         ]},

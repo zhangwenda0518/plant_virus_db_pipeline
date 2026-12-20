@@ -1,0 +1,32 @@
+/* Help articles and standalone records. Keep interactive content independent. */
+body.help-detail{overflow-wrap:anywhere;line-height:1.65}
+.help-detail .detail-title{box-sizing:border-box;text-align:left;margin:0 0 22px;max-width:none;width:100%;border:0;border-radius:0;color:#133b5c}
+.help-detail .detail-title .hero-inner{margin:0;padding:0;max-width:none}
+.help-detail .detail-title h1{max-width:none;text-align:left;text-shadow:none}
+.help-detail .detail-title p{opacity:1;max-width:86ch;text-align:left}
+.help-detail .detail-title .eyebrow{display:none}
+.help-detail .detail-title .kicker,.help-detail .detail-title .back-help{display:inline-block;color:#006e65;margin:0 0 8px;font:600 14px/1.5 system-ui;text-decoration:none;letter-spacing:normal}
+.help-detail .detail-title .back-help:hover{text-decoration:underline}
+.help-detail .detail-title .hero-links{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin:14px 0 0}
+.help-detail .detail-title .hero-links a{background:#fff;color:#006e65;border:1px solid #b9dad9;border-radius:8px;padding:5px 12px}
+.help-detail .detail-title .hero-links a:hover{background:#e4f5f2}
+.help-detail :is(.wrap,.record,main,.layout) {min-width:0;box-sizing:border-box}
+.help-detail>div.wrap,.help-detail>.record,.help-detail>div[style*="max-width:900px"]{max-width:1080px!important;padding-inline:var(--res-gutter)!important;box-sizing:border-box}
+.help-detail :is(.wrap,.record,main) :is(.card,.sheet,.panel,.toc){border:1px solid #d8e6ef;border-radius:14px;box-shadow:0 3px 12px #12396005;background:#fff;min-width:0}
+.help-detail :is(.wrap,.record,main) :is(h2,h3){color:#133b5c}
+.help-detail .wrap .sec{color:#006e65;border-color:#008477}
+.help-detail :is(.wrap,.record,main) pre{max-width:100%;overflow:auto;box-sizing:border-box}
+.help-detail .detail-scroll{max-width:100%;overflow:auto}
+.help-detail .detail-scroll table{min-width:560px}
+.help-detail .detail-scroll th{background:#edf6fa;color:#133b5c}
+.help-detail .detail-scroll td{overflow-wrap:anywhere}
+.help-detail main.wrap>.intro:has(#file){display:flex;flex-wrap:wrap;margin:0 0 18px}
+.help-detail main.wrap>.intro:has(#file)>div:empty{display:none}
+@media(max-width:680px){
+.help-detail .intro .file-actions,.help-detail .intro .file-actions button{min-width:0;max-width:100%;width:100%;white-space:normal;box-sizing:border-box;flex-wrap:wrap}
+.help-detail .wrap .card{padding:16px}
+.help-detail .detail-title{margin-bottom:14px}
+.help-detail .detail-title h1{font-size:26px}
+.help-detail .wrap .card-head{flex-wrap:wrap}
+}
+@media print{.help-detail .detail-title .back-help{display:none}.help-detail .detail-scroll{overflow:visible}}

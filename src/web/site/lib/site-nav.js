@@ -253,18 +253,20 @@
     '#pvdb-nav .menu-sec{padding:6px 12px 2px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#71869a;line-height:1.4;pointer-events:none;user-select:none;white-space:nowrap}',
     '#pvdb-nav .menu-sec ~ .menu-sec{margin-top:4px;padding-top:9px;border-top:1px solid #e7eef4}',
     /* v4.31 父项与飞出面板同状态高亮，展开关系一眼可见 */
-    '#pvdb-nav .has-sub.sub-open>a.mi-sub-link{background:#f1f5f8;color:#123a55}',
     /* v4.1 三级飞出子菜单（.has-sub 包裹父项 + .sub 面板）；显隐只由 JS 的 .sub-open
      * 控制，保证每次显示前都先跑过 placeSub 定位（触屏笔电 maxTouchPoints>0 也走 hover） */
     '#pvdb-nav .has-sub{position:relative}',
-    '#pvdb-nav a.mi-sub-link::after{content:"\\25B8";opacity:.38;font-size:10px;color:#7d95a6;flex-shrink:0;transition:transform .15s,opacity .15s}',
-    '#pvdb-nav .has-sub:hover>a.mi-sub-link::after,#pvdb-nav .has-sub.sub-open>a.mi-sub-link::after{opacity:.85;transform:translateX(2px)}',
+    '#pvdb-nav .grp .menu:not(.am-menu){background:#f5f9fb;padding:8px;gap:2px}',
+    '#pvdb-nav .grp .menu:not(.am-menu) a{min-height:42px;padding:8px 12px;font:400 15px/1.42 system-ui,sans-serif;border-radius:9px}',
+    '#pvdb-nav .grp .menu .has-sub>a.mi-sub-link{font-weight:600;padding-right:46px;color:#254660}',
+    '#pvdb-nav .grp .menu .has-sub:is(:hover,.sub-open,:focus-within)>a.mi-sub-link,#pvdb-nav .grp .menu:not(.am-menu) a:is(.on,:hover,:focus-visible){background:#def3ee;color:#006c62}',
+    '#pvdb-nav .nav-expand{position:absolute;right:0;top:0;width:40px;height:42px;padding:0;border:none;border-radius:9px;display:grid;place-items:center;background:transparent;color:#507284;cursor:pointer}',
+    '#pvdb-nav .nav-expand:hover{background:#cbeae6}#pvdb-nav .nav-expand:before{content:"";width:7px;height:7px;box-sizing:border-box;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}',
+    '#pvdb-nav:not(.mopen) .opens-left.sub-open>.nav-expand:before{transform:rotate(225deg)}#pvdb-nav.mopen .sub-open>.nav-expand:before{transform:rotate(135deg)}',
     '#pvdb-nav .sub{position:fixed;min-width:212px;background:rgba(255,255,255,.985);border:1px solid rgba(16,48,70,.08);border-radius:14px;box-shadow:0 18px 40px -16px rgba(8,32,52,.34),0 3px 10px rgba(8,32,52,.06);padding:8px;display:none;flex-direction:column;gap:2px;z-index:10002;max-height:min(64vh,480px);overflow-y:auto}',
     '#pvdb-nav .has-sub.sub-open>.sub{display:flex;animation:pvdb-sub-in .14s cubic-bezier(.2,.7,.3,1)}',
     '@keyframes pvdb-sub-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}',
     '#pvdb-nav .sub a{font-size:12.8px;padding:7px 12px}',
-    '@media(min-width:1200px){#pvdb-nav .menu:has(a.mi-sub-link[href="/help/"]),#pvdb-nav a.mi-sub-link[href="/help/"]+.sub{background:#fff;padding:8px;gap:2px}#pvdb-nav .grp .menu:has(a.mi-sub-link[href="/help/"]) a{min-height:40px;font-size:14px;padding:8px 12px}#pvdb-nav .has-sub.help-left.sub-open>a.mi-sub-link::after{transform:rotate(180deg)}}',
-    '#pvdb-nav.mopen .has-sub.sub-open>a.mi-sub-link[href="/help/"]::after{transform:rotate(90deg)}',
     /* v4.31 面板滚动条收细（默认滚动条在白色面板上很抢眼） */
     '#pvdb-nav .menu,#pvdb-nav .sub{scrollbar-width:thin;scrollbar-color:#c9d6df transparent}',
     '#pvdb-nav .menu::-webkit-scrollbar,#pvdb-nav .sub::-webkit-scrollbar{width:8px}',
@@ -282,6 +284,7 @@
     /* !important: the base .pvdb-search rule below is later in the sheet and
        would otherwise re-show it in the drawer at <1200px. */
     '@media (max-width:1199px){#pvdb-nav .badge{display:none}#pvdb-nav .pvdb-search{display:none!important}}',
+    '#pvdb-nav .pv-mobile-search{display:none}',
         /* v4.22 search pill */
     '#pvdb-nav .pvdb-search{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.24);color:rgba(255,255,255,.85);border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:inherit;transition:.15s;flex-shrink:0}',
     '#pvdb-nav .pvdb-search:hover,#pvdb-nav .pvdb-search:focus-visible{background:rgba(255,255,255,.22);color:#fff}',
@@ -323,6 +326,9 @@
     '#pvdb-nav .nav-toggle{display:inline-flex;align-items:center;justify-content:center}',
     '#pvdb-nav .grp,#pvdb-nav>a:not(.brand){display:none}',
     '#pvdb-nav.mopen{position:fixed;inset:0;height:100vh;overflow:auto;flex-wrap:wrap;align-content:flex-start;padding:12px 14px 60px;background:linear-gradient(160deg,#134e6f,#17554a)}',
+    '#pvdb-nav .pv-mobile-search{display:none}',
+    '#pvdb-nav.mopen .pv-mobile-search{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:3px 0 8px;padding:0 16px;border:1px solid rgba(255,255,255,.35);border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:15px;cursor:pointer}',
+    '#pvdb-nav.mopen .pv-mobile-search:hover,#pvdb-nav.mopen .pv-mobile-search:focus-visible{background:rgba(255,255,255,.22)}',
     '#pvdb-nav.mopen .brand{width:100%;margin-bottom:8px;font-size:16px}',
     '#pvdb-nav.mopen .nav-toggle{position:absolute;top:10px;right:12px}',
     '#pvdb-nav.mopen .grp,#pvdb-nav.mopen>a{display:block;width:100%;margin:3px 0}',
@@ -374,30 +380,29 @@
   var GROUPS = [
     { t: 'Sequences & Structures', i: 'Sequences & Structures|序列与结构', items: [
       { t: 'Reference Database', h: '/reference/', i: 'Reference Database|参考数据库', sub: [
-        { t: 'Reference Home', h: '/reference/', i: 'Reference Home|参考库首页' },
+        { t: 'Dashboard', h: '/reference/', i: 'Dashboard|概览', exact: true },
         { t: 'Sequences', h: '/reference/sequences.html', i: 'Sequences|序列浏览' },
-        { t: 'Segmented', h: '/reference/sequences.html?type=seg', i: 'Segmented|分节段' },
-        { t: 'Non-Segmented', h: '/reference/sequences.html?type=nonseg', i: 'Non-Segmented|非分节段' },
-        { t: 'Isolate Entities (PVDB-I)', h: '/i/', i: 'Isolate Entities (PVDB-I)|分离物实体' }
+        { t: 'Proteins', h: '/reference/protein/', i: 'Proteins|蛋白质' },
+        { t: 'Structures', h: '/structures3d/', i: 'Structures|结构' },
+        { t: 'Globe', h: '/reference/globe/', i: 'Globe|全球分布' },
+        { t: 'Phylogeny', h: '/reference/phylo/', i: 'Phylogeny|系统发育' }
+      ]},
+      { t: 'Full Database', h: '/full/', i: 'Full Database|完整数据库', sub: [
+        { t: 'Dashboard', h: '/full/', i: 'Dashboard|概览', exact: true },
+        { t: 'Sequences', h: '/full/sequences.html', i: 'Sequences|序列浏览' },
+        { t: 'Time', h: '/full/time.html', i: 'Time|时间分布' },
+        { t: 'Geography', h: '/explore/countries/', i: 'Geography|国家与地区' },
+        { t: 'Distribution', h: '/full/geography.html', i: 'Distribution|地理分布' },
+        { t: 'Host', h: '/full/host.html', i: 'Host|宿主' }
       ]},
       { t: 'Reference Proteins', h: '/reference/protein/', i: 'Reference Proteins|参考蛋白' },
       { t: 'RNA Structures', h: '/features/', i: 'RNA Structures|RNA 结构' },
-      { t: 'Protein Structures', h: '/structures3d/', i: 'Protein Structures|蛋白结构', sub: [
-        { t: 'RVPSD · AF2 Library', h: '/structures3d/', i: 'RVPSD · AF2 Library|RVPSD · AF2 结构库' },
-        { t: 'Structure Atlas (reconciled)', h: '/structures3d/atlas/', i: 'Structure Atlas (reconciled)|结构总览（覆盖对账）' },
-        { t: 'VAD Supplement', h: '/structures3d/vad.html', i: 'VAD Supplement|VAD 结构补充' },
-        { t: 'Lite Subset Viewer', h: '/structures3d/lite.html', i: 'Lite Subset Viewer|轻量子集查看' }
-      ]},
-      { t: 'Full Database', h: '/full/', i: 'Full Database|完整数据库' },
+      { t: 'Protein Structures', h: '/structures3d/', i: 'Protein Structures|蛋白结构' },
       { t: 'Primer Database', h: '/primers/', i: 'Primer Database|引物数据库' },
     ]},
     { t: 'Viruses & Knowledge', i: 'Viruses & Knowledge|病毒与知识', items: [
-      { t: 'Virus Explorer', h: '/explore/', i: 'Virus Explorer|病毒浏览器' },
       { t: 'Virus Profile', h: '/viruspage/', i: 'Virus Profile|病毒全档' },
-      { t: 'Virus Taxonomy', h: '/taxa/', i: 'Virus Taxonomy|病毒分类（科·属·种）', sub: [
-        { t: 'Taxonomy Browser', h: '/taxa/', i: 'Taxonomy Browser|分类浏览器' },
-        { t: 'ViralZone Factsheets', h: '/viralzone/', i: 'ViralZone Factsheets|ViralZone 百科' }
-      ]},
+      { t: 'Virus Taxonomy', h: '/taxa/', i: 'Virus Taxonomy|病毒分类（科·属·种）' },
       { t: 'Virus Phylogeny', h: '/reference/phylo/', i: 'Virus Phylogeny|病毒系统发育', sub: [
         { t: 'Taxonomy + Molecular Trees', h: '/reference/phylo/', i: 'Taxonomy + Molecular Trees|分类树 + 分子树' },
         { t: 'Family-level Trees', h: '/reference/phylo/molecular/families/', i: 'Family-level Trees|科级分子树' },
@@ -405,7 +410,7 @@
         { t: 'Marker-Gene Tree', h: '/tools/phylo-marker/', i: 'Marker-Gene Tree|Marker 基因树' },
         { t: 'EVE Landscape', h: '/eve/', i: 'EVE Landscape|EVE 全景' }
       ]},
-      { t: 'Virus Globe', h: '/reference/globe/', i: 'Virus Globe|病毒分子星图' },
+      { t: 'Virus Explorer', h: '/explore/', i: 'Virus Explorer|病毒浏览器' },
       { t: 'Literature Tracker', h: '/literature/', i: 'Literature Tracker|文献追踪', sub: [
         { t: 'Literature Tracker', h: '/literature/', i: 'Literature Tracker|文献追踪' },
         { t: 'Evidence Records', h: '/evidence/', i: 'Evidence Records|证据记录' },
@@ -416,27 +421,28 @@
     { t: 'Diseases & Control', i: 'Diseases & Control|病害与防控', items: [
       { t: 'Diseases & Symptoms', h: '/diseases/', i: 'Diseases & Symptoms|病害与症状', sub: [
         { t: 'Viral Diseases', h: '/diseases/', i: 'Viral Diseases|病毒病害' },
+        { t: 'Symptom Photos', h: '/photos/', i: 'Symptom Photos|症状照片' },
         { t: 'Symptom Differential', h: '/explore/symptoms/#differential', i: 'Symptom Differential|症状鉴别' }
       ]},
-      { t: 'Symptom Photos', h: '/photos/', i: 'Symptom Photos|症状照片' },
-      { t: 'Virus-Host-Vector-Transmission', h: '/relations/', i: 'Virus-Host-Vector-Transmission|病毒-宿主-媒介-传播', sub: [
-        { t: 'Hosts', h: '/relations/host/', i: 'Hosts|宿主' },
-        { t: 'Vectors', h: '/relations/vector/', i: 'Vectors|媒介' },
-        { t: 'Transmission modes', h: '/relations/mode/', i: 'Transmission modes|传播方式' },
-        { t: 'All triplets', h: '/relations/', i: 'All triplets|全部三元组' }
+      { t: 'Hosts & Transmission', h: '/relations/', i: 'Hosts & Transmission|宿主与传播', sub: [
+        { t: 'Hosts', h: '/relations/?tab=host', i: 'Hosts|宿主' },
+        { t: 'Vectors', h: '/relations/?tab=vector', i: 'Vectors|媒介' },
+        { t: 'Transmission modes', h: '/relations/?tab=mode', i: 'Transmission modes|传播方式' },
+        { t: 'All triplets', h: '/relations/?tab=triplet', i: 'All triplets|全部三元组' }
       ]},
-      { t: 'Outbreak Events', h: '/alerts/', i: 'Outbreak Events|疫情事件' },
-      { t: 'Distribution Atlas', h: '/distribution/', i: 'Distribution Atlas|分布与气候适宜性' },
-      { t: 'Quarantine Status', h: '/regulatory/', i: 'Quarantine Status|检疫状态', sub: [
+      { t: 'Outbreaks & Control', h: '/alerts/', i: 'Outbreaks & Control|疫情与防控', sub: [
+        { t: 'Outbreak Events', h: '/alerts/', i: 'Outbreak Events|疫情事件' },
         { t: 'Quarantine Status', h: '/regulatory/', i: 'Quarantine Status|检疫状态' },
-        { t: 'QPD Benchmark', h: '/qpd/', i: 'QPD Benchmark|QPD 对照' }
+        { t: 'Control Measures', h: '/control/', i: 'Control Measures|防控措施' }
       ]},
-      { t: 'Control Measures', h: '/control/', i: 'Control Measures|防控措施' },
-      { t: 'Resistance Genes & Chem', h: '/genes/', i: 'Resistance Genes & Chem|抗性基因与化合物', sub: [
-        { t: 'Gene Atlas Home', h: '/genes/', i: 'Gene Atlas Home|基因总览' },
-        { t: 'Immune Gene Browser', h: '/genes/gene_browser.html', i: 'Immune Gene Browser|免疫基因图谱浏览器' },
-        { t: 'miRNA Targets Browser', h: '/genes/gene_browser.html#mirna', i: 'miRNA Targets Browser|miRNA 靶标浏览' },
-        { t: 'Antiviral Chemistry', h: '/genes/chem/', i: 'Antiviral Chemistry|抗病毒化合物' }
+      { t: 'Resistance & Antivirals', h: '/genes/', i: 'Resistance & Antivirals|抗性与抗病毒化合物', sub: [
+        { t: 'Dashboard', h: '/genes/', i: 'Dashboard|仪表盘', exact: true },
+        { t: 'NLR', h: '/genes/gene_browser.html#nlr', i: 'NLR|NLR' },
+        { t: 'sRNA', h: '/genes/gene_browser.html#srna', i: 'sRNA|sRNA' },
+        { t: 'UPS', h: '/genes/gene_browser.html#ups', i: 'UPS|UPS' },
+        { t: 'miRNA', h: '/genes/gene_browser.html#mirna', i: 'miRNA|miRNA' },
+        { t: 'Antiviral Chemistry', h: '/genes/chem/', i: 'Antiviral Chemistry|抗病毒化合物' },
+        { t: 'Downloads', h: '/genes/gene_browser.html#downloads', i: 'Downloads|下载' }
       ]},
     ]},
     { t: 'Identification & Analysis', i: 'Identification & Analysis|鉴定与分析', items: [
@@ -571,14 +577,23 @@
   }
 
   // 与 docs/i18n.js 的 markActive 同口径：整串精确匹配，再前缀匹配
+  // Hash links (e.g. /help/#methods, /dev/#health) match on their path
+  // portion, and highlight only when the current hash matches too.
   function isActive(href) {
+    if (!href) return false;
+    var hashAt = href.indexOf('#');
+    var targetPath = hashAt >= 0 ? href.slice(0, hashAt) : href;
+    var targetHash = hashAt >= 0 ? href.slice(hashAt) : '';
     var path = location.pathname;
-    if (href === '/') return path === '/';
-    return path === href || path.indexOf(href) === 0;
+    if (targetPath === '/') return path === '/' && (!targetHash || location.hash === targetHash);
+    var pathMatch = path === targetPath || path.indexOf(targetPath) === 0;
+    if (!pathMatch) return false;
+    if (!targetHash) return true;
+    return location.hash === targetHash;
   }
 
   function linkHtml(it, activeOverride, withSub) {
-    var on = activeOverride ? (it.h === activeOverride) : isActive(it.h);
+    var on = it.exact ? (location.pathname === it.h || location.pathname === it.h + 'index.html') : (activeOverride ? it.h === activeOverride : isActive(it.h));
     var classes = [];
     if (on) classes.push(withSub ? 'mi-sub-link on' : 'on');
     else if (withSub) classes.push('mi-sub-link');
@@ -601,6 +616,7 @@
         if (!it.sub[k].paletteOnly) subs.push(linkHtml(it.sub[k], activeOverride));
       }
       return '<div class="has-sub' + (it.admin ? ' admin-only' : '') + '">' + linkHtml(it, activeOverride, true) +
+        '<button type="button" class="nav-expand" aria-expanded="false" data-i18n-aria="'+esc(it.i||it.t)+'" aria-label="'+esc(it.t)+'"></button>'+
         '<div class="sub">' + subs.join('') + '</div></div>';
     }
     return linkHtml(it, activeOverride);
@@ -655,9 +671,26 @@
 
   function bindAnalysis(menu) {
     var cats = Array.from(menu.querySelectorAll('.am-category'));
-    var hoverTimer;
-    function select(btn) {
+    var hoverTimer, toolTimer, expanded, preview;
+    function showTool(btn, hover) {
+      clearTimeout(toolTimer);
+      if (expanded && expanded !== btn) {
+        expanded.setAttribute('aria-expanded','false');
+        expanded.parentElement.nextElementSibling.hidden = true;
+      }
+      expanded = btn;
+      preview = hover;
+      if (btn) {
+        btn.setAttribute('aria-expanded','true');
+        btn.parentElement.nextElementSibling.hidden = false;
+      }
+    }
+    function reset() {
       clearTimeout(hoverTimer);
+      showTool(null);
+    }
+    function select(btn) {
+      reset();
       cats.forEach(function (other) {
         other.setAttribute('aria-expanded', String(other===btn));
         other.parentElement.nextElementSibling.hidden = other!==btn;
@@ -665,7 +698,7 @@
     }
     cats.forEach(function (btn,i) {
       btn.parentElement.addEventListener('pointerenter',function(e){
-        if (e.pointerType!=='mouse' || innerWidth<1200 || menu.querySelector('.am-panel:focus-within')) return;
+        if (e.pointerType!=='mouse' || innerWidth<1200 || menu.querySelector('.am-panel :focus-visible')) return;
         clearTimeout(hoverTimer);
         hoverTimer=setTimeout(function(){select(btn);},110);
       });
@@ -679,29 +712,60 @@
         select(cats[next]);cats[next].focus();
       });
     });
+    // A short delay lets the pointer cross adjacent rows on its way to column 3.
+    menu.querySelectorAll('.am-panel > a, .am-panel .am-row').forEach(function(row){
+      var btn = row.querySelector('.am-more');
+      row.addEventListener('pointerenter',function(e){
+        if (e.pointerType!=='mouse' || innerWidth<1200 || menu.querySelector('.am-children :focus-visible')) return;
+        clearTimeout(toolTimer);
+        if (expanded !== btn) toolTimer=setTimeout(function(){showTool(btn,true);},110);
+      });
+      row.addEventListener('pointerleave',function(){clearTimeout(toolTimer);});
+    });
     menu.querySelectorAll('.am-more').forEach(function(btn){
-      btn.addEventListener('click',function(){
-        var body=btn.parentNode.nextElementSibling;
-        body.hidden=!body.hidden;btn.setAttribute('aria-expanded',String(!body.hidden));
+      btn.addEventListener('click',function(e){
+        // The first pointer click confirms a hover preview instead of closing it.
+        showTool(expanded===btn && !(preview && e.detail) ? null : btn);
       });
     });
     menu.addEventListener('keydown',function(e){
+      var row=e.target.closest('.am-row');
+      if(e.key==='ArrowRight' && row){
+        e.preventDefault();showTool(row.querySelector('.am-more'));
+        row.nextElementSibling.querySelector('a').focus();return;
+      }
+      var children=e.target.closest('.am-children');
+      if(e.key==='ArrowLeft' && children){
+        e.preventDefault();children.previousElementSibling.querySelector('a').focus();showTool(null);return;
+      }
       if(e.key==='ArrowDown' && e.target.closest('.am-head') && !e.target.closest('.am-children')){
         e.preventDefault();menu.querySelector('.am-category[aria-expanded=true]').focus();return;
       }
       var panel=e.target.closest('.am-panel');
       if(!panel)return;
-      if(e.key==='ArrowLeft'){e.preventDefault();panel.previousElementSibling.querySelector('.am-category').focus();return;}
+      if(e.key==='ArrowLeft'){e.preventDefault();showTool(null);panel.previousElementSibling.querySelector('.am-category').focus();return;}
       if(e.key!=='ArrowDown' && e.key!=='ArrowUp')return;
-      var links=Array.from(panel.querySelectorAll('a')).filter(function(a){return a.offsetWidth;});
+      if(!children) showTool(null);
+      var links=Array.from((children || panel).querySelectorAll('a')).filter(function(a){return a.offsetWidth;});
       var index=links.indexOf(e.target);if(index<0)return;
       e.preventDefault();links[(index+(e.key==='ArrowDown'?1:-1)+links.length)%links.length].focus();
     });
+    return reset;
   }
 
+  var overviewSlugs = {
+    'Sequences & Structures':'sequences', 'Viruses & Knowledge':'knowledge',
+    'Diseases & Control':'diseases'
+  };
   function groupHtml(grp, activeOverride) {
+    var slug = overviewSlugs[grp.t];
+    var href = slug ? '/overview/' + slug + '/' : '';
+    var here = href && location.pathname.replace(/index[.]html$/, '') === href;
+    var overview = href ? '<a class="pv-overview" href="'+href+'"'+(here?' aria-current="page"':'')+'>' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>' +
+      '<span data-i18n="Overview|概览">Overview</span></a>' : '';
     var analysis = grp.items.some(function(it){return it.sec;}) && grp.t === 'Identification & Analysis';
-    var grpOn = false, links = [];
+    var grpOn = !!here, links = [];
     for (var k = 0; k < grp.items.length; k++) {
       // Keep secondary destinations in the search catalogue, not the dropdown.
       var item = grp.items[k];
@@ -717,7 +781,7 @@
       '<button type="button" class="grp-btn" aria-haspopup="true" aria-expanded="false">' +
       dot + '<span' + (grp.i ? ' data-i18n="' + esc(grp.i) + '"' : '') + '>' + esc(grp.t) + '</span>' +
       '<span class="car" aria-hidden="true">&#9662;</span></button>' +
-      '<div class="menu' + (analysis ? ' am-menu' : '') + '">' + (analysis ? analysisMenu(grp.items,activeOverride) : links.join('')) + '</div></div>';
+      '<div class="menu' + (analysis ? ' am-menu' : '') + '">' + overview + (analysis ? analysisMenu(grp.items,activeOverride) : links.join('')) + '</div></div>';
   }
 
   function buildHtml(activeOverride) {
@@ -774,7 +838,7 @@
    * Esc / 点击页面空白处全部收起；菜单超右缘翻右侧（.flip）。 */
   function bindMenus(nav) {
     var analysis = nav.querySelector('.am-menu');
-    if (analysis) bindAnalysis(analysis);
+    var resetAnalysis = analysis && bindAnalysis(analysis);
     var grps = nav.querySelectorAll('.grp');
     var noHover = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
 
@@ -783,8 +847,7 @@
         if (grps[i] === except) continue;
         grps[i].classList.remove('open');
         grps[i].classList.remove('flip');
-        var subs = grps[i].querySelectorAll('.has-sub.sub-open');
-        for (var j = 0; j < subs.length; j++) subs[j].classList.remove('sub-open');
+        clearSubs(grps[i]);
         var b = grps[i].querySelector('.grp-btn');
         if (b) b.setAttribute('aria-expanded', 'false');
       }
@@ -794,6 +857,12 @@
       grp.classList.remove('flip');
       var m = grp.querySelector('.menu');
       if (!m) return;
+      if (m === analysis && innerWidth >= 1200) {
+        // Reserve room before hovering so the first two columns never move.
+        var x = grp.getBoundingClientRect().left;
+        m.style.setProperty('--am-left', Math.min(0, document.documentElement.clientWidth - x - 918) + 'px');
+        return;
+      }
       var r = m.getBoundingClientRect(); // 调用处菜单已展开，可量测
       if (r.right > window.innerWidth - 8) grp.classList.add('flip');
     }
@@ -821,16 +890,24 @@
       var left = r.right + 8;
       if (left + sw > window.innerWidth - 8) left = r.left - sw - 8;
       if (left < 8) left = 8;
-      if (helpMenu) holder.classList.toggle('help-left', left < r.left);
+      holder.classList.toggle('opens-left', left < r.left);
       sub.style.top = top + 'px';
       sub.style.left = left + 'px';
     }
 
+    function collapseSub(holder) {
+      holder.classList.remove('sub-open');
+      holder.querySelector('.nav-expand').setAttribute('aria-expanded','false');
+    }
     function clearSubs(grp) {
+      if (analysis && grp === analysis.parentElement) resetAnalysis();
       var subs = grp.querySelectorAll('.has-sub.sub-open');
-      for (var j = 0; j < subs.length; j++) subs[j].classList.remove('sub-open');
+      for (var j = 0; j < subs.length; j++) collapseSub(subs[j]);
     }
 
+    if (analysis) window.addEventListener('resize', function(){
+      if (analysis.parentElement.classList.contains('open')) place(analysis.parentElement);
+    });
     for (var i = 0; i < grps.length; i++) {
       (function (grp) {
         var btn = grp.querySelector('.grp-btn');
@@ -857,10 +934,17 @@
           if (e.key !== 'ArrowDown') return;
           e.preventDefault();
           openGrp(grp);
-          var first = grp.querySelector('.menu a');
+          var first = Array.from(grp.querySelectorAll('.menu a')).find(function(a){ return a.offsetWidth; });
           if (first) first.focus();
         });
         btn.addEventListener('click', function (e) {
+          var overview = grp.querySelector('.pv-overview, .am-menu .am-choice > a[href="/analyze/"]');
+          // Desktop label opens the hub; arrow, touch and keyboard toggle the menu.
+          if (overview && e.detail && !noHover && innerWidth >= 1200 && !e.target.closest('.car') && e.clientX < btn.getBoundingClientRect().right - 26) {
+            if (e.ctrlKey || e.metaKey) window.open(overview.href,'_blank','noopener');
+            else location.assign(overview.href);
+            return;
+          }
           var willOpen = !grp.classList.contains('open') || (hoveredOnly && !!e.detail && !nav.classList.contains('mopen'));
           hoveredOnly = false;
           closeAll();
@@ -874,19 +958,27 @@
         for (var s = 0; s < holders.length; s++) {
           (function (holder) {
             var link = holder.querySelector('a.mi-sub-link');
+            var toggle = holder.querySelector('.nav-expand');
+            toggle.addEventListener('click', function(e) {
+              e.preventDefault();
+              if (holder.classList.contains('sub-open') && nav.classList.contains('mopen')) collapseSub(holder);
+              else showSub();
+            });
             var tt = null;
             function showSub() {
               if (tt) { clearTimeout(tt); tt = null; }
+              if (!holder.classList.contains('sub-open')) clearSubs(grp);
+              toggle.setAttribute('aria-expanded','true');
               holder.classList.add('sub-open'); // 先显示（可量测）
               placeSub(holder);                 // 再定位
             }
             function hideSub() {
-              tt = setTimeout(function () { holder.classList.remove('sub-open'); }, 160);
+              tt = setTimeout(function () { collapseSub(holder); }, 160);
             }
             if (!noHover) {
-              holder.addEventListener('mouseenter', showSub);
-              holder.addEventListener('mouseleave', hideSub);
-              link.addEventListener('focus', showSub);
+              holder.addEventListener('mouseenter', function(){if (!nav.classList.contains('mopen')) showSub();});
+              holder.addEventListener('mouseleave', function(){if (!nav.classList.contains('mopen')) hideSub();});
+              link.addEventListener('focus', function(){if (!nav.classList.contains('mopen')) showSub();});
               holder.addEventListener('focusout', function (e) {
                 if (!holder.contains(e.relatedTarget)) hideSub();
               });
@@ -929,7 +1021,84 @@
     tg.setAttribute('aria-expanded', 'false');
     tg.innerHTML = '<span aria-hidden="true">☰</span>';
     nav.appendChild(tg);
-    function setOpen(open) {
+    // Small-screen shortcuts belong in the drawer, not over forms and tables.
+    // Reuse the real launchers, which can load asynchronously after the nav.
+    var tools = document.createElement('div');
+    tools.className = 'pv-page-tools';
+    tools.hidden = true;
+    var shortcuts = [
+      ['pv-rail-open', 'Tools sidebar', '工具侧栏'],
+      ['pvdb-help-btn', 'Tool help', '工具帮助'],
+      ['pvai-btn', 'Ask about this page', '询问当前页面']
+    ].map(function (entry) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.launcher = entry[0];
+      button.setAttribute('data-i18n', entry[1] + '|' + entry[2]);
+      button.textContent = tr(entry[1], entry[2]);
+      button.addEventListener('click', function () {
+        setOpen(false);
+        tg.focus({preventScroll:true});
+        var original = document.getElementById(entry[0]);
+        if (original && original.getAttribute('aria-expanded') !== 'true') original.click();
+      });
+      tools.appendChild(button);
+      return button;
+    });
+    (nav.querySelector('a.pv-agent') || tg).after(tools);
+    // Mobile drawer search entry (the header .pvdb-search is hidden <=1199px).
+    var mobileSearch = document.createElement('button');
+    mobileSearch.type = 'button';
+    mobileSearch.className = 'pv-mobile-search';
+    mobileSearch.setAttribute('data-i18n', 'Search|搜索');
+    mobileSearch.textContent = tr('Search', '搜索');
+    mobileSearch.addEventListener('click', function () {
+      setOpen(false);
+      ensurePalette().then(function (p) { if (p && typeof p.open === 'function') p.open(); });
+    });
+    var brandEl = nav.querySelector('.brand');
+    if (brandEl && brandEl.parentNode) brandEl.after(mobileSearch);
+    else nav.appendChild(mobileSearch);
+    var openerFocus = null;
+    var inertNodes = [];
+    function inertBackground(on) {
+      if (on) {
+        inertNodes = [];
+        var parent = nav.parentNode;
+        if (!parent) return;
+        Array.prototype.forEach.call(parent.children, function (child) {
+          if (child === nav) return;
+          var tag = child.tagName;
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'TEMPLATE') return;
+          if (!child.inert) {
+            try { child.inert = true; inertNodes.push(child); } catch (e) {}
+          }
+        });
+      } else {
+        inertNodes.forEach(function (node) { try { node.inert = false; } catch (e) {} });
+        inertNodes = [];
+      }
+    }
+    function setOpen(open, restoreFocus) {
+      var wasOpen = nav.classList.contains('mopen');
+      if (open && !wasOpen) {
+        openerFocus = document.activeElement && document.activeElement !== document.body ? document.activeElement : tg;
+        nav.setAttribute('role', 'dialog');
+        nav.setAttribute('aria-modal', 'true');
+        inertBackground(true);
+      } else if (!open && wasOpen) {
+        nav.removeAttribute('role');
+        nav.removeAttribute('aria-modal');
+        inertBackground(false);
+        if (restoreFocus) {
+          var target = openerFocus && document.contains(openerFocus) ? openerFocus : tg;
+          try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (_) {} }
+        }
+      }
+      shortcuts.forEach(function (button) {
+        button.hidden = !open || !document.getElementById(button.dataset.launcher);
+      });
+      tools.hidden = !open || shortcuts.every(function (button) { return button.hidden; });
       nav.classList.toggle('mopen', open);
       tg.setAttribute('aria-expanded', open ? 'true' : 'false');
       tg.setAttribute('aria-label', open ? tr('Close menu', '关闭菜单') : tr('Open menu', '打开菜单'));
@@ -937,11 +1106,14 @@
       document.body.classList.toggle('pvdb-nav-open', open);
     }
     tg.addEventListener('click', function (e) {
-      setOpen(!nav.classList.contains('mopen'));
-      if (!e.detail && nav.classList.contains('mopen')) nav.querySelector('.grp-btn').focus();
+      var opening = !nav.classList.contains('mopen');
+      setOpen(opening);
+      if (!opening) { try { tg.focus({ preventScroll: true }); } catch (_) {} }
+      else if (!e.detail) nav.querySelector('.grp-btn').focus();
     });
     document.addEventListener('pvdb:langchange', function () {
       tg.setAttribute('aria-label', nav.classList.contains('mopen') ? tr('Close menu', '关闭菜单') : tr('Open menu', '打开菜单'));
+      mobileSearch.textContent = tr('Search', '搜索');
     });
     window.addEventListener('resize', function () {
       if (innerWidth >= 1200 && nav.classList.contains('mopen')) setOpen(false);
@@ -951,7 +1123,29 @@
       if (a && !e.defaultPrevented && nav.classList.contains('mopen')) setOpen(false);
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && nav.classList.contains('mopen')) { setOpen(false); tg.focus(); }
+      if (!nav.classList.contains('mopen')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false, true);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      var list = [];
+      Array.prototype.forEach.call(nav.querySelectorAll(
+        'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+      ), function (el) {
+        if (el.hidden || el.disabled) return;
+        if (!el.getClientRects || !el.getClientRects().length) return;
+        list.push(el);
+      });
+      if (!list.length) return;
+      var first = list[0], last = list[list.length - 1];
+      var active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !nav.contains(active)) { e.preventDefault(); last.focus(); }
+      } else if (active === last || !nav.contains(active)) {
+        e.preventDefault(); first.focus();
+      }
     });
   }
 
@@ -1103,7 +1297,58 @@
     }
   }
 
+  // On touch screens, reveal the active tab without moving the page vertically.
+  function keepCurrentTabVisible() {
+    var bar = document.querySelector('body > nav.pvdb-subnav');
+    if (!bar) return;
+    function reveal() {
+      var item = bar.querySelector('[aria-current="page"],.active,.on');
+      if (!item || bar.scrollWidth <= bar.clientWidth) return;
+      var tab = item.getBoundingClientRect(), frame = bar.getBoundingClientRect();
+      if (tab.left < frame.left || tab.right > frame.right) {
+        bar.scrollLeft += (tab.left + tab.right - frame.left - frame.right) / 2;
+      }
+    }
+    reveal();
+    if (window.ResizeObserver) new ResizeObserver(reveal).observe(bar);
+    document.addEventListener('pvdb:langchange', function() { requestAnimationFrame(reveal); });
+  }
+
+  // The two public directories share a responsive topic list and the same
+  // column headers, including when phones show one table row at a time.
+  function installResourceDirectory() {
+    var topics = document.querySelector('.pv-resource-index details.toc');
+    if (!topics) return;
+    var narrow = matchMedia('(max-width: 960px)');
+    function syncTopics() { topics.open = !narrow.matches; }
+    narrow.addEventListener('change', syncTopics);
+    syncTopics();
+    topics.addEventListener('click', function (event) {
+      if (narrow.matches && event.target.closest('a[href^="#"]')) topics.open = false;
+    });
+    // Preserve column labels when the table is read vertically on a phone.
+    document.querySelectorAll('.pv-resource-index table').forEach(function (table) {
+      var heads = table.querySelectorAll('tr:first-child th');
+      if (!heads.length) return;
+      table.classList.add('resource-list');
+      table.setAttribute('role', 'table');
+      table.querySelectorAll('tr').forEach(function (row) {
+        row.setAttribute('role','row');
+        Array.from(row.cells).forEach(function (cell, i) {
+          if (cell.tagName === 'TH') { cell.scope = 'col'; cell.setAttribute('role','columnheader'); return; }
+          cell.setAttribute('role','cell');
+          if (i < 2 || !heads[i]) return;
+          var names = (heads[i].dataset.i18n || heads[i].textContent).split('|');
+          cell.dataset.en = names[0]; cell.dataset.zh = names[1] || names[0];
+        });
+      });
+    });
+  }
+
   function installSkipLink() {
+    document.querySelectorAll('nav.pvdb-subnav a[href="/structures3d/atlas/"]').forEach(function(a){a.href='/structures3d/';});
+    keepCurrentTabVisible();
+    installResourceDirectory();
     // Some documents include a skip link after this script. Wait for the full DOM.
     var sk = document.querySelector('.pvdb-skip, a.skip[href^="#"], a.skip-link[href^="#"]');
     var target = (sk && sk.hash && document.getElementById(sk.hash.slice(1))) ||
@@ -1123,23 +1368,42 @@
     document.body.insertBefore(sk, document.body.firstChild);
   }
 
-  // Inner routes use the same wordmark and five sections as the portal. Keep the
-  // original GROUPS (including full names, links and access flags) for the palette.
-  function presentInterior(nav) {
-    if (document.body.classList.contains('home')) return;
+  // Select the outer frame once, before styles load. Width belongs to a task,
+  // not a generic .wrap (which can also be a dialog, embedded tool or table).
+  function layoutFor(area, path) {
+    if (/^(about|license|privacy|terms|citation|submit|i|virus|404)$/.test(area) || path === '/numbers.html') return 'reading';
+    if (area === 'help') {
+      if (path === '/help/resources.html') return 'overview';
+      if (/\/(api|api-tools|parameter-wiki|output-formats|implementation)\.html$/.test(path)) return 'guide';
+      return /^\/help\/?(index\.html)?$/.test(path) ? 'directory' : 'reading';
+    }
+    if (/^(methods|examples|history|country|evidence)$/.test(area) || path === '/compare/databases.html' ||
+        /^\/relations\/(mode|host|vector)\//.test(path) || path === '/diseases/dossier.html') return 'guide';
+    if (/^(globe|agent|tools|viewer|vgv-viewer|compare|taxa|relations|sequences|distribution|network|phylo|docking|variants|diseases|numbers|pamirdb|eve|viralzone|analyze)$/.test(area)) return 'workspace';
+    if (area === 'structures3d' && !/^\/structures3d\/(atlas\/)?(index\.html)?$/.test(path)) return 'workspace';
+    if (area === 'sra' && /\/(virus|host|runs|samples)\b/.test(path)) return 'workspace';
+    if (/^\/(full|reference|explore)\/(?!index\.html$).+/.test(path)) return 'workspace';
+    return 'overview';
+  }
+
+  // The portal and inner pages share one wordmark, navigation and breakpoints.
+  // Keep the original GROUPS (full names, links and access flags) for the palette.
+  function presentSite(nav) {
     var area = location.pathname.split('/')[1].replace(/\.html$/, '') || 'page';
     // The public /reference/ mount serves several distinct views whose
     // source files also work at their short paths in local previews.
+    if (document.body.classList.contains('home')) area = 'home';
     if (area === 'reference') {
       var view = location.pathname.split('/')[2] || '';
       if (view === 'phylo' || view === 'globe') area = view;
       if (view === 'sequences.html') area = 'sequences';
     }
     document.documentElement.setAttribute('data-pvdp-view', area);
+    document.documentElement.setAttribute('data-pvdp-layout', layoutFor(area, location.pathname));
     var sheet = document.createElement('link');
     sheet.id = 'pvdp-interior';
     sheet.rel = 'stylesheet';
-    sheet.href = '/lib/pvdp-interior.css?v=d1dc3b9e4a0a';
+    sheet.href = '/lib/pvdp-interior.css?v=fb6b5fed4652';
     document.head.appendChild(sheet);
 
     var logo = nav.querySelector('a.brand');
@@ -1206,7 +1470,7 @@
     search.title = tr('Search (Ctrl+K)', '搜索 (Ctrl+K)');
   }
 
-  function installAnalysisRail(nav) {
+  function installSectionRail(nav) {
     if (window.top !== window.self || document.getElementById('pv-analysis-rail')) return;
     var group=GROUPS.find(function(g){return g.t==='Identification & Analysis';});
     if (!group) return;
@@ -1248,7 +1512,7 @@
       rail.hidden=!open;trigger.hidden=open;
       trigger.setAttribute('aria-expanded',String(open));
       body.classList.toggle('pv-rail-space',open && wide.matches);
-      if(focus)(open?close:trigger).focus({preventScroll:true});
+      if(focus)(open?close:trigger.offsetWidth?trigger:nav.querySelector('.nav-toggle')).focus({preventScroll:true});
     }
     function reset(){
       var collapsed=false;
@@ -1303,7 +1567,7 @@
     }
     var style = document.createElement('style');
     style.id = 'pvdb-nav-style';
-    style.textContent = CSS + "\n#pvdb-nav>a.brand:has(>.pvdp-mark),body.home #pvdb-nav>a.brand:has(>.pvdp-mark){display:inline-flex;flex-direction:row;align-items:center;gap:7px;white-space:nowrap;line-height:1}\n#pvdb-nav>a.brand>.pvdp-mark{width:1.27em;height:1.27em;max-width:none;flex:none;object-fit:contain}\n#pvdb-nav>a.brand>.pvdp-word{display:block;color:#102f4a;font:700 1em/.98 Georgia,\"Times New Roman\",serif;letter-spacing:-.035em}\n#pvdb-nav>a.brand>.pvdp-word small{display:none;font:normal 11px/1.15 Georgia,serif;letter-spacing:0;color:inherit;margin-top:3px}\n@media(min-width:1680px){#pvdb-nav>a.brand>.pvdp-word small{display:block}#pvdb-nav>a.brand>.pvdp-mark{width:1.45em;height:1.45em}}\n@media(max-width:620px){#pvdb-nav>a.brand>.pvdp-mark{width:25px;height:25px}}\nbody.home #pvdb-nav.mopen>a.brand>.pvdp-mark{content:url(/pvdp-08d-inverse.svg)}\nbody.home #pvdb-nav.mopen>a.brand>.pvdp-word{color:white}\n" + [
+    style.textContent = CSS + "\n#pvdb-nav>a.brand:has(>.pvdp-mark),body.home #pvdb-nav>a.brand:has(>.pvdp-mark){display:inline-flex;flex-direction:row;align-items:center;gap:7px;white-space:nowrap;line-height:1}\n#pvdb-nav>a.brand>.pvdp-mark{width:1.27em;height:1.27em;max-width:none;flex:none;object-fit:contain}\n#pvdb-nav>a.brand>.pvdp-word{display:block;color:#102f4a;font:700 1em/.98 Georgia,\"Times New Roman\",serif;letter-spacing:-.035em}\n#pvdb-nav>a.brand>.pvdp-word small{display:none;font:normal 11px/1.15 Georgia,serif;letter-spacing:0;color:inherit;margin-top:3px}\n@media(min-width:1680px){#pvdb-nav>a.brand>.pvdp-word small{display:block}#pvdb-nav>a.brand>.pvdp-mark{width:1.45em;height:1.45em}}\n@media(max-width:620px){#pvdb-nav>a.brand>.pvdp-mark{width:25px;height:25px}}\n" + [
       "body.pv-with-analysis{margin:0}body.pv-rail-space{--pa-width:clamp(240px,17.4vw,272px);padding-left:var(--pa-width)!important;box-sizing:border-box}",
       "body.pv-rail-space>#pvdb-nav{margin-left:calc(-1 * var(--pa-width))!important;width:calc(100% + var(--pa-width))!important;max-width:none!important}",
       "#pv-analysis-rail,#pv-rail-open{position:fixed;top:var(--pv-rail-top,76px);left:0;z-index:9900;box-sizing:border-box;color:#203f58;background:#fff;font:14px/1.45 system-ui,sans-serif;text-align:left;letter-spacing:normal}",
@@ -1349,6 +1613,16 @@
       "#pvdb-nav .am-more[aria-expanded=true] span{transform:rotate(90deg)}",
       "#pvdb-nav .am-children{border-left:2px solid #b5dbd5;margin:2px 6px 6px 14px;padding-left:5px}",
       "#pvdb-nav .am-children a{font-size:14px;min-height:36px;padding:8px;color:#446379}",
+      "#pvdb-nav .am-row:has(.am-more[aria-expanded=true]),#pvdb-nav .am-row:has(.am-more[aria-expanded=true])>a{background:#def3ee;color:#006c62;border-radius:9px}",
+      "@media(min-width:1200px){",
+      "#pvdb-nav .grp>.menu.am-menu{left:var(--am-left,0)}",
+      "#pvdb-nav .grp>.menu.am-menu:has(.am-panel:not([hidden]) .am-children:not([hidden])){width:906px}",
+      "#pvdb-nav .am-grid{position:relative;grid-template-columns:296px 288px}",
+      "#pvdb-nav .am-panel .am-more[aria-expanded=true] span{transform:none;color:#006c62}",
+      "#pvdb-nav .am-panel .am-children{position:absolute;inset:0 0 0 604px;display:flex;flex-direction:column;gap:var(--am-gap);margin:0;padding:10px;border-left:1px solid #e0e9ef;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}",
+      "#pvdb-nav .am-panel .am-children a{flex:none;min-height:var(--am-height);padding:8px 12px;color:#24445c;font:400 15px/1.42 system-ui,sans-serif}",
+      "#pvdb-nav .am-panel .am-children a:is(:hover,:focus-visible,.on){background:#def3ee;color:#006c62}",
+      "}",
       "#pvdb-nav .am-head{border-bottom:1px solid #dfebef;padding:5px 12px;flex:none}",
       "#pvdb-nav .am-head>.am-tool>.am-row>a{color:#006d65;font-size:15px;font-weight:650}#pvdb-nav .am-more span{font:23px/1 system-ui;color:#507284}",
       "@media(max-width:1199px){#pvdb-nav.mopen .grp>.am-menu{width:100%;max-width:100%;max-height:none;overflow:visible;background:white}#pvdb-nav .am-grid{display:block;padding:5px;background:white}#pvdb-nav .am-choice{width:100%;margin:0;min-height:var(--am-height)}#pvdb-nav .am-category[aria-expanded=true] span:last-child{transform:rotate(90deg)}#pvdb-nav .am-panel{padding:4px 0 6px 10px}#pvdb-nav.mopen .am-menu a{color:#234962;padding:9px 10px;white-space:normal}#pvdb-nav .am-more{width:42px;height:42px}}",
@@ -1371,17 +1645,18 @@
       "@media(max-width:580px){html body #pvdb-nav:not(.mopen){padding-inline:6px;gap:4px}#pvdb-nav:not(.mopen) a.pv-agent{padding-inline:7px}#pvdb-nav:not(.mopen) #pvdb-account-slot{display:none!important}#pvdb-nav.mopen .pvdb-acct-pop{position:static;max-width:85vw}#pvdb-nav:not(.mopen) a.pv-agent svg{display:none}}",
       "@media(max-width:370px){#pvdb-nav:not(.mopen) a.pv-agent{font-size:12px;padding-inline:4px}#pvdb-nav:not(.mopen) #pvdb-search-trigger{padding:0!important;min-width:30px;width:30px}html body #pvdb-nav:not(.mopen)>.brand{font-size:18px!important;gap:3px}html body #pvdb-nav:not(.mopen)>.brand svg{width:25px;height:25px}}"
     ].join('\n');
+    style.textContent += '#pvdb-nav .grp>.menu>a.pv-overview{display:flex;align-items:center;justify-content:flex-start!important;gap:9px;color:#006e65;font-weight:700;border-bottom:1px solid #d9e7ed;border-radius:7px 7px 0 0;padding:11px 13px;margin-bottom:5px}#pvdb-nav .menu.am-menu>a.pv-overview{margin:5px 8px 0}#pvdb-nav .menu>a.pv-overview:is(:hover,:focus-visible,[aria-current]){background:#e2f4f0}';
     document.head.appendChild(style);
 
     var holder = document.createElement('div');
     holder.innerHTML = buildHtml(override || detectActive());
     var nav = holder.firstChild;
-    presentInterior(nav);
+    presentSite(nav);
     document.body.insertBefore(nav, document.body.firstChild);
     injectPrintCSS();
     bindMenus(nav);
     installMobileToggle(nav);
-    installAnalysisRail(nav);
+    installSectionRail(nav);
     initAccount();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installSkipLink, {once:true});
     else installSkipLink();
@@ -1405,6 +1680,7 @@
     if (!b) return;
     if (!txt) { b.style.display = 'none'; return; }
     b.textContent = txt;
+    b.title = txt;
     b.style.display = '';
   }
 
@@ -1558,7 +1834,7 @@
       + ' · <a href="/about.html" data-i18n="About|关于">About</a>'
       + ' · <a href="/privacy.html" data-i18n="Privacy|隐私政策">Privacy</a>'
       + ' · <a href="/terms.html" data-i18n="Terms|使用条款">Terms</a>'
-      + ' · <a href="https://github.com/zhangwenda0518/plant_virus_db_pipeline" target="_blank" rel="noopener">GitHub</a>';
+      + ' · <a href="https://github.com/zhangwenda0518/pvdp" target="_blank" rel="noopener">GitHub</a>';
     var cite = '<span data-i18n="Cite website|引用网站">Cite website</span>: Plant Virus Database Platform (PVDP)'
       + (base ? ', ' + esc(base) + '/' : '')
       + ' · <span data-i18n="Accessed|访问日期">Accessed</span> ' + today + '.';
@@ -1724,4 +2000,80 @@
     ensureTasks();
     installAutofillGuard();
   }
+})();
+// Public-page handoff only: never copy table cells, query text, form data or job identifiers.
+(function(){
+  if(location.pathname.startsWith('/agent/'))return;
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a[href]');if(!a||a.origin!==location.origin||a.pathname!=='/agent/')return;
+    try{
+      var path=location.pathname.replace(/index\.html$/,'');
+      if(path==='/tools/walrus/app/')path='/tools/walrus/';
+      if(path.length>100)return;
+      var meta={path:path,ts:Date.now(),filters:[],tables:[]},url=new URL(location.href);
+      var modules={
+        '/taxonomy/':['按分类版本和阶元统计，异名不能重复计算','rank namemode scope'],
+        '/stats/':['先说明全库或参考库，分组和不一定等于总体','scope category'],
+        '/reference/phylo/':['树上显示的节点不是平台物种总量','scope rank'],
+        '/virus-structure/':['区分实验结构与预测模型，多个来源可能重合','source family'],
+        '/primers/':['目录条目与独立物种的计数单位不同','family species type'],
+        '/taxablast/':['匹配列表是当前报告的可见子集，并非分类目录','rank'],
+        '/identify/':['区分候选条目和已核实记录','scope'],
+        '/orfann/':['注释项是推断结果，不能代替实验证据','category'],
+        '/tools/evolution/':['区分绘图分组与实际记录数','scope'],
+        '/tools/phylo/':['树的展示分组不是总体分类计数','refFamily refGenus'],
+        '/tools/sdt/':['说明矩阵指标和显示排序，颜色本身不是统计显著性','orderMode metricSelect colorScheme scaleMode'],
+        '/tools/wasm-consensus/':['页面示例与当前生成结果分开说明',''],
+        '/tools/walrus/':['区分示例视图与已完成的项目结果',''],
+        '/docking/':['候选构象排序不是实验证据',''],
+        '/ncbisub/':['区分预览、提交和正式收录状态',''],
+        '/help/output-formats.html':['格式示例不是已完成任务的实际文件',''],
+        '/help/api.html':['区分接口分页返回数量与目录记录总数',''],
+        '/statistics/coverage/':['覆盖维度须区分缺失和不适用','hostsrc gap family'],
+        '/alerts/':['报道条目不是独立事件','tier source stype member status etype country'],
+        '/regulatory/':['辖区清单不代表实际分布','rstatus rcountry'],
+        '/relations/':['关系边不是独立实体','fpers fmech fFam fGenus fGrp'],
+        '/hosts/':['区分寄主名称与关联记录','fpers fmech fFam fGenus fGrp'],
+        '/diseases/':['区分候选关联与已核实证据','evidence source confidence scope mFamily mGrade mReview'],
+        '/taxa/':['同一分类版本和阶元下比较','rank namemode scope group'],
+        '/literature/':['题录按文献标识去重，月份不是取样日期','monthYear ragMode'],
+        '/control/':['排序不代表证据强度','sortControl'],
+        '/evidence/':['区分证据条目与来源数','status dimension confidence'],
+        '/eve/':['前N项不是完整分布','topn'],
+        '/phylo/':['区分展示层级与完整数据范围','depth displayPreset msourceSel mfamSel mtreeSel'],
+        '/pamirdb/':['预测条目不是实验验证','sel-mfam sel-mgen sel-sp sel-vf sel-vg f-tier'],
+        '/photos/':['图片数不等于独立样本数','source'],
+        '/genes/':['按来源中的基因标识符计数','family species'],
+        '/features/':['注释条目不能等同实验验证','type'],
+        '/reference/globe/':['地点记录只反映已有资料','country year'],
+        '/viruspage/':['档案名称与物种名须分开','family genus'],
+        '/statistics/':['核对全库与参考库统计范围','scope'],
+        '/explore/':['区分当前分页和总记录数','family genus species'],
+        '/knowledge/':['检索片段不能代表完整论文','source'],
+        '/analyze/':['预期文件说明不表示任务已执行','type']
+      };
+      var cfg=modules[path];
+      if(!cfg)return;
+      if(cfg){
+        meta.filters.push('口径：'+cfg[0]);
+        cfg[1].split(' ').forEach(function(id){
+          var x=document.getElementById(id);
+          if(!x||x.tagName!=='SELECT'||!x.offsetWidth||!x.value)return;
+          var value=x.selectedOptions[0].text.trim();
+          if(/^[\p{L}\p{N} _.,()/:+-]{1,80}$/u.test(value))meta.filters.push(id+'='+value);
+        });
+      }
+      ['year','family','genus','species','country','page','page_size','type','scope','category','rank','status'].forEach(function(k){
+        var sel=document.querySelector('select[name="'+k+'"],select#'+k+',select#filter-'+k);
+        var v=sel&&sel.offsetWidth?sel.value:url.searchParams.get(k);
+        if(v&&/^[\p{L}\p{N} _.,()-]{1,65}$/u.test(v))meta.filters.push(k+'='+v);
+      });
+      Array.from(document.querySelectorAll('main table, table.dataTable, [role=main] table')).filter(function(x){return x.offsetWidth;}).slice(0,3).forEach(function(table){
+        var cols=Array.from(table.querySelectorAll('thead th')).slice(0,10).map(function(x){return x.textContent.trim();}).filter(function(c){return /^[\p{L}\p{N} _()/.-]{1,36}$/u.test(c);});
+        if(cols.length)meta.tables.push({cols:cols,rows:Array.from(table.querySelectorAll('tbody tr')).filter(function(r){return r.offsetHeight;}).length});
+      });
+      meta.filters=Array.from(new Set(meta.filters));
+      sessionStorage.setItem('pvdp:public-view',JSON.stringify(meta));
+    }catch(ignore){}
+  },true);
 })();

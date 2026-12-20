@@ -4,24 +4,10 @@
 <title data-i18n="PVDP · Plant Virus Database Platform|PVDP · 植物病毒数据库平台">PVDP · Plant Virus Database Platform</title>
 <style>
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{min-height:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f4f6f8;color:#2c3e50;min-height:100vh;display:flex;flex-direction:column}
-/* 首页先展示站名和检索，栏目栏随滚动吸顶。 */
-body.home #pvdb-nav:not(.mopen)>.brand{display:none}
-body.home #pvdb-nav{flex-shrink:0;box-shadow:0 2px 5px #123f5c18}
 body.home:not(.pvdb-nav-open) .gsres{z-index:10000}
-@media(min-width:1200px){
- body.home #pvdb-nav{padding-inline:12px 16px;gap:4px}
- body.home #pvdb-nav .grp:not(.admin-grp)>.grp-btn{border-radius:6px;padding:9px 12px;color:white}
- body.home #pvdb-nav .grp:not(.admin-grp,.open,.on,:focus-within)>.grp-btn:not(:hover){background:transparent}
-}
-@media(max-width:1199px){
- body.home #pvdb-nav:not(.mopen) .nav-toggle{order:-1;margin-left:0}
- body.home #pvdb-nav:not(.mopen) .pvdb-acct-pop{position:absolute;top:calc(100% + 8px);right:0}
-}
 .page-head{background:#fff;border-bottom:1px solid #e3ebf2;color:#1a3c5e;padding:16px 24px 15px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
-/* 2026-12-12: 首页导航沿用导航条自身的账号槽（与其它页一致），检索胶囊仍让位给页头大检索框 */
-
 body.home #pvdb-nav #pvdb-mode-slot{display:none!important}
 .brand{display:flex;flex-direction:column;gap:4px;min-width:0}
 .page-head h1{font-size:23px;line-height:1.25;margin:0;letter-spacing:.2px;color:#123f5c;white-space:nowrap}
@@ -404,13 +390,14 @@ footer a:hover{text-decoration:underline}
    默认隐藏，避免游客首屏闪出再收回；mode.js 确认管理员后写入 html[data-pvdb-admin="1"]。 */
 html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}
 html[data-pvdb-admin="1"] .card.admin-only{display:flex!important}
+html[data-pvdb-admin="1"] .pv-metric.admin-only{display:flex!important}
 </style>
 <link rel="stylesheet" href="/lib/agent-search.css?v=63ecf5f3e0fa">
 <script src="/lib/mode.js?v=33cf566bb119"></script>
 
 <script src="/lib/virus-search.js?v=a2fed316864b"></script>
-<script src="/lib/virome-cloud.js?v=6a6302cd5c61" defer></script>
-<script src="/lib/home-showcase.js?v=ae73fe48d594" defer></script>
+<script src="/lib/virome-cloud.js?v=9c8ea8b64159" defer></script>
+<script src="/lib/home-showcase.js?v=5bb39e25d957" defer></script>
 
 <style>
 .page-head .brand h1{white-space:normal;letter-spacing:-.025em}
@@ -469,6 +456,33 @@ html[data-pvdb-admin="1"] .card.admin-only{display:flex!important}
 }
 @media(max-width:370px){.page-head{padding-inline:10px}.page-head .brand h1{font-size:16px}}
 </style>
+
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=08d1"><style>
+.xp-directory{display:grid;gap:26px;margin:0 0 40px;color:#113d60}
+.xp-group{scroll-margin-top:100px;min-width:0}
+.xp-head,.xp-head h3,.xp-head a{display:flex;align-items:center;gap:10px}
+.xp-head{margin-bottom:12px;gap:16px}
+.xp-head h3{border-left:4px solid #1675ae;padding-left:12px;margin:0;line-height:1.25;font-size:clamp(18px,1.35vw,22px);letter-spacing:-.015em;color:#123e60}
+.xp-head:after{content:'';height:1px;background:#d7e5ef;flex:1}
+.xp-head a{order:1;color:#00756c;text-decoration:none;font-weight:600;font-size:14px;padding:4px 0;gap:6px}
+.xp-head a:hover{text-decoration:underline;text-underline-offset:4px}
+.xp-directory svg{flex:none;width:21px;height:21px;stroke:#156ea6;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.xp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.xp-item{display:grid;grid-template-rows:1fr auto;min-width:0;background:white;border:1px solid #dce8f0;border-radius:12px;box-shadow:0 3px 9px #113e6008;position:relative}
+.xp-item>a{grid-row:1;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-content:start;align-items:center;padding:16px;text-decoration:none;color:#123f62;border-radius:inherit;line-height:1.35}
+.xp-item strong{font-size:clamp(15px,1.08vw,18px);padding-right:59px;font-weight:650;overflow-wrap:anywhere}
+.xp-item>a>span{grid-column:1/-1;font-size:clamp(13px,.97vw,15px);color:#526f85;font-variant-numeric:tabular-nums}
+.xp-item button{position:absolute;top:8px;right:6px;height:36px;padding:0 6px;background:none;border:0;line-height:1.4;font-family:inherit;font-weight:600;font-size:11px;color:#196a99;cursor:pointer}
+.xp-item button span{display:flex;align-items:center;gap:5px;background:#eef6fc;border:1px solid #d8eaf7;border-radius:6px;padding:2px 6px}
+.xp-item:is(:hover,:focus-within){border-color:#78b8c3;box-shadow:0 4px 14px #103d5f10}
+.xp-item>a:hover,.xp-item>a:focus-visible{color:#00736d}
+.xp-item button:is(:hover,[aria-expanded=true]) span{color:#006a61;background:#e3f6f1;border-color:#a8ddd5}
+.xp-directory :focus-visible{outline:2px solid #067d7a;outline-offset:2px}
+.xp-grid:has([aria-expanded=true]){align-items:start}
+@media(max-width:1250px){.xp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:670px){.xp-grid{grid-template-columns:1fr;gap:8px}.xp-head{gap:6px;margin-bottom:10px}.xp-head h3{font-size:16px;padding-left:8px;gap:6px}.xp-head h3 svg{display:none}.xp-head a{font-size:13px;white-space:nowrap}.xp-item>a{padding:13px 14px;gap:5px 9px}.xp-item button{top:1px;min-height:44px}.xp-item>a>span{grid-column:2}.xp-directory{gap:22px}.xp-item strong{padding-right:68px}}
+@media(min-width:1251px) and (max-width:1380px){.xp-item>a{padding-inline:12px;column-gap:7px}.xp-item strong{padding-right:56px;font-size:14.5px}}
+</style><link rel="stylesheet" href="/overview/resource-cards.css?v=2d6d1efa9bc3"><script defer src="/overview/resource-cards.js?v=677f64b51ec5"></script>
 <!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
 <link rel="canonical" href="https://plantvirusdb.top/">
 <meta name="description" content="Plant Virus Database Platform: curated plant virus reference sequences, symptom photos, vector-host associations, primers, endogenous viral elements, protein structures and AI knowledge services, cross-referenced with ICTV MSL41.">
@@ -508,7 +522,7 @@ html[data-pvdb-admin="1"] .card.admin-only{display:flex!important}
    "description": "Plant Virus Database Platform: curated plant virus reference sequences, symptom photos, vector-host associations, primers, endogenous viral elements, protein structures and AI knowledge services, cross-referenced with ICTV MSL41.",
    "identifier": "pvdb-2026-12-07",
    "isAccessibleForFree": true,
-   "license": "https://plantvirusdb.top/LICENSE.txt",
+   "license": "https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/LICENSE",
    "provider": {
     "@type": "Organization",
     "name": "Plant Virus Database Platform",
@@ -611,8 +625,8 @@ html[data-pvdb-admin="1"] .card.admin-only{display:flex!important}
 }
 </script>
 <!--#[/site-meta]-->
-<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=08d1"></head><body class="home">
-<script src="/lib/site-nav.js?v=a94d7814c216"></script>
+</head><body class="home">
+<script src="/lib/site-nav.js?v=998aafdba53b" data-footer="off"></script>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" focusable="false">
 <!-- Icons: Lucide 1.88.0 (ISC) - https://lucide.dev -->
 <symbol id="i-atom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5" /><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5" /></symbol>
@@ -663,45 +677,11 @@ html[data-pvdb-admin="1"] .card.admin-only{display:flex!important}
 </svg>
 
 
-<div id="pv-home-anchor" hidden></div>
-<script>
-// Move the existing navigation with its listeners, leaving interior pages unchanged.
-(function () {
-  var nav = document.getElementById('pvdb-nav');
-  if (nav) document.querySelector('#pv-home-anchor').after(nav);
-})();
-</script>
-<style id="pvdp-compact-header">
-@media(min-width:1200px){
- body.home #pvdb-nav.compact{height:76px;background:#fff;color:#233f54;border-bottom:1px solid #d6e3eb;padding:0 2.4vw;gap:clamp(5px,.65vw,16px);flex-wrap:nowrap}
- body.home #pvdb-nav.compact>.brand{display:flex;flex-direction:row;flex:0 0 auto;align-items:center;gap:8px;color:#103f60;font:800 32px 'Segoe UI',sans-serif;letter-spacing:-1.3px;margin-right:1.5vw}
- body.home #pvdb-nav.compact>.brand strong{color:#008676;font-weight:800}
- body.home #pvdb-nav.compact .grp:not(.admin-grp)>.grp-btn{color:#233f54;background:white;font-size:clamp(15px, 1vw,18px);padding:11px .65vw;font-weight:550;white-space:nowrap}
- body.home #pvdb-nav.compact .grp:not(.admin-grp):is(:hover,.open,:focus-within)>.grp-btn{background:#e9f5f4;color:#006e66}
- body.home #pvdb-nav.compact .pvdb-account-slot>a,body.home #pvdb-nav.compact .pvdb-acct>summary,body.home #pvdb-nav.compact #pvdb-lang-btn{color:#164d62!important;background:#fff!important;border:1px solid #d2e0e5!important;white-space:nowrap;font-size:14px!important}
- body.home #pvdb-nav.compact .pvdb-account-slot{white-space:nowrap}
- body.home #pvdb-nav.compact .pvdb-acct>summary{max-width:140px}
- body.home #pvdb-nav.compact .spacer{flex:1 1 0}
-}
-@media(min-width:1200px) and (max-width:1440px){
- body.home #pvdb-nav.compact{padding:0 14px;gap:3px}
- body.home #pvdb-nav.compact>.brand{margin-right:6px;font-size:27px}
- body.home #pvdb-nav.compact .grp:not(.admin-grp)>.grp-btn{padding:10px 7px;gap:4px}
- body.home #pvdb-nav.compact .pvdb-acct>summary{max-width:96px}
-}
-</style>
 <style id="pvdp-portal">
 body.home{background:#f5f8fb;color:#183950}
-body.home #pvdb-nav.compact{height:82px;padding-inline:clamp(20px,4vw,120px);gap:clamp(6px,1.1vw,30px);box-shadow:0 1px 0 #193e5310}
-body.home #pvdb-nav.compact>.brand{font-size:38px;margin-right:auto;letter-spacing:-1.7px}
-body.home #pvdb-nav.compact>.brand svg{width:48px;height:48px}
-body.home #pvdb-nav.compact .grp:not(.admin-grp)>.grp-btn{font-size:clamp(16px,1vw,19px);padding-inline:.6vw}
-body.home #pvdb-nav.compact #pvdb-lang-slot{margin-left:0;padding-left:4px}
-body.home #pvdb-nav.compact .spacer{flex:0 1 1vw}
-body.home #pvdb-nav.compact .grp-btn{white-space:nowrap}
 body.home #main{max-width:none;padding:0;gap:0}
-.pv-intro{width:100%;text-align:center;padding:clamp(44px,4.3vw,82px) 18px clamp(46px,4vw,72px);position:relative;background:linear-gradient(112deg,#e4f5f2,#f5fcff 42%,#edf5ff);border-bottom:1px solid #dfebf0}
-.pv-intro h1{position:relative;font-size:clamp(36px,3.6vw,66px);letter-spacing:-.036em;line-height:1.14;color:#123960;margin:0;font-weight:750}
+.pv-intro{width:100%;text-align:center;padding:clamp(44px,3.7vw,68px) 18px clamp(42px,3.4vw,60px);position:relative;background:linear-gradient(112deg,#e4f5f2,#f5fcff 42%,#edf5ff);border-bottom:1px solid #dfebf0}
+.pv-intro h1{position:relative;font-size:clamp(36px,3.6vw,62px);letter-spacing:-.036em;line-height:1.14;color:#123960;margin:0;font-weight:750}
 .pv-intro h1 em{font-style:normal;color:#008375}
 .pv-intro p{position:relative;color:#425f78;font-size:clamp(16px,1.17vw,20px);line-height:1.65;margin:19px auto 26px;max-width:795px;text-wrap:balance}
 .pv-intro .gswrap{margin:auto;width:100%;max-width:720px;min-width:0;flex:none}
@@ -710,7 +690,7 @@ body.home #main{max-width:none;padding:0;gap:0}
 .pv-intro .gsbox:focus-within{outline:2px solid #008575}
 .pv-intro #gsres{width:100%;max-width:none;left:0;right:0;max-height:46vh}
 .pv-decoration{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#main .home-grid,.pv-stats,.pv-sources{width:min(92%,1440px);margin:0 auto;display:block}
+#main .home-grid,.pv-stats,.pv-sources{width:calc(100% - 2 * var(--pv-gutter,20px));max-width:var(--pv-frame,1440px);margin:0 auto;display:block}
 #main .pv-stats{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;gap:20px;padding:32px 0 16px}
 .pv-stats::-webkit-scrollbar{display:none}
 .pv-stats{user-select:none}.pv-stats.dragging,.pv-stats.dragging a{cursor:grabbing}
@@ -722,15 +702,16 @@ body.home #main{max-width:none;padding:0;gap:0}
 .pv-pager button:hover:not(:disabled){background:#e6f6f2}.pv-pager button:disabled{opacity:.45;cursor:default}
 .pv-pager output{color:#355874;min-width:54px;text-align:center;font:600 15px/1.4 system-ui;font-variant-numeric:tabular-nums}
 @media(max-width:940px){.pv-sheet{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
-@media(max-width:620px){#main .pv-stats{padding:20px 0 12px}.pv-sheet{gap:9px}.pv-sheet .pv-metric{padding:14px 10px}.pv-sheet .pv-metric strong{font-size:15px}.pv-sheet .pv-metric b{font-size:clamp(22px,6vw,28px)}.pv-pager{margin-bottom:24px}}
-.pv-metric{--ink:#087a78;--wash:#e6f6f2;display:flex;align-items:center;justify-content:space-between;background:white;text-decoration:none;color:#193c5b;padding:26px clamp(20px,2vw,38px);border-radius:16px;border:1px solid #dfebf1;box-shadow:0 5px 18px #123e6107;transition:box-shadow .2s,border-color .2s}
+@media(max-width:620px){#main .pv-stats{padding:20px 0 12px}.pv-sheet{gap:9px;grid-auto-rows:auto}.pv-sheet .pv-metric{padding:14px 10px}.pv-sheet .pv-metric strong{font-size:15px}.pv-sheet .pv-metric b{font-size:clamp(22px,6vw,28px)}.pv-pager{margin-bottom:24px}}
+@media(max-width:379px){.pv-sheet .pv-metric{align-items:flex-start}.pv-sheet .pv-metric small:after{content:none}.pv-sheet .pv-metric strong{text-wrap:balance}}
+.pv-metric{--ink:#087a78;--wash:#e6f6f2;display:flex;align-items:center;justify-content:space-between;background:white;text-decoration:none;color:#193c5b;padding:22px clamp(20px,1.8vw,30px);border-radius:13px;border:1px solid #dfebf1;box-shadow:0 5px 18px #123e6107;transition:box-shadow .2s,border-color .2s}
 .pv-metric:nth-child(even){--ink:#2365aa;--wash:#eaf3ff}
 .pv-metric:is(:hover,:focus-visible){border-color:var(--ink);box-shadow:0 8px 22px #123e6112}
 .pv-metric b,.pv-metric strong,.pv-metric small{display:block}
-.pv-metric b{font-size:clamp(34px,2.55vw,45px);letter-spacing:-.035em;line-height:1.12;color:var(--ink);font-variant-numeric:tabular-nums}
+.pv-metric b{font-size:clamp(32px,2.55vw,40px);letter-spacing:-.035em;line-height:1.12;color:var(--ink);font-variant-numeric:tabular-nums}
 .pv-metric strong{font-size:clamp(18px,1.3vw,22px);margin:8px 0 6px;line-height:1.24}
 .pv-metric small{font-size:15px;color:#536f85}.pv-metric small:after{content:' →';color:var(--ink)}
-.pv-metric svg{width:clamp(52px,4.6vw,82px);height:auto;aspect-ratio:1;padding:14px;box-sizing:border-box;border-radius:22%;background:var(--wash);color:var(--ink);stroke:currentColor;fill:none;stroke-width:1.65;flex-shrink:0}
+.pv-metric svg{width:clamp(52px,4.6vw,70px);height:auto;aspect-ratio:1;padding:14px;box-sizing:border-box;border-radius:22%;background:var(--wash);color:var(--ink);stroke:currentColor;fill:none;stroke-width:1.65;flex-shrink:0}
 .pv-heading{font-size:clamp(26px,2.1vw,36px);text-align:center;letter-spacing:-.025em;color:#133e60;margin:0 0 28px;line-height:1.2}
 #main .home-left{gap:28px}#main .home-left .sec{font-size:21px;scroll-margin-top:100px}#main .home-left .grid{gap:15px}#main .home-left .card{padding:17px}#main .home-left .card h3{font-size:17px}#main .home-left .card .desc{font-size:14px;line-height:1.55;white-space:normal;display:block;max-height:none}
 #main .home-ai{display:grid;grid-template-columns:1fr 1fr;height:auto;min-height:0;position:static;margin:48px 0;gap:24px;max-height:none}
@@ -747,35 +728,9 @@ body.home #main{max-width:none;padding:0;gap:0}
 .pv-origins a:focus-visible{outline:2px solid #006d69;outline-offset:-4px}
 .pv-origins span{color:#516e87;font-size:15px;font-weight:400;line-height:1.45}
 @media(max-width:940px){.pv-origins a:not([hidden]){flex-basis:calc(50% - 1px);font-size:16px;padding:16px 8px}.pv-filters button{font-size:14px;padding:9px 8px}}
-@media(max-width:1440px){body.home #pvdb-nav.compact{padding-inline:2vw;gap:.6vw}body.home #pvdb-nav.compact>.brand{font-size:32px}body.home #pvdb-nav.compact .spacer{flex:0 0 auto}}
-@media(max-width:1199px){body.home #pvdb-nav:not(.mopen)>.brand{display:inline-flex;font-size:22px}body.home #pvdb-nav:not(.mopen){background:white;color:#123960}body.home #pvdb-nav:not(.mopen) :is(.brand,.nav-toggle,.pvdb-account-slot>a,.pvdb-acct>summary,#pvdb-lang-btn){color:#164d62!important;background:white!important}body.home #pvdb-nav:not(.mopen) .nav-toggle span{color:#164d62;background:transparent}.pv-decoration{opacity:.48}#main .home-ai{grid-template-columns:1fr}#main .pv-stats{gap:14px}.pv-metric{padding:20px 16px}.pv-metric svg{width:44px;padding:9px}}
 @media(max-width:940px){#main .pv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pv-decoration{display:none}}
-@media(max-width:620px){.pv-intro{padding:32px 16px}.pv-intro h1{font-size:32px}.pv-intro p{font-size:15px;margin:14px auto 21px}.pv-intro .gsbox{height:50px;padding:0 9px;gap:6px}.pv-intro .gsbox input{font-size:16px}#main .pv-stats{gap:10px;padding:22px 0 34px}.pv-metric{padding:16px 12px;align-items:start}.pv-metric svg{display:none}.pv-metric b{font-size:28px}.pv-metric strong{font-size:16px}.pv-metric small{font-size:13px}.pv-origins a{font-size:16px}.pv-origins span{font-size:13px}#main .home-ai{margin:26px 0}#main .home-ai>*{height:370px}}
+@media(max-width:620px){.pv-intro{padding:32px 16px}.pv-intro h1{font-size:32px}.pv-intro p{font-size:15px;margin:14px auto 21px}.pv-intro .gsbox{height:50px;padding:0 9px;gap:6px}.pv-intro .gsbox input{font-size:16px}#main .pv-stats{gap:10px;padding:20px 0 12px}.pv-metric{padding:16px 12px;align-items:center}.pv-metric svg{display:none}.pv-metric b{font-size:28px}.pv-metric strong{font-size:16px}.pv-metric small{font-size:13px}.pv-origins a{font-size:16px}.pv-origins span{font-size:13px}#main .home-ai{margin:26px 0}#main .home-ai>*{height:370px}}
 </style>
-<script>
-(function(){
- const nav=document.querySelector('#pvdb-nav');
- if(!nav)return;
- const logo=nav.querySelector('.brand');
- const groups=Array.from(nav.querySelectorAll('.grp:not(.admin-grp)>.grp-btn')).slice(0,5);
- if(!logo||groups.length!==5)return;
- const labels=['Sequences|序列与结构','Knowledge|病毒与知识','Diseases|病害与防控','Analysis|鉴定与分析','Resources|数据与支持'];
- const paths=['M3 6a9 3 0 1 0 18 0a9 3 0 1 0-18 0M3 6v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0','M12 6Q7 3 2 5v14q5-2 10 1q5-3 10-1V5q-5-2-10 1V20','M12 22Q3 18 3 10V5l9-3 9 3v5q0 8-9 12M8 12l3 3 5-6','M3 3v18h18M8 16v-5m5 5V5m5 11V8','M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.2'];
- const original=groups.map(b=>b.querySelector('[data-i18n]').dataset.i18n);
- const media=matchMedia('(min-width:1200px)');
- function layout(){
-  const wide=media.matches,lang=document.documentElement.lang.startsWith('zh')?1:0;
-  nav.classList.toggle('compact',wide);
-
-  groups.forEach((btn,i)=>{
-   const text=btn.querySelector('[data-i18n]');text.dataset.i18n=wide?labels[i]:original[i];text.textContent=text.dataset.i18n.split('|')[lang];
-   btn.querySelector('.group-icon')?.remove();
-   if(wide)btn.insertAdjacentHTML('afterbegin','<svg class="group-icon" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#157e81" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>');
-  });
- }
- media.addEventListener('change',layout);layout();
-})();
-</script>
 <style>
 .pv-intro .gswrap{max-width:880px}.pv-modes{display:flex;justify-content:center;gap:16px;margin:0 auto 14px}.pv-modes button{font:600 16px/1.35 system-ui;color:#476078;border:0;background:none;cursor:pointer;padding:9px 6px;border-bottom:3px solid transparent}.pv-modes [aria-pressed=true]{color:#006d63;border-color:#008579}
 #db-box[hidden],#ask-box[hidden]{display:none!important}#ask-box{background:white;padding:14px;border-radius:16px;box-shadow:0 5px 22px #123f5c13;border:1px solid #92bfbf}#ask-box:focus-within{outline:2px solid #008575}#ask-text{width:100%;display:block;border:none;resize:vertical;font:16px/1.55 system-ui;color:#183950;outline:none;background:transparent;box-sizing:border-box}#ask-box>div{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;flex-wrap:wrap}#ask-note{font:14px/1.4 system-ui;color:#506b81}#ask-box button,#db-go{background:#00796e;border:none;color:white;cursor:pointer;padding:10px 15px;border-radius:10px;font:600 15px/1.3 system-ui}#db-go{width:40px;height:40px;flex:none;padding:0;font-size:22px}.gswrap button:focus-visible{outline:3px solid #176a9c;outline-offset:2px}
@@ -787,7 +742,9 @@ body.home #main{max-width:none;padding:0;gap:0}
 #main #hc-slide-update{position:relative;inset:auto;display:flex;gap:7px;border:1px solid #dce7ec;border-radius:16px;background:white;padding:14px 18px;box-shadow:0 4px 16px #154a6910}
 #hc-slide-update h2{font:700 21px/1.2 system-ui;color:#143f5c;margin:0;text-align:left}
 #hc-slide-update :is(.hc-up-top,.hc-up-totals,.hc-more){font-size:13px}
-#hc-slide-update .hc-up-boundary{font-size:12px}
+#hc-slide-update .hc-up-boundary{font-size:12px;color:#496579}
+#main .hc-photo-foot,.site-foot :is(.sf-meta,.sf-en){font-size:12px;color:#496579}
+#main .pv-metric small{color:#496579;line-height:1.4}
 #hc-slide-update .hc-up-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;color:#526a79}
 #hc-slide-update .hc-up-totals b{font-size:19px}
 #hc-slide-update .hc-up-note{font-size:12px;color:#4c657a}
@@ -797,7 +754,7 @@ body.home #main{max-width:none;padding:0;gap:0}
 #main .home-grid>.home-ai>#hc-slide-update{height:auto;min-height:min-content;overflow:visible}
 @media(max-width:1050px){#main .home-grid>.home-ai>#hc-slide-update{min-height:415px}}
 @media(max-width:540px){#main .home-grid>.home-ai>#hc-slide-update{min-height:430px;padding:14px 12px}#hc-slide-update .hc-up-totals{font-size:12px}#hc-slide-update .hc-up-totals b{font-size:17px}#hc-slide-update .hc-up-ctrl button{width:34px;height:32px}}
-@media(max-width:1050px){#main .home-ai{grid-template-columns:1fr}}@media(max-width:540px){.pv-modes{gap:10px}.pv-modes button{font-size:14px}.pv-intro #db-box{gap:5px;padding-inline:9px}.pv-intro #gsq{font-size:15px}#main #hc-slide-update{padding:14px}}
+@media(max-width:1050px){#main .home-ai{grid-template-columns:1fr}}@media(max-width:540px){.pv-modes{gap:10px}.pv-modes button{font-size:14px}.pv-intro #db-box{gap:5px;padding-inline:9px}.pv-intro #gsq{font-size:16px}#main #hc-slide-update{padding:14px}}
 </style>
 <div class="pv-intro">
 <svg class="pv-decoration" viewBox="0 0 1440 345" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none">
@@ -851,26 +808,26 @@ body.home #main{max-width:none;padding:0;gap:0}
 <main id="main" class="main" tabindex="-1">
 <div class="pv-stats" id="pv-stats" role="region" tabindex="0" aria-label="Database highlights" data-i18n-aria="Database highlights|数据库概览">
 <div class="pv-sheet">
-<a class="pv-metric" href="/reference/"><div><b translate="no">8,567</b><strong data-i18n="Reference sequences|参考序列">Reference sequences</strong><small data-i18n="Non-redundant set|非冗余参考集">Non-redundant set</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-database"/></svg></a>
+<a class="pv-metric" href="/reference/"><div><b translate="no">—</b><strong data-i18n="Reference sequences|参考序列">Reference sequences</strong><small data-i18n="Non-redundant set|非冗余参考集">Non-redundant set</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-database"/></svg></a>
 <a class="pv-metric" href="/taxa/"><div><b translate="no">5,478</b><strong data-i18n="Species pages|物种页面">Species pages</strong><small data-i18n="Browse taxonomy|浏览分类体系">Browse taxonomy</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-folder-tree"/></svg></a>
-<a class="pv-metric" href="/reference/protein/"><div><b translate="no">22,110</b><strong data-i18n="Reference proteins|参考蛋白">Reference proteins</strong><small data-i18n="Explore protein records|浏览蛋白记录">Explore protein records</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-dna"/></svg></a>
-<a class="pv-metric" href="/relations/"><div><b translate="no">15,676</b><strong data-i18n="Virus–host pairs|病毒与宿主配对">Virus–host pairs</strong><small data-i18n="Explore associations|查看关联信息">Explore associations</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-workflow"/></svg></a>
-<a class="pv-metric" href="/photos/"><div><b translate="no">7,820</b><strong data-i18n="Symptom photos|症状照片">Symptom photos</strong><small data-i18n="View the gallery|浏览图片库">View the gallery</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-image"/></svg></a>
-<a class="pv-metric" href="/literature/"><div><b translate="no">33,546</b><strong data-i18n="Research articles|研究论文">Research articles</strong><small data-i18n="Browse the literature|浏览文献">Browse the literature</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-newspaper"/></svg></a></div>
+<a class="pv-metric" href="/reference/protein/"><div><b translate="no">—</b><strong data-i18n="Reference proteins|参考蛋白">Reference proteins</strong><small data-i18n="Explore protein records|浏览蛋白记录">Explore protein records</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-dna"/></svg></a>
+<a class="pv-metric" href="/relations/"><div><b translate="no">—</b><strong data-i18n="Virus–host pairs|病毒与宿主配对">Virus–host pairs</strong><small data-i18n="Explore associations|查看关联信息">Explore associations</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-workflow"/></svg></a>
+<a class="pv-metric" href="/photos/"><div><b translate="no">—</b><strong data-i18n="Symptom photos|症状照片">Symptom photos</strong><small data-i18n="View the gallery|浏览图片库">View the gallery</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-image"/></svg></a>
+<a class="pv-metric" href="/literature/"><div><b translate="no">—</b><strong data-i18n="Research articles|研究论文">Research articles</strong><small data-i18n="Browse the literature|浏览文献">Browse the literature</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-newspaper"/></svg></a></div>
 <div class="pv-sheet">
-<a class="pv-metric" href="/structures3d/"><div><b translate="no">21,240</b><strong data-i18n="Reference proteins with 3D model|有结构模型的参考蛋白">Reference proteins with 3D model</strong><small data-i18n="29,038 reference proteins|29,038 个参考蛋白">29,038 reference proteins</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-atom"/></svg></a>
+<a class="pv-metric" href="/structures3d/"><div><b translate="no">—</b><strong data-i18n="Proteins with a 3D model|有 3D 模型的蛋白">Proteins with a 3D model</strong><small data-i18n="Structure atlas|结构图谱">Structure atlas</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-atom"/></svg></a>
 <a class="pv-metric" href="/primers/"><div><b translate="no">83,830</b><strong data-i18n="Primer pairs|引物对">Primer pairs</strong><small data-i18n="Find primers|查询引物">Find primers</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pipette"/></svg></a>
 <a class="pv-metric" href="/orfann/"><div><b translate="no">29,038</b><strong data-i18n="Coding sequences|编码序列">Coding sequences</strong><small data-i18n="Browse annotations|浏览功能注释">Browse annotations</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-braces"/></svg></a>
 <a class="pv-metric" href="/features/"><div><b translate="no">84,984</b><strong data-i18n="RNA folding windows|RNA 折叠窗口">RNA folding windows</strong><small data-i18n="Explore BPfold results|查看 BPfold 结果">Explore BPfold results</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-git-branch"/></svg></a>
 <a class="pv-metric" href="/pamirdb/"><div><b translate="no">14,314</b><strong data-i18n="miRNA predictions|miRNA 预测记录">miRNA predictions</strong><small data-i18n="View core predictions|查看核心预测集">View core predictions</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-target"/></svg></a>
-<a class="pv-metric" href="/serratus/"><div><b translate="no">325,249</b><strong data-i18n="Virus candidates|候选病毒记录">Virus candidates</strong><small data-i18n="Explore Serratus|浏览 Serratus 数据">Explore Serratus</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-radar"/></svg></a>
+<a class="pv-metric admin-only" href="/serratus/"><div><b translate="no">325,249</b><strong data-i18n="Virus candidates|候选病毒记录">Virus candidates</strong><small data-i18n="Explore Serratus|浏览 Serratus 数据">Explore Serratus</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-radar"/></svg></a>
 </div>
 <div class="pv-sheet">
-<a class="pv-metric" href="/diseases/"><div><b translate="no">379</b><strong data-i18n="Plant diseases|植物病害">Plant diseases</strong><small data-i18n="Browse symptoms|查看病害症状">Browse symptoms</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-stethoscope"/></svg></a>
+<a class="pv-metric" href="/diseases/"><div><b translate="no">—</b><strong data-i18n="Plant diseases|植物病害">Plant diseases</strong><small data-i18n="Browse symptoms|查看病害症状">Browse symptoms</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-stethoscope"/></svg></a>
 <a class="pv-metric" href="/regulatory/"><div><b translate="no">3,658</b><strong data-i18n="Quarantine entries|检疫记录">Quarantine entries</strong><small data-i18n="Check regulations|查阅检疫规定">Check regulations</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-shield-alert"/></svg></a>
 <a class="pv-metric" href="/control/"><div><b translate="no">12</b><strong data-i18n="Control strategies|防控策略">Control strategies</strong><small data-i18n="Explore control measures|浏览防控措施">Explore control measures</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-shield-check"/></svg></a>
 <a class="pv-metric" href="/reference/globe/"><div><b translate="no">5,172</b><strong data-i18n="Globe labels|地球索引标签">Globe labels</strong><small data-i18n="Open the virus globe|打开病毒地球">Open the virus globe</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-orbit"/></svg></a>
-<a class="pv-metric" href="/knowledge/"><div><b translate="no">137,328</b><strong data-i18n="Knowledge passages|知识库段落">Knowledge passages</strong><small data-i18n="Search the knowledge base|检索知识库">Search the knowledge base</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-book-open"/></svg></a>
+<a class="pv-metric" href="/knowledge/"><div><b translate="no">—</b><strong data-i18n="Knowledge passages|知识库段落">Knowledge passages</strong><small data-i18n="Search the knowledge base|检索知识库">Search the knowledge base</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-book-open"/></svg></a>
 <a class="pv-metric" href="/resources.html"><div><b translate="no">100+</b><strong data-i18n="Databases &amp; tools|数据库与工具">Databases &amp; tools</strong><small data-i18n="Browse resources|浏览扩展资源">Browse resources</small></div><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-library"/></svg></a>
 </div>
 </div>
@@ -999,7 +956,7 @@ body.home #main{max-width:none;padding:0;gap:0}
             </div>
             <div class="hc-photo-foot">
               <span id="hc-protein-meta"></span>
-              <a id="hc-protein-link" href="/structures3d/atlas/" data-i18n="3D browser →|3D 浏览器 →">3D browser →</a>
+              <a id="hc-protein-link" href="/structures3d/" data-i18n="3D browser →|3D 浏览器 →">3D browser →</a>
             </div>
           </section>
           <section class="hc-slide" id="hc-slide-map" role="tabpanel" data-slide="map" aria-labelledby="hc-tab-map" hidden>
@@ -1063,70 +1020,96 @@ body.home #main{max-width:none;padding:0;gap:0}
     <h2 class="pv-heading" data-i18n="Explore PVDP|探索 PVDP">Explore PVDP</h2>
     <div class="home-left">
 
-  <section class="blk">
-  <h2 class="sec"><svg class="sec-ic" aria-hidden="true" focusable="false"><use href="#i-dna"/></svg><span data-i18n="Sequences &amp; Structures|序列与结构">Sequences &amp; Structures</span></h2>
-  <div class="grid">
-<div class="card"><a class="card-hit" href="/reference/" aria-label="Reference Database" data-i18n-aria="Reference Database|参考数据库"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-database"/></svg></span><h3 data-i18n="Reference Database|参考数据库">Reference Database</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="8,567 non-redundant sequences &middot; ICTV MSL41|8,567 条非冗余序列 &middot; 对账 ICTV">8,567 non-redundant sequences &middot; ICTV MSL41</div><p class="sum" data-i18n="The NR inventory matches 8,567 identifiers in order across both files. TaxIDs and species labels are counted separately.|非冗余层两份文件的 8,567 个标识符逐行一致。TaxID 和物种标签分开计数。">The NR inventory matches 8,567 identifiers in order across both files. TaxIDs and species labels are counted separately.</p></div>
-<div class="card"><a class="card-hit" href="/reference/protein/" aria-label="Reference Proteins" data-i18n-aria="Reference Proteins|参考蛋白"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-dna"/></svg></span><h3 data-i18n="Reference Proteins|参考蛋白">Reference Proteins</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="Browser subset &middot; 22,110 proteins|22,110 条蛋白 &middot; 8,110 个基因组 &middot; 5,851 个物种">Browser subset &middot; 22,110 proteins</div><p class="sum" data-i18n="Reference protein catalogue with taxonomy tree and family/genus/species filters: 22,110 proteins, 8,110 genomes, 5,851 species, 42-family baseline fully covered; 77.1% of dark matter resolved; per-protein residue feature tracks (UniProt + ViralMap).|参考蛋白目录：分类树 + 科/属/种筛选；22,110 条蛋白、8,110 个基因组、5,851 个物种，42 科基线全覆盖，暗物质已获证据 77.1%；每条蛋白可跳转残基特征轨道（UniProt + ViralMap）。">Reference protein catalogue with taxonomy tree and family/genus/species filters, 42-family baseline coverage, dark-matter resolution, and per-protein residue feature tracks.</p></div>
-<div class="card"><a class="card-hit" href="/features/" aria-label="RNA Structures" data-i18n-aria="RNA Structures|RNA 结构"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-chart-spline"/></svg></span><h3 data-i18n="RNA Structures|RNA 结构">RNA Structures</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="RNA layer &middot; 84,984 BPfold windows|RNA 层 &middot; 84,984 个 BPfold 窗口">RNA layer &middot; 84,984 BPfold windows</div><p class="sum" data-i18n="Per-virus RNA secondary structure (arc plot, pairing depth, 2D diagram) plus protein residue feature tracks. Every figure pans and zooms; search by common name, ICTV species name or accession.|逐病毒 RNA 二级结构（弧形图、配对深度、2D 结构图）与蛋白残基特征轨道；所有图可缩放拖拽，支持俗名 / ICTV 学名 / accession 检索。">Per-virus RNA secondary structure (arc plot, pairing depth, 2D diagram) plus protein residue feature tracks. Every figure pans and zooms; search by common name, ICTV species name or accession.</p></div>
-<div class="card"><a class="card-hit" href="/structures3d/" aria-label="Protein Structures" data-i18n-aria="Protein Structures|蛋白结构"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-atom"/></svg></span><h3 data-i18n="Protein Structures|蛋白结构">Protein Structures</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="21,240 / 29,038 reference proteins with a 3D model|21,240 / 29,038 个参考蛋白有 3D 模型">21,240 / 29,038 reference proteins with a 3D model</div><p class="sum" data-i18n="Reference-protein layer: 21,240 of 29,038 reference proteins have at least one 3D model, one best model per protein. RVPSD 48,795 raw model entries (4,224 species, including fragments) are kept as a separate un-deduplicated library.|参考蛋白层：29,038 个参考蛋白中 21,240 个至少有一个 3D 模型，每个蛋白只保留一个最优模型。RVPSD 的 48,795 条原始模型条目（4,224 个物种，含片段）另存，不计入参考蛋白数。">Reference-protein layer: 21,240 of 29,038 reference proteins have at least one 3D model, one best model per protein. RVPSD 48,795 raw model entries (4,224 species, including fragments) are kept as a separate un-deduplicated library.</p></div>
-<div class="card"><a class="card-hit" href="/full/" aria-label="Full Database" data-i18n-aria="Full Database|完整数据库"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-library"/></svg></span><h3 data-i18n="Full Database|完整数据库">Full Database</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="Dashboard &middot; sequences &middot; time &middot; geography &middot; host|仪表盘 &middot; 序列 &middot; 时间 &middot; 地理 &middot; 宿主">Dashboard &middot; sequences &middot; time &middot; geography &middot; host</div><p class="sum" data-i18n="Complete GenBank plant-virus layer (213,194 records / 6,845 TaxIDs): dashboard KPIs, sequence and genome overview, temporal and geographic distribution, host and family composition.|完整 GenBank 植物病毒层（213,194 条 / 6,845 TaxID）：仪表盘 KPI、序列与基因组总览、时间与地理分布、宿主与科组成。">Complete GenBank plant-virus layer: dashboard KPIs, sequence and genome overview, temporal and geographic distribution, host and family composition.</p></div>
-<div class="card"><a class="card-hit" href="/primers/" aria-label="Primer Database" data-i18n-aria="Primer Database|引物数据库"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-pipette"/></svg></span><h3 data-i18n="Primer Database|引物数据库">Primer Database</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="83,830 primer pairs &middot; 4,789 species|83,830 对引物 &middot; 4,789 物种">83,830 primer pairs &middot; 4,789 species</div><p class="sum" data-i18n="83,830 unique PCR/qPCR primer pairs covering 4,789 plant virus species, per-pair validation not included. REST API included.|83,830 对唯一 PCR/qPCR 引物，覆盖 4,789 个植物病毒物种，本发布包不含逐对 validation；附 REST API。">83,830 unique PCR/qPCR primer pairs covering 4,789 plant virus species, per-pair validation not included. REST API included.</p></div>
-  </div>
-  </section>
-  <section class="blk">
-  <h2 class="sec"><svg class="sec-ic" aria-hidden="true" focusable="false"><use href="#i-virus"/></svg><span data-i18n="Viruses &amp; Knowledge|病毒与知识">Viruses &amp; Knowledge</span></h2>
-  <div class="grid">
-<div class="card"><a class="card-hit" href="/explore/" aria-label="Virus Explorer" data-i18n-aria="Virus Explorer|病毒浏览器"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-compass"/></svg></span><h3 data-i18n="Virus Explorer|病毒浏览器">Virus Explorer</h3><span class="badge" data-i18n="Core|核心">Core</span></div><div class="desc" data-i18n="Plant-virus directory &middot; browse by dimension|植物病毒目录 &middot; 多维度浏览">Plant-virus directory &middot; browse by dimension</div><p class="sum" data-i18n="Start from a dimension instead of a virus: country/region, time period, host plant, molecular type, segmented vs non-segmented, symptom, family/genus, vector, transmission mode and control measure. Every view summarizes the filtered records and links back to the viruses behind each number; single-virus dossiers stay in Virus Profile and Taxonomy.|从维度而不是从病毒出发：国家/地区、时间段、宿主、分子类型、节段/非节段、症状、科属、媒介、传播方式、管控方式。每个视图汇总筛选结果并回链到数字背后的病毒；单病毒档案仍在病毒档案与分类页。">Start from a dimension instead of a virus: country, time period, host, molecular type, genome structure, symptom, family/genus, vector, transmission and control. Each view summarizes the filtered records and links back to the viruses behind every number.</p></div>
-<div class="card"><a class="card-hit" href="/viruspage/" aria-label="Virus Profile" data-i18n-aria="Virus Profile|病毒档案"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-id-card"/></svg></span><h3 data-i18n="Virus Profile|病毒档案">Virus Profile</h3><span class="badge" data-i18n="Core|核心">Core</span></div><div class="desc" data-i18n="One virus &middot; 5 linked modules|同一病毒档案 &middot; 五个关联模块">One virus &middot; 5 linked modules</div><p class="sum" data-i18n="Five modules per virus: Overview; Sequence (reference, CDS/PEP, RNA 2D, protein, trends, variation); Dossier; Regulation; Control.|每个病毒五个模块：总览；序列（参考序列、CDS/PEP、RNA 二级结构、蛋白结构、趋势、变异）；档案；监管；防治。">Five modules per virus: Overview; Sequence (reference, CDS/PEP, RNA 2D, protein, trends, variation); Dossier; Regulation; Control.</p></div>
-<div class="card"><a class="card-hit" href="/taxa/" aria-label="Virus Taxonomy" data-i18n-aria="Virus Taxonomy|病毒分类（科·属·种）"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-folder-tree"/></svg></span><h3 data-i18n="Virus Taxonomy|病毒分类（科·属·种）">Virus Taxonomy</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="5,478 species pages &middot; 100 family entries &middot; 265 genera|5,478 个物种页 &middot; 100 个科级条目 &middot; 265 个属">5,478 species pages &middot; 100 family entries &middot; 265 genera</div><p class="sum" data-i18n="ICTV Report chapters, ViralZone factsheets, Wikipedia articles and local species/host/country statistics combined per family, genus and species: virion, genome organisation, replication, biology, host range and transmission, with a family fallback when a genus page is missing.|把 ICTV Report 的科/属章节、ViralZone 形态与基因组图、Wikipedia 条目与本地物种/宿主/国家统计汇到同一页：粒体、基因组组织、复制、生物学、宿主与传播；属页缺失时回退到科级报告。">ICTV Report + ViralZone + Wikipedia + local statistics for every plant-virus family, genus and species.</p></div>
-<div class="card"><a class="card-hit" href="/reference/phylo/" aria-label="Virus Phylogeny" data-i18n-aria="Virus Phylogeny|病毒进化关系"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-git-fork"/></svg></span><h3 data-i18n="Virus Phylogeny|病毒进化关系">Virus Phylogeny</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="ICTV tree + ML molecular trees|ICTV 分类树 + ML 分子树">ICTV tree + ML molecular trees</div><p class="sum" data-i18n="Taxonomy tree + official molecular trees on one page (tab switcher), maximum-likelihood with real branch lengths and support values.|分类树 + 官方分子树同页切换：最大似然法、真实枝长与支持率。">Taxonomy tree + official molecular trees on one page (tab switcher), maximum-likelihood with real branch lengths and support values.</p></div>
-<div class="card"><a class="card-hit" href="/reference/globe/" aria-label="Virus Globe" data-i18n-aria="Virus Globe|病毒分子星图"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-orbit"/></svg></span><h3 data-i18n="Virus Globe|病毒分子星图">Virus Globe</h3><span class="badge" data-i18n="New|新">New</span></div><div class="desc" data-i18n="Globe index &middot; 5,172 labels &middot; 47 families|地球索引 &middot; 5,172 个标签 &middot; 47 个科">Globe index &middot; 5,172 labels &middot; 47 families</div><p class="sum" data-i18n="Map sequence composition onto an interactive 3D sphere: canonical 7-mer profiles &rarr; PCA &rarr; 2D t-SNE &rarr; stereographic globe. Color by family/genus/host/topology/segment, search species, and click through to virus entity pages. 1-NN family agreement 92.3%, genus 88.4%.|把序列组成映射到可交互 3D 球面：canonical 7-mer 组成谱 &rarr; PCA &rarr; 2D t-SNE &rarr; 球极投影。支持科/属/宿主/拓扑/节段配色、物种检索与病毒实体页跳转；1-NN 科一致率 92.3%、属一致率 88.4%。">Map sequence composition onto an interactive 3D sphere. Color by family/genus/host/topology/segment, search species, and click through to virus entity pages.</p></div>
-<div class="card"><a class="card-hit" href="/literature/" aria-label="Literature Tracker" data-i18n-aria="Literature Tracker|文献追踪"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-newspaper"/></svg></span><h3 data-i18n="Literature Tracker|文献追踪">Literature Tracker</h3><span class="badge" data-i18n="Knowledge|知识">Knowledge</span></div><div class="desc" data-i18n="33,546 papers &middot; weekly AI digests|33,546 篇 &middot; 每周更新 AI 摘要">33,546 papers &middot; weekly AI digests</div><p class="sum" data-i18n="PubMed plant virus literature auto-tracking with AI summaries. 33,546 papers indexed across 10 categories, weekly updates.|PubMed 植物病毒文献自动追踪 + AI 摘要：33,546 篇、10 大类目、每周更新。">PubMed plant virus literature auto-tracking with AI summaries. 33,546 papers indexed across 10 categories, weekly updates.</p></div>
-<div class="card"><a class="card-hit" href="/knowledge/" aria-label="Knowledge RAG" data-i18n-aria="Knowledge RAG|知识库问答"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg></span><h3 data-i18n="Knowledge RAG|知识库问答">Knowledge RAG</h3><span class="badge" data-i18n="Knowledge|知识">Knowledge</span></div><div class="desc" data-i18n="AI Q&amp;A &middot; 137,328 passages|AI 问答 &middot; 137,328 段落">AI Q&amp;A &middot; 137,328 passages</div><p class="sum" data-i18n="Hybrid BM25 + bge-m3 retrieval with DeepSeek answers and inline citations: 137,328 passages from DPV, ICTV, ViroidDB and plant virology literature (49,771 documents).|BM25 + bge-m3 混合检索 + DeepSeek 生成，答案内嵌引用：137,328 条段落，覆盖 DPV、ICTV、ViroidDB 与植物病毒文献（共 49,771 份文档）。">Hybrid BM25 + bge-m3 retrieval with DeepSeek answers and inline citations: 137,328 passages from DPV, ICTV, ViroidDB and plant virology literature (49,771 documents).</p></div>
-  </div>
-  </section>
-  <section class="blk">
-  <h2 class="sec"><svg class="sec-ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span data-i18n="Diseases &amp; Control|病害与防控">Diseases &amp; Control</span></h2>
-  <div class="grid">
-<div class="card"><a class="card-hit" href="/diseases/" aria-label="Diseases &amp; Symptoms" data-i18n-aria="Diseases &amp; Symptoms|病害与症状"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-stethoscope"/></svg></span><h3 data-i18n="Diseases &amp; Symptoms|病害与症状">Diseases &amp; Symptoms</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="379 diseases &middot; 7,820 symptom photos|379 个病害 &middot; 7,820 张症状照片">379 diseases &middot; 7,820 symptom photos</div><p class="sum" data-i18n="Curated virus-disease links (512 links, 379 disease entities; literature/DPV and EPPO datasheets) together with 7,820 symptom photos (1,242 with DOI) from EPPO, DPV, PVDive, books and research papers; photos filterable by host, bilingual symptom and position. Photos, control and quarantine open as linked views of the same entity.|精选病毒-病害关联（512 条链接、379 个病害，含文献/DPV 与 EPPO datasheet），并整合 7,820 张 DOI 溯源症状照片（EPPO、DPV、PVDive、专著与研究文献）；照片可按宿主、双语症状与部位筛选。照片、防控与检疫以同一实体的关联视图打开。">Curated virus-disease links together with symptom photos (1,242 with DOI). Photos, control and quarantine open as linked views of the same entity.</p></div>
-<div class="card"><a class="card-hit" href="/photos/" aria-label="Symptom Photos" data-i18n-aria="Symptom Photos|症状照片"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-image"/></svg></span><h3 data-i18n="Symptom Photos|症状照片">Symptom Photos</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="7,820 photos &middot; 1,022 hosts &middot; 10 sources|7,820 张照片 &middot; 1,022 个宿主 &middot; 10 类来源">7,820 photos &middot; 1,022 hosts &middot; 10 sources</div><p class="sum" data-i18n="Source terms vary across ten collections. A DOI is not a licence.|十类来源的使用条款不同，DOI 不等同于授权。">Source terms vary across ten collections. A DOI is not a licence.</p></div>
-<div class="card"><a class="card-hit" href="/relations/" aria-label="Virus-Host-Vector-Transmission" data-i18n-aria="Virus-Host-Vector-Transmission|病毒-宿主-媒介-传播"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-workflow"/></svg></span><h3 data-i18n="Virus-Host-Vector-Transmission|病毒-宿主-媒介-传播">Virus-Host-Vector-Transmission</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="15,676 virus&ndash;host pairs &middot; 2,092 triplets|15,676 病毒-宿主对 &middot; 2,092 三元组">15,676 virus&ndash;host pairs &middot; 2,092 triplets</div><p class="sum" data-i18n="Inspect reported relationships and the original source for each claim. A reported association is not experimental confirmation.|按来源核对报道的关系；关联记录不等于实验确认。">Inspect reported relationships and the original source for each claim. A reported association is not experimental confirmation.</p></div>
-<div class="card"><a class="card-hit" href="/alerts/" aria-label="Outbreak Events" data-i18n-aria="Outbreak Events|疫情事件"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-siren"/></svg></span><h3 data-i18n="Outbreak Events|疫情事件">Outbreak Events</h3><span class="badge" data-i18n="Context|上下文">Context</span></div><div class="desc" data-i18n="Reports, alerts, signals &amp; SPS notifications|报告、警报、信号与 SPS 通报">Reports, alerts, signals &amp; SPS notifications</div><p class="sum" data-i18n="Official pest reports (IPPC/NAPPO), curated alerts (EPPO), EFSA horizon scanning, ProMED signals and plant-virus-linked WTO SPS notifications. Linked to the disease, photo and control views of the same entity.|官方病害报告（IPPC/NAPPO）、EPPO 精选警报、EFSA 前瞻扫描、ProMED 信号与植物病毒相关 WTO SPS 通报。与同一实体的病害、照片、防控视图互链。">Official alerts integrated with the QPD benchmark. Linked to the disease, photo and control views of the same entity.</p></div>
-<div class="card"><a class="card-hit" href="/regulatory/" aria-label="Quarantine Status" data-i18n-aria="Quarantine Status|检疫状态"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-shield-alert"/></svg></span><h3 data-i18n="Quarantine Status|检疫状态">Quarantine Status</h3><span class="badge" data-i18n="Regulation|法规">Regulation</span></div><div class="desc" data-i18n="3,658 entries &middot; 867 virus names|3,658 条 &middot; 867 个病毒名">3,658 entries &middot; 867 virus names</div><p class="sum" data-i18n="Curated national quarantine status registry from official legal and programme texts: 3,658 entries / 867 virus names from 33 official lists (6 core jurisdictions + 27 NPPOs), with the official source and a local mirror for every row. A missing row means not yet curated, not non-regulated.|依据官方法律/项目原文整理的各国检疫状态名录：3,658 条 / 867 个病毒名，来自 33 份官方名录（6 个核心辖区 + 27 个 NPPO），每行附官方原文与本地镜像；缺失条目表示尚未整理，不代表非管制。">Curated national quarantine status registry: 3,658 entries / 867 virus names from 33 official lists (6 core jurisdictions + 27 NPPOs), each with the official source and a local mirror.</p></div>
-<div class="card"><a class="card-hit" href="/control/" aria-label="Control Measures" data-i18n-aria="Control Measures|防控措施"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-shield-check"/></svg></span><h3 data-i18n="Control Measures|防控措施">Control Measures</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="12 strategies &middot; 1,284 viruses &middot; 3,048 relations|12 类策略 &middot; 1,284 个病毒 &middot; 3,048 条关系">12 strategies &middot; 1,284 viruses &middot; 3,048 relations</div><p class="sum" data-i18n="Strategy-first control measures: 12 PVDCDB-aligned strategies over 1,284 viruses (3,048 relations), each carrying an evidence tier and the quoted EPPO datasheet / DPV sentence, with curated vector records and rule-inferred rows explicitly labelled. Detection primers are in the separate primer database: 32,107 PCR/qPCR pairs and 21,740 LAMP sets across 5,353 species. Not drugs or antiviral treatment.|防控层改为策略优先：12 类 PVDCDB 对齐策略覆盖 1,284 个病毒（3,048 条关系），每条关系带证据等级与 EPPO datasheet / DPV 原文句，媒介库记录与规则推断逐条标注；检测引物见独立的引物库：32,107 对 PCR/qPCR、21,740 套 LAMP，覆盖 5,353 种病毒。不是药物或抗病毒治疗。">Strategy-first control measures: 12 PVDCDB-aligned strategies over 1,284 viruses (3,048 relations), each carrying an evidence tier and the quoted EPPO datasheet / DPV sentence, with curated vector records and rule-inferred rows explicitly labelled. Detection primers are in the separate primer database: 32,107 PCR/qPCR pairs and 21,740 LAMP sets across 5,353 species. Not drugs or antiviral treatment.</p></div>
-<div class="card"><a class="card-hit" href="/genes/" aria-label="Resistance Genes &amp; Chem" data-i18n-aria="Resistance Genes &amp; Chem|抗性基因与化合物"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-flask-conical"/></svg></span><h3 data-i18n="Resistance Genes &amp; Chem|抗性基因与化合物">Resistance Genes &amp; Chem</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="NLR &middot; sRNA &middot; UPS &middot; miRNA &middot; 1,695 antivirals|NLR &middot; sRNA &middot; UPS &middot; miRNA &middot; 1,695 个化合物">NLR &middot; sRNA &middot; UPS &middot; miRNA &middot; 1,695 antivirals</div><p class="sum" data-i18n="RefPlantNLR 415 NLRs + 11,780 sRNA genes + 3,996 UPS + 83,166 miRNAs, plus a unified antiviral chemistry table: 1,697 compounds, 2,082 compound&ndash;virus pairs, 1,195 papers and 392 PubChem structures.|RefPlantNLR 415 个 NLR + 11,780 个 sRNA 基因 + 3,996 个 UPS 基因 + 83,166 个 miRNA，并整合统一抗病毒化合物总表：1,695 个化合物、2,082 条化合物&ndash;病毒关联、1,195 篇文献、392 个 PubChem 结构。">RefPlantNLR 415 NLRs + 11,780 sRNA genes + 3,996 UPS + 83,166 miRNAs, plus a unified antiviral chemistry table: 1,697 compounds, 2,082 compound&ndash;virus pairs, 1,195 papers and 392 PubChem structures.</p></div>
-  </div>
-  </section>
-  <section class="blk">
-  <h2 class="sec" id="analysis" tabindex="-1"><svg class="sec-ic" aria-hidden="true" focusable="false"><use href="#i-microscope"/></svg><span data-i18n="Identification &amp; Analysis|鉴定与分析">Identification &amp; Analysis</span></h2>
-  <div class="grid">
-<div class="card admin-only"><a class="card-hit" href="/sra/" aria-label="SRA STAT" data-i18n-aria="SRA STAT|SRA STAT 监测"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-chart-column"/></svg></span><h3 data-i18n="SRA STAT|SRA STAT 监测">SRA STAT</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="3.11M plant &middot; 0.84M insect runs|311 万植物 Run &middot; 84 万昆虫 Run">3.11M plant &middot; 0.84M insect runs</div><p class="sum" data-i18n="NCBI SRA STAT-based plant-virus surveillance over 3.11M plant and 0.84M insect runs: 15,951 virus species mapped to host taxa, with candidate samples, association network and Sankey views; the 1KP virome analysis is integrated as a tab.|基于 NCBI SRA STAT 的植物病毒监测：311 万植物 Run、84 万昆虫 Run 中映射 15,951 种植物病毒与宿主分类单元，含潜在样本、关联网络与桑基流向；1KP 病毒组分析已整合为其一栏。">NCBI SRA STAT-based plant-virus surveillance over 3.11M plant and 0.84M insect runs: 15,951 virus species mapped to host taxa, with candidate samples, association network and Sankey views; the 1KP virome analysis is integrated as a tab.</p></div>
-<div class="card admin-only"><a class="card-hit" href="/serratus/" aria-label="Serratus Discovery" data-i18n-aria="Serratus Discovery|Serratus 病毒发现"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-radar"/></svg></span><h3 data-i18n="Serratus Discovery|Serratus 病毒发现">Serratus Discovery</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="325,249 candidates &middot; 9,048 OTUs &middot; 1,134 novel candidates &middot; 2,598 Logan contigs|32.5 万候选 &middot; 9,048 OTU &middot; 1,134 潜在新病毒 &middot; 2,598 Logan contigs">325,249 candidates &middot; 9,048 OTUs &middot; 1,134 novel candidates &middot; 2,598 Logan contigs</div><p class="sum" data-i18n="Serratus RdRP scan (7.67M libraries) filtered through a 42-family pipeline (sample source / family / genus / 90% clustering) into OTU and contig layers, with A&ndash;D novel-candidate tiers, a Logan contig inventory and an OpenVirome comparison.|Serratus RdRP 全库扫描（7.67M 文库）经 42 科口径四道闸（样本源 / 科 / 属 / 90% 聚类）得到 OTU 与 contig 层；含新病毒发现 A&ndash;D 分级、Logan contig 资产台账与 OpenVirome 平台对比。">Serratus RdRP scan (7.67M libraries) filtered through a 42-family pipeline into OTU and contig layers, with A&ndash;D novel-candidate tiers, a Logan contig inventory and an OpenVirome comparison.</p></div>
-<div class="card"><a class="card-hit" href="/identify/" aria-label="Virus-Identify" data-i18n-aria="Virus-Identify|病毒鉴定"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-microscope"/></svg></span><h3 data-i18n="Virus-Identify|病毒鉴定">Virus-Identify</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" data-i18n="Contig-based metagenomic ID|Contig 宏基因组鉴定">Contig-based metagenomic ID</div><p class="sum" data-i18n="Upload contigs for plant virus metagenomic classification. 8-rank taxonomy, BLASTN/BLASTX/CDD validation, Krona/Sankey viz.|上传 contigs 做植物病毒宏基因组分类：8 级分类、BLASTN/BLASTX/CDD 验证、Krona/Sankey 可视化。">Upload contigs for plant virus metagenomic classification. 8-rank taxonomy, BLASTN/BLASTX/CDD validation, Krona/Sankey viz.</p></div>
-<div class="card"><a class="card-hit" href="/tools/wasm-consensus/" aria-label="Virus Consensus" data-i18n-aria="Virus Consensus|病毒共识序列"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-combine"/></svg></span><h3 data-i18n="Virus Consensus|病毒共识序列">Virus Consensus</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" data-i18n="Reads / contigs &rarr; consensus &middot; multi-virus|Reads / contigs &rarr; 共识序列 &middot; 多病毒">Reads / contigs &rarr; consensus &middot; per segment</div><p class="sum" data-i18n="Generate plant-virus consensus genomes from FASTQ reads or assembled contigs against the internal reference panel (4,980 species / 7,634 references): reference-guided alignment, per-segment consensus, coverage/identity table; runs fully client-side without uploading data.|用库内植物病毒参考面板（4,980 物种 / 7,634 条参考）从 FASTQ reads 或组装 contigs 生成分段共识序列：支持跨物种「多病毒组合」一次构建、参考引导比对、按 segment 汇总覆盖度与一致性；全程浏览器本地运行，不上传数据。">Generate plant-virus consensus genomes from FASTQ reads or assembled contigs against the internal reference panel: reference-guided alignment, per-segment consensus, coverage/identity table; runs fully client-side.</p></div>
-<div class="card"><a class="card-hit" href="/taxablast/" aria-label="Virus Classified" data-i18n-aria="Virus Classified|序列分类（TaxaBLAST）"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-id-card"/></svg></span><h3 data-i18n="Virus Classified|序列分类（TaxaBLAST）">Virus Classified</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" data-i18n="FASTA &rarr; ICTV lineage &middot; TaxaBLAST|FASTA &rarr; ICTV 分类谱系 &middot; TaxaBLAST">FASTA &rarr; ICTV lineage &middot; TaxaBLAST</div><p class="sum" data-i18n="Upload FASTA sequences; ICTV TaxaBLAST (VMR MSL41 exemplar) returns BLAST hits, identity and full ICTV lineage per sequence. Runs in a local container, sequences stay on this server; results shareable by job UID.|上传 FASTA 序列，用 ICTV TaxaBLAST（VMR MSL41 代表序列）逐条返回 BLAST 命中、相似度与完整 ICTV 分类谱系；本地容器运行，序列不出服务器；结果可按 job UID 分享。">Upload FASTA; TaxaBLAST returns hits, identity and full ICTV lineage per sequence. Local container, shareable job UID.</p></div>
-<div class="card"><a class="card-hit" href="/orfann/" aria-label="Virus Annotation" data-i18n-aria="Virus Annotation|病毒注释"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-tags"/></svg></span><h3 data-i18n="Virus Annotation|病毒注释">Virus Annotation</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" data-i18n="29,038 CDS &middot; 1,995 families &middot; 97.5% named|29,038 条 CDS &middot; 1,995 家族 &middot; 97.5% 已命名">29,038 CDS &middot; 1,995 families &middot; 97.5% named</div><p class="sum" data-i18n="Upload a genome for six-frame ORF prediction (codes 11/1/4) and DIAMOND/Pfam/VOG/RVDB annotation; browse canonical function names, domain architecture, evidence tiers and family context for every plant-virus CDS.|上传基因组做六框 ORF 预测（密码表 11/1/4）与 DIAMOND/Pfam/VOG/RVDB 注释；浏览全库 CDS 的规范功能名、结构域架构、证据分级与家族上下文。">Upload a genome for six-frame ORF prediction (codes 11/1/4) and DIAMOND/Pfam/VOG/RVDB annotation; browse canonical function names, domain architecture, evidence tiers and family context for every plant-virus CDS.</p></div>
-<div class="card"><a class="card-hit" href="/ncbisub/" aria-label="Virus-Submission" data-i18n-aria="Virus-Submission|病毒提交"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-package"/></svg></span><h3 data-i18n="Virus-Submission|病毒提交">Virus-Submission</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" data-i18n="fsa &middot; tbl &middot; sqn &middot; BankIt package|fsa &middot; tbl &middot; sqn &middot; BankIt 一键打包">fsa &middot; tbl &middot; sqn &middot; BankIt package</div><p class="sum" data-i18n="Virus identification + ORF annotation &rarr; GenBank submission package (.fsa/.tbl/.sqn/BankIt table), generated in one click.|病毒鉴定+ORF注释 &rarr; GenBank 提交包（fsa/tbl/sqn/BankIt 表），一键生成。">Virus identification + ORF annotation &rarr; GenBank submission package (.fsa/.tbl/.sqn/BankIt table), generated in one click.</p></div>
-<div class="card"><a class="card-hit" href="/virus-structure/" aria-label="Virus Structure" data-i18n-aria="Virus Structure|病毒结构预测"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-atom"/></svg></span><h3 data-i18n="Virus Structure|病毒结构预测">Virus Structure</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" data-i18n="RNA 2&deg; structure + protein homology|RNA 二级结构 + 蛋白同源建模">RNA 2&deg; structure + protein homology</div><p class="sum" data-i18n="ScanFold 2.0 sliding-window RNA structure scan plus MODELLER homology modeling from protein sequence; models can be sent directly to the docking workbench. Computational prediction, not experimental validation.|ScanFold 2.0 滑窗 RNA 结构扫描 + MODELLER 蛋白同源建模；模型可一键送入分子对接工作台。计算预测，非实验验证。">ScanFold 2.0 sliding-window RNA structure scan plus MODELLER homology modeling from protein sequence; models can be sent directly to the docking workbench.</p></div>
-<div class="card"><a class="card-hit" href="/docking/" aria-label="Virus-Docking" data-i18n-aria="Virus-Docking|病毒-化合物对接"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-orbit"/></svg></span><h3 data-i18n="Virus-Docking|病毒-化合物对接">Virus-Docking</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" data-i18n="Online tool &middot; Vina 1.2.7|在线工具 &middot; Vina 1.2.7">Online tool &middot; Vina 1.2.7</div><p class="sum" data-i18n="Dock the antiviral compound library against plant virus protein structures: affinity ranking, binding poses, 2D interaction maps and publication-ready figures.|上传蛋白质（PDB）与配体（SDF）在线跑 AutoDock Vina：姿势打分、3D 交互查看、2D 相互作用图与出版级组合图；不预置数据集。">Upload a protein (PDB) and a ligand (SDF) to run AutoDock Vina online: pose scoring, interactive 3D view, 2D interaction maps and publication-ready figures. No precomputed datasets - results computed on demand.</p></div>
-<div class="card"><a class="card-hit" href="/pamirdb/" aria-label="Virus-miRNA" data-i18n-aria="Virus-miRNA|病毒 miRNA 预测"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span><h3 data-i18n="Virus-miRNA|病毒 miRNA 预测">Virus-miRNA</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" id="mirna-card-desc" data-i18n="14,314 core predictions &middot; 391 species|14,314 条核心高置信 &middot; 391 物种">14,314 core predictions &middot; 391 species</div><p class="sum" data-i18n="Plant virus miRNA target prediction: 14,314 high-confidence core predictions (218,466 total) across 391 plant species and 44 virus families.|植物病毒 miRNA 靶标预测：14,314 条核心高置信预测（全量 218,466），覆盖 391 个植物物种、44 个病毒科。">Plant virus miRNA target prediction: 14,314 high-confidence core predictions (218,466 total) across 391 plant species and 44 virus families.</p></div>
-<div class="card"><a class="card-hit" href="/tools/sdt/" aria-label="Virus SDT" data-i18n-aria="Virus SDT|病毒 SDT"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-grid-3x3"/></svg></span><h3 data-i18n="Virus SDT|病毒 SDT">Virus SDT</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" data-i18n="Identity matrix &middot; nt/aa &middot; clusters|同一性矩阵 &middot; nt/aa &middot; 聚类">Identity matrix &middot; nt/aa &middot; clusters</div><p class="sum" data-i18n="Pairwise identity matrix for plant-virus sequences: SDT mode (MUSCLE wasm) or BioAider-compatible codon-aligned nt/aa mode; threshold clustering, UPGMA tree, codon alignment view and CSV/SVG export, all client-side.|植物病毒序列两两同一性矩阵：SDT 模式（MUSCLE wasm）或 BioAider 兼容的密码子比对 nt/aa 模式；阈值聚类、UPGMA 树、密码子比对视图与 CSV/SVG 导出，全程浏览器本地运行。">Pairwise identity matrix for plant-virus sequences: SDT mode (MUSCLE wasm) or BioAider-compatible codon-aligned nt/aa mode; threshold clustering, UPGMA tree, codon alignment view and CSV/SVG export.</p></div>
-<div class="card"><a class="card-hit" href="/tools/phylo/" aria-label="Virus tree" data-i18n-aria="Virus tree|病毒进化树"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-network"/></svg></span><h3 data-i18n="Virus tree|病毒进化树">Virus tree</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" data-i18n="Input &rarr; refs &rarr; trimAl &rarr; FastTree|输入 &rarr; 参考 &rarr; trimAl &rarr; FastTree">Input &rarr; refs &rarr; trimAl &rarr; FastTree</div><p class="sum" data-i18n="Browser-only Archaeopteryx.js viewer for a Newick tree with genome tracks, genus bands and cross-genome homology ribbons. Upload tree + overlay JSON locally; no server upload.|浏览器端 Archaeopteryx.js 进化树查看器：叶端叠加基因组轨道、属色带与跨基因组同源连线；本地上传 Newick + overlay JSON，不上传服务器。">Browser-only Archaeopteryx.js viewer for a Newick tree with genome tracks, genus bands and cross-genome homology ribbons; upload tree + overlay JSON locally.</p></div>
-<div class="card"><a class="card-hit" href="/tools/evolution/" aria-label="Virus-Evolution" data-i18n-aria="Virus-Evolution|病毒进化"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-route"/></svg></span><h3 data-i18n="Virus-Evolution|病毒进化">Virus-Evolution</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" data-i18n="SQUINT/MUSCLE &middot; TreeTime &middot; RhizAeon &middot; ChronAeon|SQUINT/MUSCLE &middot; TreeTime &middot; RhizAeon &middot; ChronAeon">SQUINT/MUSCLE &middot; TreeTime &middot; RhizAeon &middot; ChronAeon</div><p class="sum" data-i18n="Full plant-virus evolutionary workflow: select dated accessions, align locally in the browser with SQUINT or MUSCLE, build FastTree + TreeTime, and inspect variation, RhizAeon recombination, ChronAeon clock audit, RTT/LTT and a migration map.|植物病毒完整进化流程：选择带日期毒株 → 浏览器本地 SQUINT / MUSCLE 比对 → FastTree + TreeTime 定年 → 变异分析 / RhizAeon 重组 / ChronAeon 分子钟审计 / RTT / LTT / 动态迁移地图。">Full plant-virus evolutionary workflow with browser-local SQUINT/MUSCLE alignment, RhizAeon recombination, ChronAeon clock audit and TreeTime dating.</p></div>
-<div class="card"><a class="card-hit" href="/tools/walrus/app/index.html" aria-label="Virus-Genetics" data-i18n-aria="Virus-Genetics|病毒遗传学"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-git-branch"/></svg></span><h3 data-i18n="Virus-Genetics|病毒遗传学">Virus-Genetics</h3><span class="badge" data-i18n="Tool|工具">Tool</span></div><div class="desc" data-i18n="Cross-species 888 &middot; intraspecific 26 &middot; genome→CDS|跨物种 888 &middot; 种内 26 &middot; 基因组→CDS">Cross-species 888 &middot; intraspecific 26 &middot; genome→CDS</div><p class="sum" data-i18n="One workbench for every WALRUS scope: cross-species gene families, intraspecific isolates, and cawlign genome→CDS extraction; Stage 0–3 locally.|一个工作台覆盖跨物种基因家族、种内 isolates 与 cawlign 基因组→CDS 提取；Stage 0–3 本地运行。">One workbench for cross-species, intraspecific, and genome→CDS workflows; Stage 0–3 locally.</p></div>
-  </div>
-  </section>
-  <section class="blk">
-  <h2 class="sec"><svg class="sec-ic" aria-hidden="true" focusable="false"><use href="#i-book-open"/></svg><span data-i18n="Data &amp; Support|数据与支持">Data &amp; Support</span></h2>
-  <div class="grid">
-<div class="card"><a class="card-hit" href="/statistics/" aria-label="Statistics &amp; Coverage" data-i18n-aria="Statistics &amp; Coverage|统计与覆盖"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-chart-column"/></svg></span><h3 data-i18n="Statistics &amp; Coverage|统计与覆盖">Statistics &amp; Coverage</h3><span class="badge" data-i18n="Data quality|数据质量">Data quality</span></div><div class="desc" data-i18n="Platform statistics &middot; coverage matrix &middot; data atlas|平台统计 &middot; 覆盖矩阵 &middot; 数据全景">Platform statistics &middot; coverage matrix &middot; data atlas</div><p class="sum" data-i18n="Data scale, retained jobs and visitor counts, the ten-dimension per-species coverage matrix, coverage charts, dataset overview and the connected data atlas in one tabbed suite.|数据规模、留存任务与访问统计、逐物种十维度覆盖矩阵、覆盖统计图、数据概况与数据全景整合为一个标签页套件。">Data scale, retained jobs and visitor counts, the ten-dimension per-species coverage matrix, coverage charts, dataset overview and the connected data atlas in one tabbed suite.</p></div>
-<div class="card"><a class="card-hit" href="/resources.html" aria-label="Supplementary Resources" data-i18n-aria="Supplementary Resources|补充资源"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-library"/></svg></span><h3 data-i18n="Supplementary Resources|补充资源">Supplementary Resources</h3><span class="badge" data-i18n="Knowledge|知识">Knowledge</span></div><div class="desc" data-i18n="100+ curated databases &amp; tools|100+ 公共数据库与工具">100+ curated databases &amp; tools</div><p class="sum" data-i18n="100+ curated public databases &amp; tools: sequences, hosts, vectors, metagenomics, primers, transcriptomes.|100+ 精选公共数据库与工具：序列、宿主、媒介、宏基因组、引物、转录组。">100+ curated public databases &amp; tools: sequences, hosts, vectors, metagenomics, primers, transcriptomes.</p></div>
-<div class="card"><a class="card-hit" href="/download.html" aria-label="Download Data" data-i18n-aria="Download Data|数据下载"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-download"/></svg></span><h3 data-i18n="Download Data|数据下载">Download Data</h3><span class="badge" data-i18n="Data|数据">Data</span></div><div class="desc" data-i18n="FASTA &middot; metadata TSV &middot; provenance|FASTA &middot; 元数据 TSV &middot; 溯源">FASTA &middot; metadata TSV &middot; provenance</div><p class="sum" data-i18n="Check file counts and pairing status before reusing a dataset. The manifest distinguishes metadata rows from sequence records.|复用前请查看文件计数和配对状态。清单区分元数据行和序列记录。">Check file counts and pairing status before reusing a dataset. The manifest distinguishes metadata rows from sequence records.</p></div>
-<div class="card"><a class="card-hit" href="/submit.html" aria-label="Submit Data" data-i18n-aria="Submit Data|提交数据"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-package"/></svg></span><h3 data-i18n="Submit Data|提交数据">Submit Data</h3><span class="badge" data-i18n="Community|社区">Community</span></div><div class="desc" data-i18n="Sequences &middot; photos &middot; structures &middot; primers|序列 &middot; 照片 &middot; 结构 &middot; 引物">Sequences &middot; photos &middot; structures &middot; primers</div><p class="sum" data-i18n="One submission portal for plant-virus sequences, symptom photos, protein structures and detection primers; every entry is reviewed by an administrator before it can enter the database.|植物病毒数据统一提交入口：序列、症状照片、蛋白结构与检测引物；每条提交都需管理员审核通过后才进入数据库。">One submission portal for plant-virus sequences, symptom photos, protein structures and detection primers; every entry is reviewed by an administrator before it can enter the database.</p></div>
-<div class="card"><a class="card-hit" href="/help/" aria-label="Help &amp; Documentation" data-i18n-aria="Help &amp; Documentation|帮助与文档"></a><div class="hd"><span class="ic"><svg class="ic-svg" aria-hidden="true" focusable="false"><use href="#i-circle-help"/></svg></span><h3 data-i18n="Help &amp; Documentation|帮助与文档">Help &amp; Documentation</h3><span class="badge" data-i18n="Knowledge|知识">Knowledge</span></div><div class="desc" data-i18n="Guides for all modules|全模块使用指南">Guides for all modules</div><p class="sum" data-i18n="User guides for all modules. Quick start tutorials, reference manuals, and troubleshooting tips.|全部模块的用户指南：快速上手、参考手册与故障排查。">User guides for all modules. Quick start tutorials, reference manuals, and troubleshooting tips.</p></div>
-  </div>
-  </section>
+<div class="xp-directory">
+<section class="xp-group" id="xp-sequences" aria-labelledby="xp-title-sequences"><div class="xp-head"><h3 id="xp-title-sequences"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-dna"/></svg><span  data-i18n="Sequences &amp; Structures|序列与结构">Sequences &amp; Structures</span></h3><a href="/overview/sequences/" aria-label="Sequences Overview" data-i18n-aria="Sequences Overview|序列与结构概览"><span  data-i18n="Overview|模块概览">Overview</span> →</a></div><div class="xp-grid">
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-0" href="/reference/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-database"/></svg><strong  data-i18n="Reference Database|参考数据库">Reference Database</strong><span data-counts="{nr} non-redundant sequences|{nr} 条非冗余参考序列" data-i18n="Non-redundant sequences|非冗余参考序列">Non-redundant sequences</span></a>
+  <button type="button" aria-label="Details: Reference Database" data-i18n-aria="Details: Reference Database|详情：参考数据库" aria-expanded="false" aria-controls="resource-info-0"><span  data-i18n="Data|数据">Data</span></button>
+  <div class="rc-note" id="resource-info-0" role="tooltip" hidden data-i18n="Browse the non-redundant reference set and check each record against its GenBank accession and ICTV classification. The total counts sequences, not species: different segments may belong to the same virus.|浏览去冗余参考集，可核对每条记录的 GenBank 登录号与 ICTV 分类。这里按序列计数，不按物种计数；同一病毒的不同节段可能各有记录。">Browse the non-redundant reference set and check each record against its GenBank accession and ICTV classification. The total counts sequences, not species: different segments may belong to the same virus.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-4" href="/full/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-library"/></svg><strong  data-i18n="Full Database|完整数据库">Full Database</strong><span data-counts="{total} sequence records|{total} 条序列记录" data-i18n="Complete sequence archive|完整序列档案">Complete sequence archive</span></a>
+  <button type="button" aria-label="Details: Full Database" data-i18n-aria="Details: Full Database|详情：完整数据库" aria-expanded="false" aria-controls="resource-info-4"><span  data-i18n="Data|数据">Data</span></button>
+  <div class="rc-note" id="resource-info-4" role="tooltip" hidden data-i18n="Browse the complete collection, including records outside the reference set. Time shows annual trends, Geography lists countries and regions, and Distribution maps collection records.|浏览包含非参考记录的完整序列库。时间页展示年度趋势，地理页按国家和地区汇总，分布页在地图上展示采集记录。">Browse the complete collection, including records outside the reference set. Time shows annual trends, Geography lists countries and regions, and Distribution maps collection records.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-1" href="/reference/protein/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-dna"/></svg><strong  data-i18n="Reference Proteins|参考蛋白">Reference Proteins</strong><span data-counts="{ref} reference proteins|{ref} 条参考蛋白" data-i18n="Protein records and annotations|蛋白记录与注释">Protein records and annotations</span></a>
+  <button type="button" aria-label="Details: Reference Proteins" data-i18n-aria="Details: Reference Proteins|详情：参考蛋白" aria-expanded="false" aria-controls="resource-info-1"><span  data-i18n="Data|数据">Data</span></button>
+  <div class="rc-note" id="resource-info-1" role="tooltip" hidden data-i18n="Look up a protein by name or accession and trace it to its reference record. The catalogue covers protein records whether or not a 3D model is available.|按名称或登录号查找蛋白，并回到相应的参考记录。目录按蛋白记录收录，不要求每条记录都有三维模型。">Look up a protein by name or accession and trace it to its reference record. The catalogue covers protein records whether or not a 3D model is available.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-3" href="/structures3d/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-atom"/></svg><strong  data-i18n="Protein Structures|蛋白结构">Protein Structures</strong><span data-counts="{models} proteins with models|{models} 个有结构模型的蛋白" data-i18n="Interactive 3D library|交互式三维结构库">Interactive 3D library</span></a>
+  <button type="button" aria-label="Details: Protein Structures" data-i18n-aria="Details: Protein Structures|详情：蛋白结构" aria-expanded="false" aria-controls="resource-info-3"><span  data-i18n="Data|数据">Data</span></button>
+  <div class="rc-note" id="resource-info-3" role="tooltip" hidden data-i18n="Explore protein models by species and inspect each model’s source. Coverage counts a protein once even if several models are available. The total number of files is a different measure.|按物种浏览蛋白结构并查看模型来源。同一蛋白即使有多个模型，覆盖统计也只计一次，因此有模型的蛋白数与模型文件数不同。">Explore protein models by species and inspect each model’s source. Coverage counts a protein once even if several models are available. The total number of files is a different measure.</div>
+</article>
+</div></section>
+<section class="xp-group" id="xp-knowledge" aria-labelledby="xp-title-knowledge"><div class="xp-head"><h3 id="xp-title-knowledge"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-book-open"/></svg><span  data-i18n="Viruses &amp; Knowledge|病毒与知识">Viruses &amp; Knowledge</span></h3><a href="/overview/knowledge/" aria-label="Knowledge Overview" data-i18n-aria="Knowledge Overview|病毒与知识概览"><span  data-i18n="Overview|模块概览">Overview</span> →</a></div><div class="xp-grid">
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-7" href="/viruspage/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-id-card"/></svg><strong  data-i18n="Virus Profile|病毒档案">Virus Profile</strong><span data-counts="{profiles} virus profiles|{profiles} 份病毒档案" data-i18n="Individual virus records|单个病毒的详细信息">Individual virus records</span></a>
+  <button type="button" aria-label="Details: Virus Profile" data-i18n-aria="Details: Virus Profile|详情：病毒档案" aria-expanded="false" aria-controls="resource-info-7"><span  data-i18n="Core|核心">Core</span></button>
+  <div class="rc-note" id="resource-info-7" role="tooltip" hidden data-i18n="Find an individual profile by its common name, acronym or taxonomic name. The profile brings together classification, linked records and literature. Profile counts are not species counts.|用常用名、缩写或分类名称查找病毒档案，在同一页面查阅分类、关联记录与文献。档案条目数并不等于物种数。">Find an individual profile by its common name, acronym or taxonomic name. The profile brings together classification, linked records and literature. Profile counts are not species counts.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-8" href="/taxa/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-folder-tree"/></svg><strong  data-i18n="Virus Taxonomy|病毒分类">Virus Taxonomy</strong><span  data-i18n="Families, genera and species|科、属与种">Families, genera and species</span></a>
+  <button type="button" aria-label="Details: Virus Taxonomy" data-i18n-aria="Details: Virus Taxonomy|详情：病毒分类" aria-expanded="false" aria-controls="resource-info-8"><span  data-i18n="Data|数据">Data</span></button>
+  <div class="rc-note" id="resource-info-8" role="tooltip" hidden data-i18n="Follow the ICTV hierarchy from family to genus and species. A taxon page groups records by classification; it is not a tree inferred from sequence similarity.|沿 ICTV 分类层级从科浏览到属和种。分类页面按分类单元组织记录，与基于序列相似性推断的系统树不同。">Follow the ICTV hierarchy from family to genus and species. A taxon page groups records by classification; it is not a tree inferred from sequence similarity.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-6" href="/explore/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-compass"/></svg><strong  data-i18n="Virus Explorer|病毒浏览器">Virus Explorer</strong><span  data-i18n="Hosts, locations and symptoms|宿主、地区与症状">Hosts, locations and symptoms</span></a>
+  <button type="button" aria-label="Details: Virus Explorer" data-i18n-aria="Details: Virus Explorer|详情：病毒浏览器" aria-expanded="false" aria-controls="resource-info-6"><span  data-i18n="Core|核心">Core</span></button>
+  <div class="rc-note" id="resource-info-6" role="tooltip" hidden data-i18n="Start from a host, location or symptom when you do not know the virus name. Follow a matching entry to the underlying records and compare related entries.|不知道病毒名称时，可从宿主、地区或症状进入。打开匹配条目后，可以查阅原始记录并对照相关条目。">Start from a host, location or symptom when you do not know the virus name. Follow a matching entry to the underlying records and compare related entries.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-11" href="/literature/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-newspaper"/></svg><strong  data-i18n="Literature Tracker|文献追踪">Literature Tracker</strong><span data-counts="{papers} papers · {summaries} AI summaries|{papers} 篇论文 · {summaries} 篇 AI 摘要" data-i18n="Papers and AI summaries|论文与 AI 摘要">Papers and AI summaries</span></a>
+  <button type="button" aria-label="Details: Literature Tracker" data-i18n-aria="Details: Literature Tracker|详情：文献追踪" aria-expanded="false" aria-controls="resource-info-11"><span  data-i18n="Papers|文献">Papers</span></button>
+  <div class="rc-note" id="resource-info-11" role="tooltip" hidden data-i18n="Search the literature index, open original publications and review available AI summaries. A paper can be indexed even if no summary has been written for it.|检索已收录论文、打开原文，并阅读已有的 AI 摘要。论文收录与摘要生成分别统计，并非每篇都有摘要。">Search the literature index, open original publications and review available AI summaries. A paper can be indexed even if no summary has been written for it.</div>
+</article>
+</div></section>
+<section class="xp-group" id="xp-diseases" aria-labelledby="xp-title-diseases"><div class="xp-head"><h3 id="xp-title-diseases"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-shield"/></svg><span  data-i18n="Diseases &amp; Control|病害与防控">Diseases &amp; Control</span></h3><a href="/overview/diseases/" aria-label="Diseases Overview" data-i18n-aria="Diseases Overview|病害与防控概览"><span  data-i18n="Overview|模块概览">Overview</span> →</a></div><div class="xp-grid">
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-13" href="/diseases/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-stethoscope"/></svg><strong  data-i18n="Diseases &amp; Symptoms|病害与症状">Diseases &amp; Symptoms</strong><span data-counts="{diseases} plant diseases|{diseases} 种植物病害" data-i18n="Disease records and symptoms|病害记录与症状">Disease records and symptoms</span></a>
+  <button type="button" aria-label="Details: Diseases &amp; Symptoms" data-i18n-aria="Details: Diseases &amp; Symptoms|详情：病害与症状" aria-expanded="false" aria-controls="resource-info-13"><span  data-i18n="Data|数据">Data</span></button>
+  <div class="rc-note" id="resource-info-13" role="tooltip" hidden data-i18n="Browse disease descriptions and the symptom terms linked to each disease. The differential view lets you compare entries that share visible symptoms.|浏览病害描述及对应的症状词条。症状对照视图可并列查看具有相似外观的病害条目。">Browse disease descriptions and the symptom terms linked to each disease. The differential view lets you compare entries that share visible symptoms.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-14" href="/photos/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-image"/></svg><strong  data-i18n="Symptom Photos|症状图片">Symptom Photos</strong><span data-counts="{photos} photos · {hosts} hosts|{photos} 张照片 · {hosts} 种宿主" data-i18n="Photographs by host|按宿主浏览图库">Photographs by host</span></a>
+  <button type="button" aria-label="Details: Symptom Photos" data-i18n-aria="Details: Symptom Photos|详情：症状图片" aria-expanded="false" aria-controls="resource-info-14"><span  data-i18n="Photos|图片">Photos</span></button>
+  <div class="rc-note" id="resource-info-14" role="tooltip" hidden data-i18n="Compare photographs across hosts and affected plant parts. Check the source attached to each image. The photograph total counts images, not distinct diseases.|按宿主和受影响部位对照图片，并查看每张照片的来源。图库统计按照片计数，不等于病害种类数。">Compare photographs across hosts and affected plant parts. Check the source attached to each image. The photograph total counts images, not distinct diseases.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-15" href="/relations/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-workflow"/></svg><strong  data-i18n="Hosts &amp; Transmission|宿主与传播">Hosts &amp; Transmission</strong><span data-counts="{pairs} virus–host pairs|{pairs} 条病毒与宿主关联" data-i18n="Host and vector records|宿主与媒介记录">Host and vector records</span></a>
+  <button type="button" aria-label="Details: Hosts &amp; Transmission" data-i18n-aria="Details: Hosts &amp; Transmission|详情：宿主与传播" aria-expanded="false" aria-controls="resource-info-15"><span  data-i18n="Data|数据">Data</span></button>
+  <div class="rc-note" id="resource-info-15" role="tooltip" hidden data-i18n="Switch between host links, vector records and transmission categories. Host links count virus–host pairs, while triplets also include a vector; the two totals should not be added.|切换查看宿主关联、媒介记录和传播类别。宿主关联按病毒与宿主配对计数，三元组还包含媒介，两者不能相加。">Switch between host links, vector records and transmission categories. Host links count virus–host pairs, while triplets also include a vector; the two totals should not be added.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-16" href="/alerts/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-siren"/></svg><strong  data-i18n="Outbreaks &amp; Control|疫情与防控">Outbreaks &amp; Control</strong><span  data-i18n="Alerts and official notices|预警与官方通报">Alerts and official notices</span></a>
+  <button type="button" aria-label="Details: Outbreaks &amp; Control" data-i18n-aria="Details: Outbreaks &amp; Control|详情：疫情与防控" aria-expanded="false" aria-controls="resource-info-16"><span  data-i18n="Reports|通报">Reports</span></button>
+  <div class="rc-note" id="resource-info-16" role="tooltip" hidden data-i18n="Read event summaries and open the issuing organisation’s notice for the original date and context. Notifications and collection records are separate sources of evidence.|查看事件摘要，打开发布机构的原始通报，核对发布日期与背景。公告与样本采集记录属于不同来源的证据。">Read event summaries and open the issuing organisation’s notice for the original date and context. Notifications and collection records are separate sources of evidence.</div>
+</article>
+</div></section>
+<section class="xp-group" id="analysis" aria-labelledby="xp-title-analysis"><div class="xp-head"><h3 id="xp-title-analysis"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-microscope"/></svg><span  data-i18n="Identification &amp; Analysis|鉴定与分析">Identification &amp; Analysis</span></h3><a href="/analyze/#tools" aria-label="Browse analysis tools" data-i18n-aria="Browse analysis tools|浏览分析工具"><span data-i18n="Browse tools|浏览工具">Browse tools</span> →</a></div><div class="xp-grid">
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-22" href="/identify/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-scan-line"/></svg><strong data-i18n="Virus-Identify|病毒鉴定">Virus-Identify</strong><span data-i18n="Identification reports|鉴定报告">Identification reports</span></a>
+  <button type="button" aria-label="Details: Virus-Identify" data-i18n-aria="Details: Virus-Identify|详情：病毒鉴定" aria-expanded="false" aria-controls="resource-info-22"><span data-i18n="Tool|工具">Tool</span></button>
+  <div class="rc-note" data-i18n="Open the identification workspace and its report guide. Review how matches are presented and where to find the reference information behind a result.|打开鉴定工作区与报告指南，了解匹配信息的展示方式以及对应参考信息的位置。" hidden="" id="resource-info-22" role="tooltip">Open the identification workspace and its report guide. Review how matches are presented and where to find the reference information behind a result.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-23" href="/tools/wasm-consensus/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-combine"/></svg><strong data-i18n="Virus Consensus|病毒共识序列">Virus Consensus</strong><span data-i18n="Consensus sequence reports|共识序列报告">Consensus sequence reports</span></a>
+  <button type="button" aria-label="Details: Virus Consensus" data-i18n-aria="Details: Virus Consensus|详情：病毒共识序列" aria-expanded="false" aria-controls="resource-info-23"><span data-i18n="Tool|工具">Tool</span></button>
+  <div class="rc-note" data-i18n="Open the consensus workspace and its documentation. The report distinguishes the consensus record from the evidence shown for each position.|查看共识序列工作区及说明文档，了解报告中共识记录与各位置证据信息的区别。" hidden="" id="resource-info-23" role="tooltip">Open the consensus workspace and its documentation. The report distinguishes the consensus record from the evidence shown for each position.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-24" href="/taxablast/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-folder-tree"/></svg><strong data-i18n="Virus Classified|序列分类（TaxaBLAST）">Virus Classified</strong><span data-i18n="TaxaBLAST classification|TaxaBLAST 分类">TaxaBLAST classification</span></a>
+  <button type="button" aria-label="Details: Virus Classified" data-i18n-aria="Details: Virus Classified|详情：序列分类（TaxaBLAST）" aria-expanded="false" aria-controls="resource-info-24"><span data-i18n="Tool|工具">Tool</span></button>
+  <div class="rc-note" data-i18n="View the classification workspace and its taxonomic labels. The result display distinguishes database matches from their assigned lineage.|查看分类工作区与各级分类标签，了解结果中数据库匹配记录和对应分类谱系的区别。" hidden="" id="resource-info-24" role="tooltip">View the classification workspace and its taxonomic labels. The result display distinguishes database matches from their assigned lineage.</div>
+</article>
+<article class="xp-item rc-card">
+  <a aria-describedby="resource-info-25" href="/orfann/"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-tags"/></svg><strong data-i18n="Virus Annotation|病毒注释">Virus Annotation</strong><span data-i18n="ORF and protein annotations|开放阅读框与蛋白注释">ORF and protein annotations</span></a>
+  <button type="button" aria-label="Details: Virus Annotation" data-i18n-aria="Details: Virus Annotation|详情：病毒注释" aria-expanded="false" aria-controls="resource-info-25"><span data-i18n="Tool|工具">Tool</span></button>
+  <div class="rc-note" data-i18n="Explore the annotation workspace, including the feature and protein views. The report guide explains the labels used for individual annotations.|浏览注释工作区中的特征与蛋白视图。可在报告说明中查看各类注释标签的含义。" hidden="" id="resource-info-25" role="tooltip">Explore the annotation workspace, including the feature and protein views. The report guide explains the labels used for individual annotations.</div>
+</article>
+</div></section>
+</div>
   <!-- 2026-12-09 管理员专属分区：仅 whoami 确认管理员后显示 -->
   <section class="blk admin-only" id="adminSection">
   <h2 class="sec"><svg class="sec-ic" aria-hidden="true" focusable="false"><use href="#i-wrench"/></svg><span data-i18n="Admin|管理">Admin</span></h2>
@@ -1198,113 +1181,101 @@ body.home #main{max-width:none;padding:0;gap:0}
   selectTopic(0);
   filters.hidden = false;
 })();
-// Keep each displayed count tied to its original collection, including after a refresh.
-document.querySelectorAll('.pv-metric').forEach(function(link){
- const desc=document.querySelector('.home-left a.card-hit[href="'+link.getAttribute('href')+'"]')?.parentElement.querySelector('.desc');
- if(!desc)return;
- function sync(){const n=desc.textContent.match(/[0-9][0-9,]*(?:[.][0-9]+)?(?: *万|[+])?/);link.querySelector('b').textContent=n?n[0]:'—'}
- sync();new MutationObserver(sync).observe(desc,{childList:true,characterData:true,subtree:true});
-});
+(() => {
+  const box = document.querySelector('.xp-directory');
+  if (!box) return;
+  const counts = new Map();
+  const valid = v => Number.isSafeInteger(v) && v >= 0;
+  function update(values) {
+    for (const [key, v] of Object.entries(values)) if (valid(v)) counts.set(key, v.toLocaleString('en-US'));
+    for (const node of box.querySelectorAll('[data-counts]')) {
+      const pattern = node.dataset.counts;
+      const text = pattern.replace(/[{]([a-z]+)[}]/g, (token, key) => counts.get(key) ?? token);
+      if (text.includes('{') || text === node.dataset.i18n) continue;
+      node.dataset.i18n = text;
+      node.textContent = text.split('|')[document.documentElement.lang.startsWith('zh') ? 1 : 0];
+    }
+    // The top carousel and directory refer to the same collections.
+    const metrics = {reference:'nr','reference/protein':'ref',structures3d:'models',literature:'papers',photos:'photos',relations:'pairs',diseases:'diseases',knowledge:'passages'};
+    for (const [path,key] of Object.entries(metrics)) {
+      const label = document.querySelector('.pv-metric[href="/'+path+'/"] b');
+      if (label && counts.has(key)) label.textContent = counts.get(key);
+    }
+  }
+  async function load(path, read) {
+    try {
+      const r = await fetch(path,{cache:'no-cache'});
+      if (r.ok) update(read(await r.json()));
+    } catch { /* Keep the descriptive link if this source is unavailable. */ }
+  }
+  load('/data/overview.json', doc => {
+    const panels = new Map(doc.panels.filter(p => p.available !== false).map(p => [p.title,p.data]));
+    function field(title, name) {
+      const p = panels.get(title);
+      const i = p?.labels?.indexOf(name);
+      if (i >= 0 && p.labels.length === p.values?.length) return p.values[i];
+    }
+    function sum(title) {
+      const p = panels.get(title);
+      if (p?.values?.length && p.values.length === p.labels?.length && p.values.every(valid)) return p.values.reduce((a,b) => a+b,0);
+    }
+    const total = sum('Genome molecule types');
+    const gallery = panels.get('Symptom photographs');
+    return {
+      nr: field('Reference resources','Ref seq (non-redundant)'), ref:field('Reference resources','Reference proteins'),
+      total: total === sum('Record source') ? total : undefined,
+      diseases:field('Quarantine and disease','Disease entities'),
+      pairs:field('Virus–host–vector–transmission','Host–virus links'),
+      photos: gallery?.photos === sum('Photo sources') ? gallery?.photos : undefined,
+      hosts:gallery?.hosts, passages:sum('Knowledge base passages')
+    };
+  });
+  load('/structures3d/atlas/data/stats.json', s => {
+    if (!valid(s.proteins) || !valid(s.own) || !valid(s.none) || s.own+s.none !== s.proteins || !s.proteins) return {};
+    const label = document.querySelector('.pv-metric[href="/structures3d/"] small');
+    if (label) {
+      const n=s.proteins.toLocaleString('en-US'), pct=(100*s.own/s.proteins).toFixed(1)+'%';
+      label.dataset.i18n = n+' Atlas proteins · '+pct+'|图谱共 '+n+' 个蛋白 · '+pct;
+      label.textContent = label.dataset.i18n.split('|')[document.documentElement.lang.startsWith('zh') ? 1 : 0];
+    }
+    return {models:s.own};
+  });
+  load('/literature/data/stats.json', s => s.ai_summarized <= s.master_total ? {papers:s.master_total, summaries:s.ai_summarized} : {});
+  const profiles = () => load('/data/virus_pages/index.json', s => s.count === s.entities?.length ? {profiles:s.count} : {});
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { io.disconnect(); profiles(); }
+    }, {rootMargin:'450px'});
+    io.observe(box);
+  } else profiles();
+})();
 </script>
 </main>
 
-<footer class="site-foot">
+<footer class="site-foot" aria-label="Site information" data-i18n-aria="Site information|站点信息">
   <div class="sf-card">
-    <div class="sf-grid">
-      <div class="sf-col sf-visits-col">
-        <div class="sf-visits">
-          <div class="sf-h">&#127760; <span data-i18n="Site usage|网站使用情况">网站使用情况</span></div>
-          <div class="sf-stats-row">
-            <span><span  data-i18n="Page views|页面浏览量">Page views</span> <b id="sf-total">&mdash;</b></span>
-            <span><span class="sf-up">&#8599;</span> <span data-i18n="Today|今日">今日</span> <b id="sf-today">&mdash;</b></span>
-            <span><span  data-i18n="Unique visitors|独立访客">Unique visitors</span> <b id="sf-unique">&mdash;</b></span>
-            <span><span  data-i18n="Jobs in registry|注册表留存任务">Jobs in registry</span> <b id="sf-jobs">&mdash;</b></span>
-            <a href="/statistics/" data-i18n="Dates and definitions →|日期与口径 →">Dates and definitions →</a>
-          </div>
-        </div>
-        <div class="sf-map">
-          <div class="sf-h">&#127758; <span data-i18n="Visitor map|访客地图">访客地图</span></div>
-          <div id="sf-visitor-map" class="sf-visitor-map" role="img" aria-label="World map of unique visitors by country" data-i18n-aria="World map of unique visitors by country|按国家统计的独立访客世界地图"></div>
-        </div>
-      </div>
-      <div class="sf-col sf-org">
-        <div class="sf-h" data-i18n="Organization|机构">机构</div>
-        <div class="sf-orgrow">
-          <svg class="sf-logo" viewBox="0 0 40 40" aria-hidden="true">
-            <circle cx="20" cy="20" r="19" fill="#2e9e6b"></circle>
-            <path d="M20 31V16" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path>
-            <path d="M20 29c0-6.5 3.8-10.2 9.4-11.2-.9 6.5-4.6 10.2-9.4 11.2z" fill="#fff" opacity=".95"></path>
-            <path d="M20 29c-.9-4.6-3.7-7.4-8.4-8.4.9 4.6 3.7 7.4 8.4 8.4z" fill="#c9efd9"></path>
-          </svg>
-          <div class="sf-orgtext">
-            <div class="sf-orgname">Institute of Medicinal Plant Development, CAMS</div>
-            <div class="sf-en-row">
-              <span class="sf-en">中国医学科学院北京协和医学院药用植物研究所</span>
-              <span class="sf-orgtag">世界卫生组织传统医学合作中心</span>
-            </div>
-          </div>
-        </div>
-        <div class="sf-orgrow">
-          <svg class="sf-logo" viewBox="0 0 40 40" aria-hidden="true">
-            <circle cx="20" cy="20" r="19" fill="#1f6fa9"></circle>
-            <path d="M20 8.6l9.2 3.4v7.6c0 5.4-3.7 9.7-9.2 11.8-5.5-2.1-9.2-6.4-9.2-11.8V12l9.2-3.4z" fill="#fff" opacity=".95"></path>
-            <path d="M20 26V16.4" stroke="#1f6fa9" stroke-width="1.5" stroke-linecap="round"></path>
-            <path d="M20 23c0-3.2 2.3-5.2 5.3-5.7-.5 3.3-2.6 5.2-5.3 5.7z" fill="#2e9e6b"></path>
-            <path d="M20 23c-.5-2.4-2.1-3.9-4.6-4.4.5 2.5 2.1 3.9 4.6 4.4z" fill="#7fc3a2"></path>
-          </svg>
-          <div class="sf-orgtext">
-            <div class="sf-orgname">College of Plant Protection, China Agricultural University</div>
-            <div class="sf-en-row">
-              <span class="sf-en">中国农业大学植物保护学院</span>
-              <span class="sf-orgtag">北京市设施蔬菜创新团队</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="sf-col">
-        <div class="sf-labs">
-          <div class="sf-h" data-i18n="Affiliated laboratories|所属实验室">所属实验室</div>
-          <div class="sf-labgrid">
-            <div data-i18n="1. National Key Laboratory of Quality Assurance and Sustainable Utilization of Dao-di Herbs (co-built)|1. 道地药材品质保障与资源持续利用全国重点实验室（共建）">1. National Key Laboratory of Quality Assurance and Sustainable Utilization of Dao-di Herbs (co-built)</div>
-            <div data-i18n="2. National Engineering Laboratory for Endangered Herb Breeding (NDRC)|2. 国家发展改革委濒危药材繁育国家工程实验室">2. National Engineering Laboratory for Endangered Herb Breeding (NDRC)</div>
-          </div>
-        </div>
-        <div class="sf-h" data-i18n="Contact|联系方式">联系方式</div>
-        <div class="sf-line">&#128205; 北京市海淀区马连洼北路151号（100193）</div>
-        <div class="sf-contact-row">
-          <div class="sf-line">&#9742; +86-10-57833028</div>
-          <div class="sf-line">&#9993; <a href="mailto:implad@implad.ac.cn">implad@implad.ac.cn</a></div>
-        </div>
-      </div>
-    </div>
-    <div class="sf-nar" aria-label="Platform access and licences" data-i18n-aria="Platform access and licences|平台访问与许可">
-      <div class="sf-nar-licence">
-        <span data-i18n="Code:|代码：">Code:</span> <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener">MIT License</a>
-        <span class="sf-sep">&middot;</span>
-        <span data-i18n="Curated data:|整理数据：">Curated data:</span> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
-        <span class="sf-sep">&middot;</span>
-        <a href="/license.html" data-i18n="License &amp; data use|许可与数据使用">License &amp; data use</a>
-      </div>
-      <div class="sf-privacy" data-i18n="Public resources are open to visitors. Some features require sign-in or administrator access.|公开资源可直接浏览，部分功能需登录或具备管理员权限。">Public resources are open to visitors. Some features require sign-in or administrator access.</div>
+    <div class="sf-nar">
+      <a href="/privacy.html" data-i18n="Privacy|隐私政策">Privacy</a>
+      <span class="sf-sep">·</span>
+      <a href="/terms.html" data-i18n="Terms|使用条款">Terms</a>
+      <span class="sf-sep">·</span>
+      <a href="/citation.html" data-i18n="Citation|引用">Citation</a>
+      <span class="sf-sep">·</span>
+      <a href="/license.html" data-i18n="License|许可">License</a>
+      <span class="sf-sep">·</span>
+      <a href="/help/" data-i18n="Help|帮助">Help</a>
+      <span class="sf-sep">·</span>
+      <a href="/help/api.html" data-i18n="API / MCP / Skills|API / MCP / 技能">API / MCP / Skills</a>
     </div>
     <div class="sf-copy">
-      <span data-i18n="Copyright &copy; 2026 Institute of Medicinal Plant Development, CAMS. All rights reserved.|版权所有 &copy; 2026 中国医学科学院药用植物研究所。保留所有权利。">版权所有 © 2026 中国医学科学院药用植物研究所。保留所有权利。</span>
-      <span class="sf-sep">&middot;</span> <a class="sf-legal" href="/privacy.html" data-i18n="Privacy policy|隐私政策">隐私政策</a>
-      <span class="sf-sep">&middot;</span> <a class="sf-legal" href="/terms.html" data-i18n="Terms of use|使用条款">使用条款</a>
-    </div>
-    <div class="sf-icp">
-      <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">京ICP备2023015306号-6</a>
-      &nbsp;&nbsp;
-      <a href="https://beian.mps.gov.cn/#/query/webSearch?code=11010802050648" target="_blank" rel="noopener">京公网安备11010802050648号</a>
-    </div>
-    <div class="sf-meta">
-      <span data-i18n="Pipeline date|建库日期">Pipeline date</span> <span id="hub-ver">&mdash;</span>
-      &middot; <a href="https://github.com/zhangwenda0518/plant_virus_db_pipeline" target="_blank" rel="noopener">GitHub</a>
-      &middot; <a href="/LICENSE.txt" target="_blank" rel="noopener">MIT License</a>
+      <span data-i18n="Plant Virus Database Platform (PVDP)|植物病毒数据库平台（PVDP）">Plant Virus Database Platform (PVDP)</span>
+      · <span id="hub-ver" translate="no">PVDP</span>
+      <div class="sf-lic" style="margin-top:6px"><a href="/license.html" data-i18n="Code: MIT License · Original curated data: CC BY 4.0 · Third-party materials retain upstream terms|代码：MIT License · 原创整理数据：CC BY 4.0 · 第三方材料沿用上游条款">Code: MIT License · Original curated data: CC BY 4.0 · Third-party materials retain upstream terms</a></div>
     </div>
   </div>
 </footer>
-<script src="/lib/site-version.js?v=f0dcd7715cc6"></script>
+
+<script src="/lib/site-version.js?v=b7e2dd14e8ee"></script>
 <script>
 /* 页脚数据版本号：build_site_meta.py 从 docs/data/DATA_VERSION 生成的 site-version.js 供给 */
 (function () {
@@ -1331,9 +1302,21 @@ window.PVAI_EXAMPLES = [
 (function () {
   var input = document.getElementById('gsq'), box = document.getElementById('gsres');
   if (!input || !box) return;
-  // 病毒名别名索引：先加载，检索时可做 ICTV/NCBI 互查与模糊匹配
-  if (window.VirusSearch) VirusSearch.load();
+  // 病毒名别名索引（~554 KB）：首次交互时再加载，不在页面打开时预取。
+  var VS_REQUESTED = false;
+  function loadVirusSearch() {
+    if (VS_REQUESTED || !window.VirusSearch) return;
+    VS_REQUESTED = true;
+    try { VirusSearch.load(); } catch (e) {}
+  }
   var IDX = null, CORPUS = null, ALL = null, LOADING = false, CORPUS_LOADING = false;
+  var IDX_FAILED_AT = 0, CORPUS_FAILED_AT = 0, RETRY_DELAY_MS = 30000;
+  function slowNetwork() {
+    try {
+      var c = navigator.connection || {};
+      return !!(c.saveData || /(^|-)2g$/.test(c.effectiveType || ''));
+    } catch (e) { return false; }
+  }
   var ITEMS = [], HL = -1, TIMER = null, META = null, AI_OPEN = false, COMPOSING = false;
   box.addEventListener('error', function (e) {
     if (e.target.matches && e.target.matches('img.gimg')) e.target.hidden = true;
@@ -1388,8 +1371,16 @@ window.PVAI_EXAMPLES = [
       pop: Math.min(50, pop * 0.3)
     };
   }
-  function load(silent) {
+  function indexUnavailable() {
+    showInfo((zh() ? '索引加载失败，请稍后重试。' : 'Failed to load the search index. Please retry shortly. ') +
+      '<a href="#" data-retry="index">' + (zh() ? '重试' : 'Retry') + '</a>');
+  }
+  function load(silent, force) {
     if (IDX || LOADING) return;
+    if (!force && IDX_FAILED_AT && Date.now() - IDX_FAILED_AT < RETRY_DELAY_MS) {
+      if (!silent) indexUnavailable();
+      return;
+    }
     LOADING = true;
     if (!silent) showInfo(zh() ? '检索索引加载中…' : 'Loading search index…');
     fetch('/data/global_search_index.json').then(function (r) {
@@ -1400,22 +1391,23 @@ window.PVAI_EXAMPLES = [
       IDX = (d.records || []).map(mapRec);
       if (CORPUS) ALL = IDX.concat(CORPUS);
       LOADING = false;
-      if (!dismissed && !COMPOSING && !AI_OPEN && document.activeElement === input && input.value.trim()) run(input.value.trim());
-      else if (!dismissed && !COMPOSING && !AI_OPEN && document.activeElement === input) hint();
-      // 核心索引就绪后再空闲拉文献/基因分片；慢网/省流量模式跳过。
-      try {
-        var c = navigator.connection || {};
-        if (!c.saveData && !/(^|-)2g$/.test(c.effectiveType || '')) {
-          setTimeout(function () { loadCorpus(true); }, 1200);
-        }
-      } catch (e) {}
+      IDX_FAILED_AT = 0;
+      if (!dismissed && !COMPOSING && !AI_OPEN) {
+        var q = input.value.trim();
+        if (q) run(q);
+        else hint();
+      }
+      // 文献/基因分片不再后台自动拉取：仅在用户实际输入检索词时按需加载。
+      // （省流量/2g 保护口径保持：空闲阶段不发起任何搜索索引请求。）
     }).catch(function () {
       LOADING = false;
-      if (!silent) showInfo(zh() ? '索引加载失败，请稍后重试' : 'Failed to load search index');
+      IDX_FAILED_AT = Date.now();
+      if (!silent) indexUnavailable();
     });
   }
-  function loadCorpus(silent) {
+  function loadCorpus(silent, force) {
     if (CORPUS || CORPUS_LOADING) return;
+    if (!force && CORPUS_FAILED_AT && Date.now() - CORPUS_FAILED_AT < RETRY_DELAY_MS) return;
     CORPUS_LOADING = true;
     fetch('/data/global_search_corpus.json').then(function (r) {
       if (!r.ok) throw new Error(r.status);
@@ -1426,11 +1418,14 @@ window.PVAI_EXAMPLES = [
       var m = d.meta || {};
       if (m.total) META.corpus_total = m.total;
       CORPUS_LOADING = false;
+      CORPUS_FAILED_AT = 0;
       // 用户已经输入时，用补全后的语料重跑一次
-      if (!dismissed && !COMPOSING && !AI_OPEN && document.activeElement === input && input.value.trim()) run(input.value.trim());
+      if (!dismissed && !COMPOSING && !AI_OPEN && input.value.trim()) run(input.value.trim());
     }).catch(function () {
       CORPUS_LOADING = false;
-      if (!silent) showInfo(zh() ? '文献/基因索引加载失败' : 'Papers/genes index failed to load');
+      CORPUS_FAILED_AT = Date.now();
+      if (!silent) showInfo((zh() ? '文献/基因索引加载失败' : 'Papers/genes index failed to load') +
+        ' <a href="#" data-retry="corpus">' + (zh() ? '重试' : 'Retry') + '</a>');
     });
   }
   function showInfo(html) { if (dbBox.hidden) return; box.classList.add('on'); box.innerHTML = '<div class="gsinfo">' + html + '</div>'; }
@@ -1493,7 +1488,7 @@ window.PVAI_EXAMPLES = [
       var x = '', nq = encodeURIComponent(r.n), c = r.c || {};
       if (c.full) x += chip(fmt(c.full) + ' seqs', r.u);
       if (c.primers) x += chip(fmt(c.primers) + ' primers', (r.x && r.x.primers) || '/primers/');
-      if (c.structures) x += chip(fmt(c.structures) + ' structures', '/structures3d/atlas/');
+      if (r.n) x += chip('Protein records', '/structures3d/?species=' + nq + '#search');
       if (c.diseases) x += chip(fmt(c.diseases) + ' diseases', '/diseases/?virus=' + nq);
       if (c.regulations) x += chip(fmt(c.regulations) + ' quarantine', '/regulatory/?virus=' + nq);
       if (c.outbreaks) x += chip(fmt(c.outbreaks) + ' outbreak', '/alerts/?virus=' + nq);
@@ -1621,22 +1616,22 @@ window.PVAI_EXAMPLES = [
      （此前预取成功后 load() 因 IDX 已存在直接返回，示例永远不会出现） */
   function focusHint() {
     dismissed = false;
+    loadVirusSearch();
     if (AI_OPEN || box.classList.contains('on')) return;
-    if (IDX) run(input.value); else load(false);
+    if (IDX) { run(input.value); return; }
+    // 省流量/2g 保护：不因一次聚焦就拉取 9MB 核心索引，等用户输入时再加载。
+    if (slowNetwork()) {
+      showInfo(zh() ? '输入关键词后加载检索索引（已启用省流量模式）。' : 'Type a query to load the search index (data-saver mode).');
+      return;
+    }
+    load(false);
   }
   input.addEventListener('focus', focusHint);
   /* 已聚焦时再次点击（Esc 关闭、点空白关闭后）同样恢复示例 */
   input.addEventListener('click', focusHint);
-  /* 核心索引约 5.8MB、文献/基因分片约 3.7MB（2026-12 拆分）。
-     核心页面空闲时静默预取，聚焦时通常已就绪；分片在核心就绪后 1.2s 再拉。
-     省流量/慢网下两者都不预取，改成首次聚焦/输入时再拉。 */
-  (function () {
-    var c = navigator.connection || {};
-    if (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')) return;
-    var kick = function () { load(true); };
-    if (window.requestIdleCallback) window.requestIdleCallback(kick, { timeout: 2500 });
-    else setTimeout(kick, 1200);
-  })();
+  /* 搜索索引按需加载：不在页面空闲时预取 global_search_index.json（9.27MB），
+     文献/基因分片 global_search_corpus.json（3.70MB）更不会自动拉取；
+     两者只在用户聚焦/输入/打开搜索面板后触发。 */
   /* 输入法组合期（中文/日文未上屏）不检索：此时 value 是半成品，搜出来全是噪声。
      上屏（compositionend）后再跑一次，等价于「打完就搜」，不必靠敲空格上屏。 */
   input.addEventListener('compositionstart', function () { dismissed = false; COMPOSING = true; clearTimeout(TIMER); });
@@ -1651,6 +1646,7 @@ window.PVAI_EXAMPLES = [
   });
   input.addEventListener('input', function (e) {
     dismissed = false;
+    loadVirusSearch();
     if (COMPOSING || (e && e.isComposing)) return;
     if (input.value.trim().toLowerCase() !== renderedQuery) {
       ITEMS = []; HL = -1; box.classList.remove('on'); status.textContent = '';
@@ -1721,6 +1717,13 @@ window.PVAI_EXAMPLES = [
   box.addEventListener('click', function (e) {
     var ai = e.target.closest ? e.target.closest('[data-ai]') : null;
     if (ai) { e.preventDefault(); e.stopPropagation(); askAI(); return; }
+    var retry = e.target.closest ? e.target.closest('[data-retry]') : null;
+    if (retry) {
+      e.preventDefault(); e.stopPropagation();
+      if (retry.getAttribute('data-retry') === 'index') { IDX_FAILED_AT = 0; load(false, true); }
+      else { CORPUS_FAILED_AT = 0; loadCorpus(false, true); }
+      return;
+    }
     var ex = e.target.closest ? e.target.closest('[data-q]') : null;
     if (ex) { e.preventDefault(); input.value = ex.getAttribute('data-q'); run(input.value); input.focus(); }
   });

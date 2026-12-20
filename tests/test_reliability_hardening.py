@@ -76,8 +76,12 @@ def test_registry_contract_all_tools(tmp_path):
     reg = build_registry(api=ApiClient("http://127.0.0.1:1/api/v1"),
                          task_store=TaskStore(str(tmp_path / "tasks.db")))
     tools = reg.tools()
-    assert len(tools) == 37
-    assert len(reg.mcp_tools()) == 37 and len(reg.openai_tools()) == 37
+    names = {tool.name for tool in tools}
+    assert len(names) == len(tools) == 66
+    mcp, openai = reg.mcp_tools(), reg.openai_tools()
+    assert len(mcp) == len(openai) == len(tools)
+    assert {tool.name for tool in mcp} == names
+    assert {tool["function"]["name"] for tool in openai} == names
     assert {t.name for t in tools if not t.read_only} == MUTATING
     for t in tools:
         assert t.title and len(t.description) >= 20, t.name
@@ -147,6 +151,112 @@ def test_deepseek_client_retries_transient_and_respects_retry_after():
     with pytest.raises(LLMError):
         client3([{"role": "user", "content": "hi"}], [])
     assert len(session3.calls) == 3
+
+
+def test_deepseek_stream_retries_transient_and_blocks_redirects():
+    class StreamResp:
+        def __init__(self, status=200, lines=(), headers=None):
+            self.status_code = status
+            self._lines = list(lines)
+            self.headers = headers or {}
+            self.text = ""
+            self.closed = False
+
+        def iter_lines(self, decode_unicode=False):
+            yield from self._lines
+
+        def close(self):
+            self.closed = True
+
+    sse = [
+        'data: {"choices":[{"delta":{"content":"ok"}}]}',
+        "data: [DONE]",
+    ]
+    session = FakeSession([
+        StreamResp(503, headers={"Retry-After": "2"}),
+        StreamResp(429),
+        StreamResp(200, sse),
+    ])
+    sleeps = []
+    client = DeepSeekClient(api_key="test-key", session=session, max_retries=2,
+                            backoff_base=1.0, sleep_fn=sleeps.append)
+    msg = client.stream_chat([{"role": "user", "content": "hi"}], [])
+    assert msg["content"] == "ok"
+    assert msg["_meta"]["retry_count"] == 2
+    assert len(session.calls) == 3
+    assert sleeps == [2.0, 2.0]
+
+    redirect = FakeSession([StreamResp(302)])
+    client2 = DeepSeekClient(api_key="test-key", session=redirect, max_retries=2,
+                             sleep_fn=lambda _: None)
+    with pytest.raises(LLMError, match="redirect"):
+        client2.stream_chat([{"role": "user", "content": "hi"}], [])
+    assert len(redirect.calls) == 1
+    assert redirect.calls[0][2].get("allow_redirects") is False
+
+
+def test_public_llm_url_pins_validated_ip(monkeypatch):
+    from agent_runtime import agent_loop
+    import urllib3.util.connection as urllib3_connection
+
+    def fake_getaddrinfo(host, port, type=0):
+        if host == "rebind.example.com":
+            return [(2, 1, 6, "", ("93.184.216.34", 443))]
+        return [(2, 1, 6, "", ("10.0.0.7", 443))]
+
+    monkeypatch.setattr(agent_loop.socket, "getaddrinfo", fake_getaddrinfo)
+    target, host, ip = agent_loop._resolve_public_llm_target(
+        "https://rebind.example.com/v1")
+    assert target == "https://rebind.example.com/v1/chat/completions"
+    assert host == "rebind.example.com" and ip == "93.184.216.34"
+
+    class RecordingSession:
+        def __init__(self):
+            self.mounted = {}
+
+        def mount(self, prefix, adapter):
+            self.mounted[prefix] = adapter
+
+    session = RecordingSession()
+    DeepSeekClient(api_key="k", api_url="https://rebind.example.com/v1",
+                   public_url=True, session=session)
+    adapter = session.mounted["https://rebind.example.com/"]
+    assert adapter._pinned_ip == "93.184.216.34"
+
+    seen = []
+
+    def fake_create_connection(address, timeout=None, **kwargs):
+        seen.append(address)
+        raise OSError("stop before real connect")
+
+    monkeypatch.setattr(urllib3_connection, "create_connection",
+                        fake_create_connection)
+    conn = agent_loop._PinnedHTTPSConnection(
+        "rebind.example.com", 443, pinned_ip="93.184.216.34")
+    with pytest.raises(Exception):
+        conn._new_conn()
+    assert seen == [("93.184.216.34", 443)]
+    assert conn.host == "rebind.example.com"
+
+
+def test_agent_loop_reports_dropped_tool_calls_without_stream():
+    reg = _demo_registry()
+    state = {"n": 0}
+
+    def llm(messages, tools):
+        state["n"] += 1
+        if state["n"] == 1:
+            return {"role": "assistant", "content": "", "tool_calls": [
+                {"id": "c%d" % i, "type": "function",
+                 "function": {"name": "good_tool", "arguments": "{}"}}
+                for i in range(11)
+            ]}
+        return {"role": "assistant", "content": "Done."}
+
+    out = AgentLoop(reg, llm).run("many calls")
+    assert out["tool_calls"] == 8
+    assert out["tool_calls_dropped"] == 3
+    assert out["tool_call_limits"] == [{"step": 1, "processed": 8, "dropped": 3}]
 
 
 def test_api_client_get_retries_transient(monkeypatch):
@@ -249,7 +359,9 @@ def test_agent_loop_blocks_mutating_and_stops_at_max_steps():
              "function": {"name": "good_tool", "arguments": "{}"}}]}
     out2 = AgentLoop(reg, llm_loop, max_steps=2).run("loop forever")
     assert out2["stopped"] == "max_steps" and out2["tool_calls"] == 2
-    assert out2["answer"] == ""
+    # When the step budget is exhausted the loop returns an explicit partial
+    # summary rather than fabricating a completed answer.
+    assert out2["answer"].startswith("本轮没有生成完整结论。")
 
 
 def test_agent_loop_presentation_descriptors():
@@ -415,7 +527,7 @@ def test_skills_documents_carry_reliability_contract():
     for needle in ("submit_analysis", "similarity_search", "idempotency_key",
                    "confirmation_required", "limits.truncated", "aggregate_dataset"):
         assert needle in wf_skill, needle
-    assert "21 tools" in readme and "37 tools" in readme and "aggregate" in readme
+    assert "21 tools" in readme and "66 tools" in readme and "aggregate" in readme
 
 
 def test_skill_cli_aggregate_and_truncation_marker(monkeypatch, capsys):

@@ -940,6 +940,17 @@ def lookup_host_vectors(bundle: DatasetBundle, query_id: str, species_ictv: str,
         entry = bundle.relation_lower.get(species_ictv.strip().lower())
     if entry is None and species_ncbi:
         entry = bundle.relation_lower.get(species_ncbi.strip().lower())
+    if entry is None:
+        # relation_evidence keys use canonical/common names (e.g. "Cucumber mosaic
+        # virus" while ICTV is "Cucumovirus CMV"); try resolved aliases as a fallback.
+        for alias in species_alias_candidates(bundle, species_ictv, species_ncbi, ""):
+            if not alias:
+                continue
+            entry = (re_data.get("viruses") or {}).get(alias)
+            if entry is None:
+                entry = bundle.relation_lower.get(alias.strip().lower())
+            if isinstance(entry, dict):
+                break
     vectors: List[str] = []
     relation_hosts: List[str] = []
     transmission: List[Dict[str, Any]] = []
@@ -1313,8 +1324,53 @@ def lookup_evidence(bundle: DatasetBundle, query_id: str, species_ictv: str, spe
         "species_ictv": species_ictv,
         "species_ncbi": species_ncbi,
         "count": len(matched),
+        "n_records": len(matched),
         "records": records,
         "note": note,
+    }
+
+
+def withheld_lookup_blocks(query_id: str, reason: str) -> Dict[str, Any]:
+    """Empty species-specific blocks used when a sequence is uncertain."""
+    note = (
+        "Species-specific lookups were withheld because this sequence is uncertain (%s). "
+        "The best-hit suggestion in the Classification block is not a classification."
+        % (reason or "uncertain")
+    )
+    return {
+        "host_vector": {
+            "query_id": query_id, "status": "uncertain", "withheld": True,
+            "species_ictv": "", "species_ncbi": "",
+            "hosts": [], "n_hosts": 0, "vectors": [], "n_vectors": 0,
+            "transmission": [], "n_transmission": 0,
+            "relation_hosts": [], "relation_counts": {},
+            "layers": ["virus_host_full.json", "relation_evidence.json"],
+            "note": note,
+        },
+        "symptoms": {
+            "query_id": query_id, "status": "uncertain", "withheld": True,
+            "species_ictv": "", "species_ncbi": "", "matched_key": "",
+            "diseases": [], "n_diseases": 0, "photo_count": 0,
+            "control_count": 0, "regulatory_count": 0,
+            "source": "disease_layers_index.json", "note": note,
+        },
+        "quarantine": {
+            "query_id": query_id, "status": "uncertain", "withheld": True,
+            "species_ictv": "", "species_ncbi": "",
+            "n_rows": 0, "rows": [], "n_jurisdictions": 0, "jurisdictions": [],
+            "match_mode": "withheld", "note": note,
+        },
+        "primers": {
+            "query_id": query_id, "status": "uncertain", "withheld": True,
+            "species_ictv": "", "species_ncbi": "", "species_key": "",
+            "n_rows": 0, "n_pairs": 0, "rows": [],
+            "source": "primers/primer_reference.tsv", "note": note,
+        },
+        "evidence": {
+            "query_id": query_id, "status": "uncertain", "withheld": True,
+            "species_ictv": "", "species_ncbi": "",
+            "count": 0, "n_records": 0, "records": [], "note": note,
+        },
     }
 
 
@@ -1494,9 +1550,10 @@ def _render_output_readme(params: Dict[str, Any], data_version: str, engine_vers
         "  n_hosts, n_vectors, n_diseases, n_regulatory_rows, n_primers, n_evidence_records, title.",
         "  status is 'classified' or 'uncertain'; reason is empty for classified rows and",
         "  'too_short' / 'below_containment_threshold' for uncertain rows. For uncertain rows the",
-        "  species columns and lookup counts describe the best-hit suggestion only and must not be",
-        "  read as a classification. aligned_identity_pct is computed for the primary sequence's",
-        "  best hit (empty when unavailable/skipped).",
+        "  species columns name the best-hit suggestion only and must not be read as a",
+        "  classification; species-specific lookup blocks are withheld and their counts are 0.",
+        "  aligned_identity_pct is computed for the primary sequence's best hit",
+        "  (empty when unavailable/skipped).",
         "",
         "blocks.json",
         "  Full machine-readable result (UTF-8 JSON, keys sorted): schema, generated, data_version,",
@@ -1557,8 +1614,9 @@ def _render_output_readme(params: Dict[str, Any], data_version: str, engine_vers
         "- Phylogeny: neighbour-joining on k-mer Jaccard distance (exploratory; no substitution",
         "  model, alignment or bootstrap).",
         "- Host/vector, disease/symptoms, quarantine, primer and evidence blocks are deterministic",
-        "  lookups in the local datasets listed in manifest.json / blocks.sources. Missing rows",
-        "  mean 'not curated/matched in this local layer', not a biological or legal negative.",
+        "  lookups in the local datasets listed in manifest.json / blocks.sources and run only for",
+        "  classified sequences. Uncertain sequences keep empty blocks with withheld=true and a",
+        "  note. Missing rows mean 'not curated/matched in this local layer', not a negative.",
         "- Quarantine: status varies by jurisdiction and edition; consult the official source_url.",
         "- Evidence records: source-linked candidates; check review_status; empty does not mean",
         "  absence.",
@@ -1586,7 +1644,8 @@ def _render_uncertain_readme() -> str:
         "  too_short                     sequence length < params.min_len\n"
         "  below_containment_threshold   best k-mer containment < params.min_containment\n\n"
         "Uncertain means the automated similarity/length criteria were not met; it is not a\n"
-        "negative diagnosis. See ../README.txt and ../blocks.json for the best-hit suggestions.\n"
+        "negative diagnosis. Species-specific lookup blocks are withheld for uncertain\n"
+        "sequences; see ../README.txt and ../blocks.json for the best-hit suggestions.\n"
     )
 
 
@@ -1647,8 +1706,10 @@ def run_analysis(
         qid = rec["id"]
         seq = rec["sequence"]
         scr = screen_sequence(seq, k, index, screen_limit)
+        # Zero-containment entries are arbitrary tie-order accessions, not hits.
+        positive_hits = [h for h in scr["top"] if float(h[0]) > 0.0]
         hits_min: List[Dict[str, Any]] = []
-        for rank, (cont, jac, acc) in enumerate(scr["top"][: tree_top_n + 5], 1):
+        for rank, (cont, jac, acc) in enumerate(positive_hits[: tree_top_n + 5], 1):
             meta = bundle.lookup_meta(acc)
             hits_min.append({
                 "rank": rank,
@@ -1665,7 +1726,7 @@ def run_analysis(
             })
         # full top-20 hit list for closest_hits.tsv
         hits_20: List[Dict[str, Any]] = []
-        for rank, (cont, jac, acc) in enumerate(scr["top"][:20], 1):
+        for rank, (cont, jac, acc) in enumerate(positive_hits[:20], 1):
             meta = bundle.lookup_meta(acc)
             hits_20.append({
                 "rank": rank,
@@ -1775,17 +1836,22 @@ def run_analysis(
         st["confidence"] = confidence
         st["aligned_identity"] = aligned_identity
 
-        # lookup blocks (used fully for primary, counts for summary for all)
+        # Lookup blocks are species-specific: run them only for classified sequences.
+        # Uncertain sequences keep empty blocks with a withheld note, so a spurious
+        # best-hit suggestion never carries host/vector, primer or evidence rows.
         species_ictv = m.get("species_ictv", "") or ""
         species_ncbi = m.get("species_ncbi", "") or ""
-        pmatch = primer_matches.get(st["id"], {"species_key": "", "n_rows": 0, "n_pairs": 0, "rows": [], "note": ""})
-        blocks = {
-            "host_vector": lookup_host_vectors(bundle, st["id"], species_ictv, species_ncbi),
-            "symptoms": lookup_symptoms(bundle, st["id"], species_ictv, species_ncbi),
-            "quarantine": lookup_quarantine(bundle, st["id"], species_ictv, species_ncbi),
-            "primers": make_primers_block(st["id"], species_ictv, species_ncbi, pmatch),
-            "evidence": lookup_evidence(bundle, st["id"], species_ictv, species_ncbi),
-        }
+        if status == "classified":
+            pmatch = primer_matches.get(st["id"], {"species_key": "", "n_rows": 0, "n_pairs": 0, "rows": [], "note": ""})
+            blocks = {
+                "host_vector": lookup_host_vectors(bundle, st["id"], species_ictv, species_ncbi),
+                "symptoms": lookup_symptoms(bundle, st["id"], species_ictv, species_ncbi),
+                "quarantine": lookup_quarantine(bundle, st["id"], species_ictv, species_ncbi),
+                "primers": make_primers_block(st["id"], species_ictv, species_ncbi, pmatch),
+                "evidence": lookup_evidence(bundle, st["id"], species_ictv, species_ncbi),
+            }
+        else:
+            blocks = withheld_lookup_blocks(st["id"], reason)
         st["lookup_blocks"] = blocks
 
         best_hit_obj = None
@@ -1846,7 +1912,8 @@ def run_analysis(
         "sketch_size": int(primary["screen"]["sketch_size"]),
         "note": ("Best similarity hit, not a diagnosis. k-mer containment is a scaled-MinHash "
                  "sketch estimate against the reference panel; uncertain status means the "
-                 "length/containment thresholds were not met and best_hit is only a suggestion."),
+                 "length/containment thresholds were not met, best_hit is only a suggestion, "
+                 "and species-specific lookups are withheld."),
     }
 
     identity_top = []
@@ -1878,6 +1945,7 @@ def run_analysis(
         "min_length_nt": int(MIN_ORF_NT),
         "max_rows": int(MAX_ORF_ROWS),
         "orfs": primary["orf_res"]["orfs"],
+        "top_orfs": primary["orf_res"]["orfs"],
         "note": "Six-frame ORF prediction (ATG start, standard code); no homology annotation.",
     }
 
@@ -2150,7 +2218,9 @@ def run_analysis(
             "len < min_len -> uncertain/too_short; best containment < min_containment -> "
             "uncertain/below_containment_threshold; else classified. Confidence high if "
             "containment >= 0.8 or aligned identity >= 95, medium if containment >= 0.5, else low. "
-            "Best similarity hit is not a diagnosis."
+            "Best similarity hit is not a diagnosis. Uncertain sequences withhold species-specific "
+            "lookup blocks and report zero lookup counts; zero-containment screening ties are not "
+            "reported as hits."
         ),
         "aligned_identity": (
             "Optional Biopython local pairwise alignment (match 2, mismatch -1, gap open -5, "
@@ -2162,7 +2232,8 @@ def run_analysis(
         "lookups": (
             "Deterministic lookups by best-hit species in virus_host_full.json, relation_evidence.json, "
             "disease_layers_index.json, virus_regulatory_status.json, primers/primer_reference.tsv, and "
-            "evidence.json; missing rows are reported honestly as zero/empty."
+            "evidence.json are run only for classified sequences; uncertain sequences receive empty, "
+            "withheld blocks. Missing rows are reported honestly as zero/empty."
         ),
         "primary_sequence": "Blocks describe the first input sequence; `sequences` holds mini classifications for all input sequences.",
     }

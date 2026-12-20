@@ -28,6 +28,21 @@ import posixpath
 ROOT = Path(__file__).resolve().parents[1]
 ATTR_RE = re.compile(r"""((?:src|href)\s*=\s*)(["'])(.*?)(\2)""", re.IGNORECASE | re.DOTALL)
 ASSET_EXT = {".js", ".mjs", ".css"}
+# nginx 对这些入口有精确的 no-cache 规则（见 plant-virus.conf），改内容后浏览器
+# 每次都会复验，不需要也不会被 ?v= 内容哈希失效；避免重写约 2 万个生成页。
+NO_CACHE_ASSETS = {
+    "/lib/site-nav.js",
+    "/lib/mode.js",
+    "/lib/ai-assistant.js",
+    "/lib/autofill-guard.js",
+    "/i18n.js",
+}
+# --all-html 只处理真正需要版本化的公开页面；data/genes/i 是海量生成页，跳过。
+SKIP_TOP_DIRS = {"data", "genes", "i"}
+SKIP_PATH_RE = re.compile(
+    r"(?:^backup(?:[._-]|$)|\.bak(?:[._-]|$)|\.tmp(?:$|[._-])|~$)",
+    re.IGNORECASE,
+)
 
 
 def _hash_map(manifest_path: Path) -> Dict[str, str]:
@@ -60,6 +75,8 @@ def _rewrite_url(url: str, hashes: Dict[str, str], base_dir: str = "/") -> Optio
     key = path if path.startswith("/") else posixpath.normpath(posixpath.join(base_dir, path))
     if not key.startswith("/"):
         key = "/" + key
+    if key in NO_CACHE_ASSETS:
+        return None
     if key not in hashes:
         return None
     params = [(k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=True) if k != "v"]
@@ -101,19 +118,22 @@ def _refresh_manifest_pages(manifest_path: Path, docs: Path, changed_paths: List
     files = doc.get("files") if isinstance(doc.get("files"), list) else []
     by_path = {str(e.get("path")): e for e in files if isinstance(e, dict)}
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    updated = 0
     for rel in changed_paths:
         p = docs / rel
         if not p.is_file():
             continue
-        raw = p.read_bytes()
         key = "/" + rel.replace("\\", "/").lstrip("/")
         entry = by_path.get(key)
         if entry is None:
-            entry = {"path": key}
-            files.append(entry)
-            by_path[key] = entry
+            # 仅刷新 manifest 范围内已存在的 HTML 条目，不向 manifest 追加新页面。
+            continue
+        raw = p.read_bytes()
         entry["size"] = len(raw)
         entry["sha256"] = hashlib.sha256(raw).hexdigest()
+        updated += 1
+    if not updated:
+        return
     files.sort(key=lambda e: str(e.get("path") or "").lower())
     doc["files"] = files
     doc["file_count"] = len(files)
@@ -138,17 +158,28 @@ def core_pages(docs: Path) -> List[Path]:
     return pages
 
 
+def _skip_page_path(parts: Tuple[str, ...]) -> bool:
+    for part in parts:
+        if part == "__pycache__" or part.startswith("."):
+            return True
+        if SKIP_PATH_RE.search(part):
+            return True
+    return False
+
+
 def all_pages(docs: Path) -> List[Path]:
     out: List[Path] = []
-    skip_dirs = {"data", "genes", "i", "viruspage", "viruses", "reference/data"}
     for p in docs.rglob("*.html"):
-        rel = p.relative_to(docs).as_posix()
-        if ".bak" in p.name or p.name.startswith("_"):
+        rel = p.relative_to(docs)
+        parts = rel.parts
+        if parts and parts[0] in SKIP_TOP_DIRS:
             continue
-        if rel.split("/", 1)[0] in ("data", "genes"):
+        if _skip_page_path(parts):
+            continue
+        if p.name.startswith("_"):
             continue
         out.append(p)
-    return sorted(out)
+    return sorted(out, key=lambda p: p.relative_to(docs).as_posix().lower())
 
 
 def main(argv: Optional[List[str]] = None) -> int:

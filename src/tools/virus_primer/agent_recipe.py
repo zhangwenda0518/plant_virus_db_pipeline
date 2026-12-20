@@ -324,14 +324,12 @@ def register_agent_workflow_routes(app, *, config=None, make_registry=None,
                        (Path(tasks_db).parent / "agent_workflow_runs.db")))
     store = RunStore(runs_db)
 
+    from agent_identity import install_privacy, private_identity
+    install_privacy(app)
+
     def _identity():
-        if _pvdb_sso is not None:
-            try:
-                owner, _user, new_guest = _pvdb_sso.owner_and_user(request)
-                return owner, new_guest
-            except Exception:
-                pass
-        return "web_anonymous", None
+        owner, _user, new_guest = private_identity(_pvdb_sso)
+        return owner, new_guest
 
     def _attach(resp, guest):
         if guest and _pvdb_sso is not None:
@@ -528,12 +526,14 @@ def register_agent_workflow_routes(app, *, config=None, make_registry=None,
 
     def workflow_run():
         owner, guest = _identity()
-        body = request.get_json(silent=True) or {}
+        body = request.get_json(silent=True)
         if not isinstance(body, dict):
             return _attach(_err("JSON body required")[0], guest), 400
         workflow = get_workflow(body.get("workflow_key") or body.get("recipe_key"))
         if workflow is None:
             return _attach(_err("unknown workflow", 404, "unknown_workflow")[0], guest), 404
+        if "confirm_mutating" in body and not isinstance(body.get("confirm_mutating"), bool):
+            return _attach(_err("confirm_mutating must be a boolean", 400, "invalid_arguments")[0], guest), 400
         try:
             inputs = _clean_inputs(workflow, body.get("inputs") or {})
             project_id = str(body.get("project_id") or "").strip() or None
@@ -554,7 +554,7 @@ def register_agent_workflow_routes(app, *, config=None, make_registry=None,
             run_id = store.create(owner, project_id, workflow["key"], inputs,
                                   conversation_id=conversation_id)
             row = store.get(owner, run_id)
-            payload = _execute(owner, run_id, row, bool(body.get("confirm_mutating")))
+            payload = _execute(owner, run_id, row, body.get("confirm_mutating") is True)
             payload["ok"] = True
             return _attach(jsonify(payload), guest)
         except WorkflowError as exc:
@@ -586,7 +586,9 @@ def register_agent_workflow_routes(app, *, config=None, make_registry=None,
 
     def workflow_confirm(run_id):
         owner, guest = _identity()
-        body = request.get_json(silent=True) or {}
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return _attach(_err("JSON body required")[0], guest), 400
         if body.get("confirm_mutating") is not True:
             return _attach(_err("confirm_mutating=true is required", 400)[0], guest), 400
         try:

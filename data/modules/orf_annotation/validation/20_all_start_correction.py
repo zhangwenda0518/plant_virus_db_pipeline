@@ -203,7 +203,7 @@ def main():
     ap.add_argument("--window", type=int, default=180)
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
-    global _SEQS, _GOLD, _FAM, _REFSEQ, _HITS, _WINDOW, _ORFS_BY_GENOME
+    global _SEQS, _GOLD, _FAM, _REFSEQ, _WINDOW
 
     _WINDOW = args.window
     _SEQS = load_fasta(GENOMES)

@@ -1,4 +1,4 @@
-/* PlantVirusDB — /analyze/ four-step workbench.
+/* PVDP — /analyze/ four-step workbench.
  * Vanilla JS, no build step, no external dependencies.
  * Loads tool metadata from /data/analysis_tools.json at runtime.
  */
@@ -7,6 +7,16 @@
 
   var SCHEMA_URL = "/data/analysis_tools.json";
   var EXAMPLE_URL = "/examples/input/tmv_NC_001367.1.fasta";
+  var PUBLIC_EXAMPLES = {
+    end_to_end: {
+      id: "end_to_end",
+      base: "/examples/output/end_to_end/",
+      recordUrl: "/examples/",
+      inputUrl: EXAMPLE_URL,
+      titleEn: "Saved public example — TMV end_to_end",
+      titleZh: "公开存档示例 — 烟草花叶病毒 end_to_end"
+    }
+  };
   var POLL_MS = 2500;
   var MAX_BYTES = 2 * 1024 * 1024;
   var RESULT_TIMEOUT_MS = 30 * 60 * 1000;
@@ -50,7 +60,9 @@
     resultTimer: null,
     resultStartedAt: 0,
     resultErrors: 0,
-    resultStatus: ""
+    resultStatus: "",
+    resultGeneration: 0,
+    exampleId: null
   };
 
   function $(sel) { return document.querySelector(sel); }
@@ -218,7 +230,7 @@
     var text = $("#resume-task-text");
     var link = $("#resume-task-link");
     if (!bar || !text || !link || !job) return;
-    var title = job.title ? String(job.title) : t("PVDB Analyze task", "PVDB 分析任务");
+    var title = job.title ? String(job.title) : t("PVDP Analyze task", "PVDP 分析任务");
     var status = String(job.status || "").toLowerCase();
     var statusLabel = status === "complete" || status === "done" ? t("completed", "已完成")
       : status === "error" || status === "failed" ? t("failed", "失败")
@@ -420,11 +432,11 @@
   /* ------------------------------------------------------------ schema loading */
 
   function currentTool() {
-    if (!state.schema) return null;
+    if (!state.schema || !state.selectedId) return null;
     for (var i = 0; i < state.tools.length; i++) {
       if (state.tools[i].id === state.selectedId) return state.tools[i];
     }
-    return state.tools[0] || null;
+    return null;
   }
 
   function initValues(tool) {
@@ -599,7 +611,16 @@
   function renderToolDescription(tool) {
     var desc = $("#tool-description");
     clear(desc);
-    if (!tool) return;
+    if (!tool) {
+      desc.appendChild(h("p", {
+        class: "wb-muted",
+        text: t(
+          "Select one program above, or pick a step from the chain guide. Only the selected program runs when you press Submit.",
+          "请在上方选择一个程序，或从上方分析链中选取一步。点击提交时只会运行所选程序。"
+        )
+      }));
+      return;
+    }
     var kind = tool.kind || "server";
     var kMeta = KIND_LABELS[kind] || [kind, kind];
     desc.appendChild(h("h3", { text: toolDisplayName(tool) }));
@@ -776,7 +797,16 @@
     clear(container);
     var note = $("#launch-note");
     clear(note);
-    if (!tool) return;
+    if (!tool) {
+      container.appendChild(h("div", {
+        class: "wb-param",
+        text: t(
+          "Select a program in Step 2 to see its parameters.",
+          "请在步骤 2 选择程序后查看参数。"
+        )
+      }));
+      return;
+    }
     var submit = tool.submit || {};
     var isLaunch = submit.mode === "launch";
     if (isLaunch) {
@@ -930,7 +960,12 @@
   }
 
   function submitButtonLabels(tool) {
-    if (!tool) return { label: t("Submit job", "提交任务"), hint: "" };
+    if (!tool) {
+      return {
+        label: t("Select a program", "选择分析程序"),
+        hint: t("Choose one program in Step 2 first.", "请先在步骤 2 选择一个程序。")
+      };
+    }
     var submit = tool.submit || {};
     if (submit.mode === "launch") {
       return {
@@ -955,7 +990,7 @@
     label.textContent = state.loading ? t("Submitting…", "提交中…") : labels.label;
     if (hint) hint.textContent = labels.hint;
     if (spinner) spinner.hidden = !state.loading;
-    btn.disabled = !!state.loading || !state.schema;
+    btn.disabled = !!state.loading || !state.schema || !tool;
   }
 
   function clearSubmitMessages() {
@@ -970,7 +1005,7 @@
     if (!status) return;
     status.textContent = message || "";
     status.classList.remove("wb-is-error", "wb-is-ok");
-    if (message) status.classList.add(ok ? "wb-is-ok" : "");
+    if (message && ok) status.classList.add("wb-is-ok");
   }
 
   function showSubmitError(message) {
@@ -1190,20 +1225,40 @@
   async function onSubmit(event) {
     if (event) event.preventDefault();
     var tool = currentTool();
-    if (!tool || !state.schema) return;
+    if (!state.schema) return;
     clearSubmitMessages();
+    if (!tool) {
+      showSubmitError(t(
+        "Select a program in Step 2 before submitting.",
+        "提交前请先在步骤 2 选择一个程序。"
+      ));
+      return;
+    }
     var ta = $("#fasta-input");
     var fastaText = ta ? ta.value : "";
     var submit = tool.submit || {};
 
     if (submit.mode === "launch") {
       var launchUrl = submit.launch_url || tool.launch_url;
+      var absLaunchUrl = launchUrl;
+      try { absLaunchUrl = new URL(launchUrl, window.location.href).href; } catch (_) {}
+      // Open the tab synchronously in the click stack, before any await, so
+      // popup blockers allow it; sever opener to avoid reverse tabnabbing.
+      var win = null;
+      try { win = window.open("about:blank", "_blank"); } catch (_) { win = null; }
+      if (win) {
+        try { win.opener = null; } catch (_) {}
+      }
       var copied = false;
       if (fastaText && fastaText.trim()) copied = await copyText(fastaText);
-      var win = null;
-      try { win = window.open(launchUrl, "_blank"); } catch (_) { win = null; }
-      if (win && typeof win.focus === "function") {
-        try { win.focus(); } catch (_) {}
+      if (win && !win.closed) {
+        try { win.location.href = absLaunchUrl; } catch (_) {}
+        try { win.opener = null; } catch (_) {}
+        if (typeof win.focus === "function") {
+          try { win.focus(); } catch (_) {}
+        }
+      } else {
+        win = null;
       }
       if (!win) {
         showSubmitStatus("", false);
@@ -1289,7 +1344,7 @@
     badge.className = "wb-status-badge";
     if (s === "queued") badge.classList.add("wb-status-queued");
     else if (s === "running") badge.classList.add("wb-status-running");
-    else if (s === "done" || s === "complete") badge.classList.add("wb-status-done");
+    else if (s === "done" || s === "complete" || s === "saved") badge.classList.add("wb-status-done");
     else if (s === "error" || s === "failed") badge.classList.add("wb-status-error");
   }
 
@@ -1333,10 +1388,39 @@
     }
   }
 
+  function restoreWorkbenchChrome() {
+    var chip = document.querySelector(".wb-jobid-chip");
+    if (chip) chip.hidden = false;
+    var eyebrow = $("#result-panel .wb-eyebrow");
+    if (eyebrow) {
+      eyebrow.setAttribute("data-i18n", "JOB RESULT|任务结果");
+      eyebrow.textContent = t("JOB RESULT", "任务结果");
+    }
+    var title = $("#result-title");
+    if (title) {
+      title.setAttribute("data-i18n", "Analysis result|分析结果");
+      title.textContent = t("Analysis result", "分析结果");
+    }
+    var pageLink = $("#result-page-link");
+    if (pageLink) {
+      pageLink.hidden = false;
+      pageLink.href = "/task-center/";
+      pageLink.setAttribute("data-i18n", "Open in Task Center|在任务中心打开");
+      pageLink.textContent = t("Open in Task Center", "在任务中心打开");
+    }
+    var another = $("#run-another");
+    if (another) {
+      another.setAttribute("data-i18n", "Run another job|再运行一个任务");
+      another.textContent = t("Run another job", "再运行一个任务");
+    }
+  }
+
   function showResultPanel(jobId) {
     var panel = $("#result-panel");
     if (!panel) return;
+    state.exampleId = null;
     hideResumeTask();
+    restoreWorkbenchChrome();
     updateJobIdDisplay(jobId);
     if (window.PVDB_tasks && typeof window.PVDB_tasks.track === "function") {
       window.PVDB_tasks.track(jobId, {
@@ -1387,18 +1471,25 @@
     }
   }
 
+  function resultTokenCurrent(jobId, gen) {
+    return state.jobId === jobId && state.resultGeneration === gen;
+  }
+
   async function startResultMode(jobId) {
     state.jobId = jobId;
+    state.resultGeneration += 1;
+    var gen = state.resultGeneration;
     state.resultStartedAt = Date.now();
     state.resultErrors = 0;
     state.resultStatus = "";
     stopResultPolling();
     showResultPanel(jobId);
-    await pollJob(jobId);
+    await pollJob(jobId, gen);
   }
 
-  async function pollJob(jobId) {
-    if (state.jobId !== jobId) return;
+  async function pollJob(jobId, gen) {
+    if (gen == null) gen = state.resultGeneration;
+    if (!resultTokenCurrent(jobId, gen)) return;
     if (Date.now() - state.resultStartedAt > RESULT_TIMEOUT_MS) {
       renderResultError(
         t(
@@ -1414,15 +1505,18 @@
     try {
       res = await fetch(statusUrl, { cache: "no-store" });
     } catch (err) {
+      if (!resultTokenCurrent(jobId, gen)) return;
       logResultError((err && err.message) || String(err));
       if (state.resultErrors < 5) {
-        state.resultTimer = setTimeout(function () { pollJob(jobId); }, POLL_MS);
+        state.resultTimer = setTimeout(function () { pollJob(jobId, gen); }, POLL_MS);
       }
       return;
     }
+    if (!resultTokenCurrent(jobId, gen)) return;
     if (!res.ok) {
       var raw = "";
       try { raw = await res.text(); } catch (_) {}
+      if (!resultTokenCurrent(jobId, gen)) return;
       var msg = "HTTP " + res.status;
       try {
         var parsedErr = raw ? JSON.parse(raw) : null;
@@ -1443,14 +1537,16 @@
     }
     var data;
     try { data = await res.json(); } catch (err) {
+      if (!resultTokenCurrent(jobId, gen)) return;
       renderResultError(t("Could not parse the status response.", "无法解析状态响应。"), jobId);
       return;
     }
+    if (!resultTokenCurrent(jobId, gen)) return;
     state.resultErrors = 0;
     renderJobStatus(jobId, data);
     var status = String(data.status || data.state || "").toLowerCase();
     if (status === "done" || status === "complete") {
-      await fetchAndRenderResult(jobId);
+      await fetchAndRenderResult(jobId, gen);
       return;
     }
     if (status === "error" || status === "failed") {
@@ -1469,7 +1565,7 @@
       }
       return;
     }
-    state.resultTimer = setTimeout(function () { pollJob(jobId); }, POLL_MS);
+    state.resultTimer = setTimeout(function () { pollJob(jobId, gen); }, POLL_MS);
   }
 
   function renderJobStatus(jobId, data) {
@@ -1507,24 +1603,31 @@
     });
   }
 
-  async function fetchAndRenderResult(jobId) {
+  async function fetchAndRenderResult(jobId, gen) {
+    if (gen == null) gen = state.resultGeneration;
+    if (!resultTokenCurrent(jobId, gen)) return;
     var url = "/analyze/api/jobs/" + encodeURIComponent(jobId) + "/result";
     var res;
     try { res = await fetch(url, { cache: "no-store" }); } catch (err) {
+      if (!resultTokenCurrent(jobId, gen)) return;
       renderResultError(t("Could not fetch the result: ", "无法获取结果：") + ((err && err.message) || err), jobId);
       return;
     }
+    if (!resultTokenCurrent(jobId, gen)) return;
     if (!res.ok) {
       var text = "";
       try { text = await res.text(); } catch (_) {}
+      if (!resultTokenCurrent(jobId, gen)) return;
       renderResultError(t("The result is not ready (HTTP ", "结果尚未就绪（HTTP ") + res.status + "). " + text.slice(0, 200), jobId);
       return;
     }
     var payload;
     try { payload = await res.json(); } catch (err) {
+      if (!resultTokenCurrent(jobId, gen)) return;
       renderResultError(t("Could not parse the result JSON.", "无法解析结果 JSON。"), jobId);
       return;
     }
+    if (!resultTokenCurrent(jobId, gen)) return;
     var stage = $("#result-stage");
     if (stage) stage.textContent = t("Done.", "已完成。");
     setStatusBadge("done");
@@ -1607,7 +1710,17 @@
     return true;
   }
 
-  function emptyNote(container) {
+  function emptyNote(container, block) {
+    if (block && block.withheld) {
+      container.appendChild(h("div", {
+        class: "wb-empty",
+        text: t(
+          "Lookups withheld for an uncertain sequence (not a classification).",
+          "序列未确定，相关查询已暂不提供（并非分类结论）。"
+        )
+      }));
+      return;
+    }
     container.appendChild(h("div", {
       class: "wb-empty",
       text: t(
@@ -1646,8 +1759,21 @@
         rendered = addTable(container, summary, []);
       }
     } else if (typeof summary === "object") {
-      var rows = Object.keys(summary).map(function (k) { return { key: k, value: summary[k] }; });
-      rendered = addTable(container, rows, ["key", "value"]);
+      var seqRows = Array.isArray(summary.rows) ? summary.rows : null;
+      var scalarRows = Object.keys(summary).filter(function (k) {
+        return k !== "rows" && !(summary[k] && typeof summary[k] === "object" && Array.isArray(summary[k]));
+      }).map(function (k) { return { key: k, value: summary[k] }; });
+      if (scalarRows.length) rendered = addTable(container, scalarRows, ["key", "value"]) || rendered;
+      if (seqRows && seqRows.length) {
+        container.appendChild(h("p", { class: "wb-subhead", text: t("Per-sequence summary", "逐序列摘要") }));
+        rendered = addTable(container, seqRows, [
+          "query_id", "status", "reason", "confidence", "length",
+          "best_accession", "species_ictv", "species_ncbi",
+          "kmer_containment", "aligned_identity_pct", "n_orfs"
+        ]) || rendered;
+      } else if (Array.isArray(summary.rows)) {
+        rendered = true;
+      }
     } else {
       container.appendChild(h("p", { text: fmtValue(summary) }));
       rendered = true;
@@ -1679,20 +1805,21 @@
       container.appendChild(h("p", { class: "wb-subhead", text: t("Ranked hits", "排序命中") }));
       has = addTable(container, b.hits, ["accession", "species_ictv", "species_ncbi", "family", "genus", "containment", "identity", "evalue"]) || has;
     }
-    if (!has) emptyNote(container);
-    else if (!b.best_hit && (!Array.isArray(b.hits) || !b.hits.length)) emptyNote(container);
+    if (!has) emptyNote(container, b);
+    else if (!b.best_hit && (!Array.isArray(b.hits) || !b.hits.length)) emptyNote(container, b);
     addBlockNote(container, b);
   }
 
   function renderBlockAnnotation(container, b) {
     b = b || {};
     var has = addKV(container, [[t("Predicted ORFs", "预测 ORF 数"), b.n_orfs]]);
-    if (Array.isArray(b.top_orfs) && b.top_orfs.length) {
+    var orfRows = Array.isArray(b.top_orfs) ? b.top_orfs : (Array.isArray(b.orfs) ? b.orfs : []);
+    if (orfRows.length) {
       container.appendChild(h("p", { class: "wb-subhead", text: t("Top ORFs", "主要 ORF") }));
-      has = addTable(container, b.top_orfs, ["orf_id", "start", "end", "strand", "length_nt", "length_aa"]) || has;
+      has = addTable(container, orfRows, ["orf_id", "start", "end", "strand", "length_nt", "length_aa"]) || has;
     }
-    if (!has) emptyNote(container);
-    else if (!Array.isArray(b.top_orfs) || !b.top_orfs.length) emptyNote(container);
+    if (!has) emptyNote(container, b);
+    else if (!orfRows.length) emptyNote(container, b);
     addBlockNote(container, b);
   }
 
@@ -1711,7 +1838,7 @@
       container.appendChild(h("p", { class: "wb-subhead", text: t("Transmission", "传播") }));
       has = addTable(container, b.transmission, ["vector", "mode", "evidence_doi"]) || has;
     }
-    if (!has) emptyNote(container);
+    if (!has) emptyNote(container, b);
     addBlockNote(container, b);
   }
 
@@ -1725,8 +1852,8 @@
       container.appendChild(h("p", { class: "wb-subhead", text: t("Disease entities", "疾病实体") }));
       has = addTable(container, b.diseases, ["id", "name", "symptoms"]) || has;
     }
-    if (!has) emptyNote(container);
-    else if (!Array.isArray(b.diseases) || !b.diseases.length) emptyNote(container);
+    if (!has) emptyNote(container, b);
+    else if (!Array.isArray(b.diseases) || !b.diseases.length) emptyNote(container, b);
     addBlockNote(container, b);
   }
 
@@ -1736,8 +1863,8 @@
     if (Array.isArray(b.jurisdictions) && b.jurisdictions.length) {
       has = addTable(container, b.jurisdictions, ["iso3", "name", "status_group", "status_raw", "source_url"]) || has;
     }
-    if (!has) emptyNote(container);
-    else if (!Array.isArray(b.jurisdictions) || !b.jurisdictions.length) emptyNote(container);
+    if (!has) emptyNote(container, b);
+    else if (!Array.isArray(b.jurisdictions) || !b.jurisdictions.length) emptyNote(container, b);
     addBlockNote(container, b);
   }
 
@@ -1750,8 +1877,8 @@
     if (Array.isArray(b.rows) && b.rows.length) {
       has = addTable(container, b.rows, ["type", "fwd", "rev", "pair_id"]) || has;
     }
-    if (!has) emptyNote(container);
-    else if (!Array.isArray(b.rows) || !b.rows.length) emptyNote(container);
+    if (!has) emptyNote(container, b);
+    else if (!Array.isArray(b.rows) || !b.rows.length) emptyNote(container, b);
     addBlockNote(container, b);
   }
 
@@ -1761,8 +1888,8 @@
     if (Array.isArray(b.top_hits) && b.top_hits.length) {
       has = addTable(container, b.top_hits, ["accession", "species", "containment", "jaccard", "aligned_identity_pct"]) || has;
     }
-    if (!has) emptyNote(container);
-    else if (!Array.isArray(b.top_hits) || !b.top_hits.length) emptyNote(container);
+    if (!has) emptyNote(container, b);
+    else if (!Array.isArray(b.top_hits) || !b.top_hits.length) emptyNote(container, b);
     addBlockNote(container, b);
   }
 
@@ -1782,13 +1909,14 @@
       container.appendChild(pills);
       has = true;
     }
-    if (!has || (!b.newick && !(Array.isArray(b.tips) && b.tips.length))) emptyNote(container);
+    if (!has || (!b.newick && !(Array.isArray(b.tips) && b.tips.length))) emptyNote(container, b);
     addBlockNote(container, b);
   }
 
   function renderBlockEvidence(container, b) {
     b = b || {};
-    var has = addKV(container, [[t("Evidence records", "证据记录数"), b.n_records]]);
+    var evCount = b.n_records !== undefined && b.n_records !== null ? b.n_records : b.count;
+    var has = addKV(container, [[t("Evidence records", "证据记录数"), evCount]]);
     if (Array.isArray(b.records) && b.records.length) {
       has = addTable(container, b.records, ["id", "species", "dimension", "value", "quote", "source_url", "review_status"]) || has;
     }
@@ -1796,8 +1924,8 @@
       container.appendChild(h("p", { class: "wb-subhead", text: t("Sources", "来源") }));
       has = addTable(container, b.sources, ["layer", "dataset", "version", "url", "n"]) || has;
     }
-    if (!has) emptyNote(container);
-    else if ((!Array.isArray(b.records) || !b.records.length) && (!Array.isArray(b.sources) || !b.sources.length)) emptyNote(container);
+    if (!has) emptyNote(container, b);
+    else if ((!Array.isArray(b.records) || !b.records.length) && (!Array.isArray(b.sources) || !b.sources.length)) emptyNote(container, b);
     addBlockNote(container, b);
   }
 
@@ -1861,11 +1989,19 @@
     return det;
   }
 
-  function renderDownloads(jobId) {
+  function renderDownloads(jobId, example) {
     var wrap = $("#result-downloads");
     if (!wrap) return;
     clear(wrap);
     wrap.hidden = false;
+    if (example) {
+      wrap.appendChild(h("a", { href: example.base + "summary.tsv", download: "", text: t("Download summary.tsv", "下载 summary.tsv") }));
+      wrap.appendChild(h("a", { href: example.base + "manifest.json", download: "", text: "manifest.json" }));
+      wrap.appendChild(h("a", { href: example.base + "blocks.json", download: "", text: "blocks.json" }));
+      wrap.appendChild(h("a", { href: example.inputUrl, download: "", text: t("Download input FASTA", "下载输入 FASTA") }));
+      wrap.appendChild(h("a", { href: example.recordUrl + "#files", text: t("All example files and notes", "全部示例文件与说明") }));
+      return;
+    }
     var base = "/analyze/api/jobs/" + encodeURIComponent(jobId);
     wrap.appendChild(h("a", { href: base + "/download.zip", text: t("Download ZIP", "下载 ZIP") }));
     wrap.appendChild(h("a", { href: base + "/files/manifest.json", text: "manifest.json" }));
@@ -1874,30 +2010,138 @@
     if (pageLink) pageLink.href = "/task-center/?jobID=" + encodeURIComponent(jobId);
   }
 
-  function renderResult(payload, jobId) {
+  function renderResult(payload, jobId, example) {
     payload = payload || {};
     var summaryHost = $("#result-summary");
     if (summaryHost) {
       clear(summaryHost);
+      var clsBlock = payload.blocks && payload.blocks.classification;
+      if (clsBlock && clsBlock.status === "uncertain") {
+        var banner = h("div", { class: "wb-alert wb-alert-info", role: "status" });
+        banner.appendChild(h("strong", { text: t("Uncertain result. ", "未确定结果。") }));
+        var reasonText = clsBlock.reason === "too_short"
+          ? t("The sequence is shorter than the minimum length", "序列短于最小长度")
+          : t("Best k-mer containment is below the threshold", "最佳 k-mer containment 低于阈值");
+        banner.appendChild(document.createTextNode(t(
+          reasonText + ". Species-specific host/vector, symptoms, quarantine, primers and evidence lookups were withheld; a best hit, if shown, is only a similarity suggestion and not a classification.",
+          reasonText + "。物种相关的宿主/媒介、症状、检疫、引物与证据查询已暂不提供；即使显示了最佳命中，也仅为相似性建议，并非分类结论。"
+        )));
+      }
       renderSummary(payload.summary, summaryHost);
+      if (banner) summaryHost.insertBefore(banner, summaryHost.firstChild);
       var manifestEl = renderManifest(payload.manifest);
       if (manifestEl) summaryHost.appendChild(manifestEl);
     }
     var blocksHost = $("#result-blocks");
     if (blocksHost) renderBlocks(payload.blocks, blocksHost);
-    renderDownloads(jobId);
+    renderDownloads(jobId, example || null);
     var panel = $("#result-panel");
     if (panel && typeof panel.scrollIntoView === "function") {
       try { panel.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) {}
     }
   }
 
+  function showPublicExamplePanel(example) {
+    var panel = $("#result-panel");
+    if (!panel) return;
+    hideResumeTask();
+    state.resultGeneration += 1;
+    state.exampleId = example.id;
+    state.jobId = null;
+    state.resultStatus = "saved";
+    state.resultErrors = 0;
+    stopResultPolling();
+    panel.hidden = false;
+    var chip = document.querySelector(".wb-jobid-chip");
+    if (chip) chip.hidden = true;
+    updateJobIdDisplay("");
+    var eyebrow = $("#result-panel .wb-eyebrow");
+    if (eyebrow) {
+      eyebrow.setAttribute("data-i18n", "COMPLETED PUBLIC EXAMPLE|已完成的公开示例");
+      eyebrow.textContent = t("COMPLETED PUBLIC EXAMPLE", "已完成的公开示例");
+    }
+    var title = $("#result-title");
+    if (title) {
+      title.setAttribute("data-i18n", example.titleEn + "|" + example.titleZh);
+      title.textContent = t(example.titleEn, example.titleZh);
+    }
+    var meta = $("#result-meta");
+    if (meta) meta.textContent = t("Fixed snapshot · loading metadata…", "固定快照 · 正在读取元数据…");
+    setStatusBadge("saved");
+    var pwrap = $("#result-progress-wrap");
+    if (pwrap) pwrap.hidden = true;
+    var err = $("#result-error");
+    if (err) { err.hidden = true; clear(err); }
+    var summary = $("#result-summary");
+    if (summary) clear(summary);
+    var blocks = $("#result-blocks");
+    if (blocks) clear(blocks);
+    var dl = $("#result-downloads");
+    if (dl) { dl.hidden = true; clear(dl); }
+    var pageLink = $("#result-page-link");
+    if (pageLink) {
+      pageLink.hidden = false;
+      pageLink.href = example.recordUrl;
+      pageLink.setAttribute("data-i18n", "Open the public example record|打开公开示例说明");
+      pageLink.textContent = t("Open the public example record", "打开公开示例说明");
+    }
+    var another = $("#run-another");
+    if (another) {
+      another.setAttribute("data-i18n", "Start a new analysis|开始新的分析");
+      another.textContent = t("Start a new analysis", "开始新的分析");
+    }
+  }
+
+  function renderPublicExampleMeta(payload, manifest) {
+    var meta = $("#result-meta");
+    if (!meta) return;
+    var bits = [];
+    if (payload.generated) bits.push(t("Snapshot: ", "快照：") + formatTime(payload.generated));
+    if (payload.data_version) bits.push(t("Data version: ", "数据版本：") + payload.data_version);
+    if (payload.engine_version) bits.push(t("Engine: ", "引擎：") + payload.engine_version);
+    if (manifest && manifest.files) bits.push(t("Files: ", "文件数：") + Object.keys(manifest.files).length);
+    bits.push(t("Read-only public example; no job was submitted.", "只读公开示例；未提交任何任务。"));
+    meta.textContent = bits.join(" · ");
+  }
+
+  async function loadPublicExample(example) {
+    showPublicExamplePanel(example);
+    var gen = state.resultGeneration;
+    function exampleCurrent() {
+      return state.resultGeneration === gen && state.exampleId === example.id;
+    }
+    try {
+      var responses = await Promise.all([
+        fetch(example.base + "blocks.json", { cache: "no-store" }),
+        fetch(example.base + "manifest.json", { cache: "no-store" })
+      ]);
+      if (!exampleCurrent()) return;
+      if (!responses[0].ok) throw new Error("blocks.json: HTTP " + responses[0].status);
+      if (!responses[1].ok) throw new Error("manifest.json: HTTP " + responses[1].status);
+      var payload = await responses[0].json();
+      var manifest = await responses[1].json();
+      if (!exampleCurrent()) return;
+      if (!payload || typeof payload !== "object" || !payload.blocks || typeof payload.blocks !== "object") {
+        throw new Error(t("Invalid public example payload.", "公开示例数据格式无效。"));
+      }
+      payload.manifest = manifest;
+      renderPublicExampleMeta(payload, manifest);
+      renderResult(payload, null, example);
+    } catch (err) {
+      if (!exampleCurrent()) return;
+      renderResultError(t("Could not load the public example: ", "无法加载公开示例：") + ((err && err.message) || err), null);
+    }
+  }
+
   function resetFromResult() {
     stopResultPolling();
+    state.resultGeneration += 1;
     state.jobId = null;
+    state.exampleId = null;
     state.resultStatus = "";
     clearActiveJob();
     hideResumeTask();
+    restoreWorkbenchChrome();
     updateJobIdDisplay("");
     var panel = $("#result-panel");
     if (panel) panel.hidden = true;
@@ -1915,34 +2159,6 @@
     if (ta) {
       try { ta.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_) {}
       ta.focus();
-    }
-  }
-
-  async function loadRecentQueue() {
-    var box = $("#recent-queue");
-    var list = $("#recent-queue-list");
-    if (!box || !list) return;
-    try {
-      var res = await fetch("/task-center/api/queue", { cache: "no-store" });
-      if (!res.ok) return;
-      var data = await res.json();
-      var jobs = Array.isArray(data) ? data : (data && (data.jobs || data.queue || data.items)) || [];
-      if (!Array.isArray(jobs) || !jobs.length) return;
-      clear(list);
-      jobs.slice(0, 6).forEach(function (job) {
-        if (!job || typeof job !== "object") return;
-        var id = String(job.job_id_masked || job.job_id || job.id || "");
-        var tool = String(job.service || job.tool || job.kind || job.job_type || "job");
-        var status = String(job.status || job.state || "");
-        list.appendChild(h("span", { class: "wb-recent-item" },
-          h("code", { text: job.job_id_masked ? id : maskId(id) }),
-          h("span", { text: tool }),
-          h("span", { class: "wb-recent-status", text: status })
-        ));
-      });
-      box.hidden = false;
-    } catch (_) {
-      /* endpoint is optional; ignore silently */
     }
   }
 
@@ -1976,8 +2192,18 @@
         return (Number(a.order) || 0) - (Number(b.order) || 0) || String(a.id).localeCompare(String(b.id));
       });
       renderToolList();
-      var preferred = state.tools.filter(function (x) { return x.id === "end_to_end"; })[0] || state.tools[0];
-      selectTool(preferred.id, true);
+      var requested = "";
+      try { requested = new URLSearchParams(window.location.search).get("tool") || ""; } catch (_) {}
+      var preset = requested ? state.tools.filter(function (x) { return x.id === requested; })[0] : null;
+      if (preset) {
+        selectTool(preset.id, true);
+      } else {
+        state.selectedId = null;
+        renderToolDescription(null);
+        renderParams(null);
+        updateProteinToggle(null);
+        validateAndUpdate();
+      }
     } catch (err) {
       showSchemaError(err);
     }
@@ -2039,15 +2265,28 @@
     document.addEventListener("pvdb:langchange", function () {
       if (!state.schema) return;
       renderToolList();
-      if (state.selectedId) selectTool(state.selectedId, true);
+      if (state.selectedId) {
+        selectTool(state.selectedId, true);
+      } else {
+        renderToolDescription(null);
+        renderParams(null);
+        updateProteinToggle(null);
+        validateAndUpdate();
+      }
+      if (state.exampleId && PUBLIC_EXAMPLES[state.exampleId]) {
+        loadPublicExample(PUBLIC_EXAMPLES[state.exampleId]);
+      }
       updateSubmitButton();
     });
     loadSchema();
-    loadRecentQueue();
     var params = new URLSearchParams(window.location.search);
     var jobId = params.get("jobID") || params.get("jobid");
+    var exampleKey = params.get("example") || "";
+    var publicExample = exampleKey && PUBLIC_EXAMPLES[exampleKey] ? PUBLIC_EXAMPLES[exampleKey] : null;
     if (jobId && validJobId(jobId)) {
       startResultMode(jobId);
+    } else if (publicExample) {
+      loadPublicExample(publicExample);
     } else {
       var panel = $("#result-panel");
       if (panel) panel.hidden = true;
@@ -2080,6 +2319,7 @@
     copyText: copyText,
     getPath: getPath,
     startResultMode: startResultMode,
+    loadPublicExample: loadPublicExample,
     resetFromResult: resetFromResult,
     collectParams: collectParams
   };

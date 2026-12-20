@@ -220,7 +220,6 @@ def _norm_alias(text: str) -> str:
 
 
 def _build_lexicon() -> None:
-    global LEXICON
     if LEXICON:
         return
     for idx, (key, zh, en, category, zh_aliases, en_aliases) in enumerate(_LEXICON_SPECS):

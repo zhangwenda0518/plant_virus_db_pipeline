@@ -1,0 +1,3 @@
+# PVDP · 2020 期刊与年份复合键
+筛选后 125 行，52 个不同组合，73 行重复键，分母 125。
+PVDP-RECIPE/1 {"recipe": {"dataset": "literature.papers", "denominator": "selected", "filters": {"relevant": "1", "year": "2020"}, "keys": ["journal", "year"], "rule": "trim-v1"}, "results": [{"cache_version": "18f10d9c9341c070-4fbb000", "dataset": "literature.papers", "denominator": 125, "distinct": 52, "duplicates": 73, "missing": 0, "selected": 125, "table": 33557, "valid": 125, "valid_pct": 100.0}], "rule": "AND equality; trim ASCII spaces; NULL or blank in any key excluded; exact case; valid_pct = valid selected rows / denominator"}

@@ -7,7 +7,7 @@
 	<meta name="description" content="Sequence Demarcation Tool: compute pairwise sequence identity with MUSCLE wasm, pre-aligned sequences or BioAider-compatible codon nt/aa matrices in the browser, with clustering, UPGMA tree and CSV/SVG export." />
 	<link rel="canonical" href="https://plantvirusdb.top/tools/sdt/" />
 	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-	<link rel="stylesheet" href="style.css?v=20261207c" />
+	<link rel="stylesheet" href="style.css?v=20261220a" />
 </head>
 <body>
 	<script src="/lib/site-nav.js?v=11"></script>
@@ -81,6 +81,10 @@
 					<div class="actions">
 						<button id="fitMatrix" class="ghost">Fit width</button>
 					</div>
+				</div>
+				<div class="chart-export-row">
+					<button id="dlMatrixPngTop" class="ghost" disabled data-i18n-title="Download the identity matrix as PNG|下载相似度矩阵（PNG）" title="Download the identity matrix as PNG" data-i18n="Save PNG|保存 PNG">Save PNG</button>
+					<button id="dlMatrixSvgTop" class="ghost" disabled data-i18n-title="Download the identity matrix as SVG|下载相似度矩阵（SVG）" title="Download the identity matrix as SVG" data-i18n="Save SVG|保存 SVG">Save SVG</button>
 				</div>
 
 				<div class="matrix-stage" id="matrixStage">
@@ -216,6 +220,11 @@
 						<h2>Identity Distribution</h2>
 						<span class="hint" id="histHint">–</span>
 					</div>
+					<div class="chart-export-row">
+						<button id="dlHistPng" class="ghost" disabled data-i18n-title="Download the identity distribution chart as PNG|下载相似度分布图（PNG）" title="Download the identity distribution chart as PNG" data-i18n="Save PNG|保存 PNG">Save PNG</button>
+						<button id="dlHistSvg" class="ghost" disabled data-i18n-title="Download the identity distribution chart as SVG|下载相似度分布图（SVG）" title="Download the identity distribution chart as SVG" data-i18n="Save SVG|保存 SVG">Save SVG</button>
+						<button id="dlHistCsv" class="ghost" disabled data-i18n-title="Download the identity distribution data as CSV|下载相似度分布数据（CSV）" title="Download the identity distribution data as CSV" data-i18n="Save CSV|保存 CSV">Save CSV</button>
+					</div>
 					<canvas id="histogram" width="640" height="280"></canvas>
 				</section>
 
@@ -275,7 +284,7 @@
 	</div>
 
 	<script src="codon.js?v=20261205aa"></script>
-	<script src="app.js?v=20261207a"></script>
+	<script src="app.js?v=20261220a"></script>
 <script>
 (function(){
   function bind(id){
@@ -294,7 +303,7 @@
   ['customLow','customMid','customHigh'].forEach(bind);
 })();
 </script>
-<script src="/lib/local-workbench.js?v=20261218d"></script>
-<script src="/lib/local-tool-bridge.js?v=20261218c"></script>
+<script src="/lib/local-workbench.js?v=1271c472bb31"></script>
+<script src="/lib/local-tool-bridge.js?v=b73291fc6959"></script>
 </body>
 </html>

@@ -954,22 +954,26 @@ class Sweeper:
                         "SELECT id FROM agent_conversations WHERE updated_at < ?",
                         (cutoff,)).fetchall()]
                     for cid in old_convs:
-                        if "agent_messages" in tables:
-                            if self.dry_run:
+                        if self.dry_run:
+                            if "agent_messages" in tables:
                                 n = conn.execute(
                                     "SELECT COUNT(*) FROM agent_messages WHERE conversation_id=?",
                                     (cid,)).fetchone()[0] or 0
-                            else:
-                                cur = conn.execute(
-                                    "DELETE FROM agent_messages WHERE conversation_id=?", (cid,))
-                                n = max(0, cur.rowcount)
-                            deleted_msgs += int(n)
-                        if not self.dry_run:
-                            conn.execute("DELETE FROM agent_conversations WHERE id=?", (cid,))
+                                deleted_msgs += int(n)
+                            deleted_convs += 1
+                            continue
+                        # Re-check activity in the DELETE itself. A turn may refresh
+                        # updated_at after the candidate query but before this loop.
+                        cur = conn.execute(
+                            "DELETE FROM agent_conversations WHERE id=? AND updated_at < ?",
+                            (cid, cutoff))
+                        if not cur.rowcount:
+                            continue
                         deleted_convs += 1
-                    if self.dry_run and old_convs:
-                        self.action("delete %d old agent conversation(s) + %d message(s)" % (
-                            len(old_convs), deleted_msgs))
+                        if "agent_messages" in tables:
+                            cur = conn.execute(
+                                "DELETE FROM agent_messages WHERE conversation_id=?", (cid,))
+                            deleted_msgs += max(0, cur.rowcount)
                 if "agent_messages" in tables and "agent_conversations" in tables:
                     orphan_where = ("created_at < ? AND conversation_id NOT IN "
                                     "(SELECT id FROM agent_conversations)")
@@ -987,9 +991,18 @@ class Sweeper:
                         "(SELECT 1 FROM agent_conversations c WHERE c.project_id=p.id AND c.owner_key=p.owner_key)",
                         (cutoff,)).fetchall()]
                     for pid in old_projects:
-                        if not self.dry_run:
-                            conn.execute("DELETE FROM agent_projects WHERE id=?", (pid,))
-                        deleted_projects += 1
+                        if self.dry_run:
+                            deleted_projects += 1
+                            continue
+                        # A new conversation can attach between the candidate query
+                        # and this DELETE. Re-check both conditions atomically.
+                        cur = conn.execute(
+                            "DELETE FROM agent_projects WHERE id=? AND updated_at < ? AND NOT EXISTS "
+                            "(SELECT 1 FROM agent_conversations c WHERE c.project_id=agent_projects.id "
+                            "AND c.owner_key=agent_projects.owner_key)",
+                            (pid, cutoff))
+                        if cur.rowcount:
+                            deleted_projects += 1
                 if "agent_uploads" in tables:
                     if self.dry_run:
                         deleted_uploads = int(conn.execute(

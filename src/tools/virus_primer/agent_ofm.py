@@ -15,6 +15,7 @@ import os
 import re
 import threading
 import time
+import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
@@ -152,11 +153,21 @@ def _pretty_label(mid: str) -> str:
     return label + free_suffix
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse server redirects for loopback OFM gateway calls."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            req.full_url, code, "redirects are not followed", headers, fp)
+
+
 def _fetch_models(base: str, key: str, timeout: float) -> List[Dict[str, Any]]:
     req = urllib.request.Request(
         base + "/models",
         headers={"Authorization": "Bearer " + key, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}), _NoRedirectHandler())
+    with opener.open(req, timeout=timeout) as resp:
         payload = json.loads(resp.read().decode("utf-8", "replace"))
     rows = payload.get("data") if isinstance(payload, dict) else None
     out: List[Dict[str, Any]] = []

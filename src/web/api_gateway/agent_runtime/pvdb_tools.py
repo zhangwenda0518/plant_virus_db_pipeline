@@ -37,6 +37,7 @@ DEFAULT_ANALYZE_URL = "http://127.0.0.1:8073"
 DEFAULT_SERRATUS_URL = "http://127.0.0.1:5011"
 MAX_FASTA_BYTES = 2_000_000
 MAX_ACCESSIONS = 20
+PRIMER_FILTER_COLUMNS = frozenset({"species", "family", "genus", "type", "segment", "method"})
 _HELP = "/help/mcp.html#tools"
 
 
@@ -587,6 +588,7 @@ def _obj(props: Dict[str, Any], required: Optional[List[str]] = None,
 def build_registry(api: Optional[ApiClient] = None,
                    task_store: Optional[TaskStore] = None,
                    *,
+                   seqkit_uploads=None,
                    schema_path: Optional[Path] = None,
                    analyze_url: Optional[str] = None,
                    public_base: str = "",
@@ -618,6 +620,8 @@ def build_registry(api: Optional[ApiClient] = None,
     if task_store is None:
         task_store = TaskStore(str(Path(__file__).resolve().parent / "agent_tasks.db"))
     schema = load_analysis_schema(schema_path)
+    from .pvdp_reference import label_result, register_reference
+    data_dir = Path(schema_path or DEFAULT_SCHEMA_PATH).parent
     tools = _tools_by_id(schema)
     analysis = TaskService(task_store, api, analyze_url=analyze_url,
                            taxablast_url=taxablast_url, evolution_url=evolution_url,
@@ -645,8 +649,8 @@ def build_registry(api: Optional[ApiClient] = None,
                      "Returns the API envelope {meta:{total,page,page_size,pages,notes}, data:[...]}. "
                      "Species columns store ICTV canonical names; resolve common names first."),
         input_schema=_obj({
-            "dataset": {"type": "string", "pattern": r"^[a-z0-9_]+\.[a-z0-9_]+$",
-                        "description": "Dataset id module.name from api_catalog()."},
+            "dataset": {"type": "string", "pattern": r"^[a-z0-9_]+\.[a-z0-9_.-]+$",
+                        "description": "Dataset id module.name from api_catalog() (submodule dots and hyphens allowed, e.g. structures.rvpsd.species, taxonomy.begomovirus-components)."},
             "filters": {"type": "object", "description": "Exact-match filters; list value = OR."},
             "q": {"type": "string", "maxLength": 200},
             "page": {"type": "integer", "minimum": 1, "default": 1},
@@ -663,7 +667,8 @@ def build_registry(api: Optional[ApiClient] = None,
         name="get_record", title="Get one record",
         description="Fetch one full record by primary key from a dataset that has a pk.",
         input_schema=_obj({
-            "dataset": {"type": "string", "pattern": r"^[a-z0-9_]+\.[a-z0-9_]+$"},
+            "dataset": {"type": "string", "pattern": r"^[a-z0-9_]+\.[a-z0-9_.-]+$",
+                        "description": "Dataset id module.name from api_catalog() (dots and hyphens allowed in the name)."},
             "key": {"type": "string", "minLength": 1, "maxLength": 200},
         }, required=["dataset", "key"]),
         handler=lambda args, ctx: _get_record(api, args),
@@ -672,13 +677,14 @@ def build_registry(api: Optional[ApiClient] = None,
     registry.register(Tool(
         name="fetch_document", title="Fetch a JSON document",
         description=("Fetch a non-paginated /api/v1 document by path (e.g. stats/platform, "
-                     "structures/rvpsd, openapi.json). Do not pass a leading slash."),
+                     "openapi.json) or a path returned by api_catalog().custom_endpoints. Do not "
+                     "pass a leading slash. Never guess data paths: use dataset_query/get_record "
+                     "for rows, get_sequence for sequences, and get_structures for structures."),
         input_schema=_obj({
             "path": {"type": "string", "pattern": r"^[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}$"},
             "pretty": {"type": "boolean", "default": False},
         }, required=["path"]),
-        handler=lambda args, ctx: api.get_json(
-            args["path"], {"pretty": "1"} if args.get("pretty") else None),
+        handler=lambda args, ctx: _fetch_document(api, args),
     ))
 
     registry.register(Tool(
@@ -703,10 +709,10 @@ def build_registry(api: Optional[ApiClient] = None,
         input_schema=_obj({
             "query": {"type": "string", "minLength": 1, "maxLength": 200},
         }, required=["query"]),
-        handler=lambda args, ctx: api.get_json("reference/names", {
+        handler=lambda args, ctx: label_result(api.get_json("reference/names", {
             "q": args["query"], "page_size": 20,
             "fields": "Lookup_Key,ICTV_Name,Common_Name,Abbreviation",
-        }),
+        }), args["query"], data_dir),
     ))
 
     registry.register(Tool(
@@ -717,7 +723,8 @@ def build_registry(api: Optional[ApiClient] = None,
         input_schema=_obj({
             "name": {"type": "string", "minLength": 1, "maxLength": 200},
         }, required=["name"]),
-        handler=lambda args, ctx: api.get_json("virus360/" + quote(args["name"].strip(), safe="")),
+        handler=lambda args, ctx: label_result(api.get_json("virus360/" + quote(args["name"].strip(), safe="")),
+                                               args["name"], data_dir, profile=True),
     ))
 
     registry.register(Tool(
@@ -738,9 +745,11 @@ def build_registry(api: Optional[ApiClient] = None,
         description=("Count rows grouped by 1-3 columns (e.g. group_by='Family' or "
                      "['Family','Genus']) with the same filters/q as dataset_query. "
                      "Returns the API aggregate envelope {meta:{group_by,total_groups,returned,notes}, "
-                     "data:[{<group columns>, count}]} ordered by count desc."),
+                     "data:[{<group columns>, count}]} ordered by count desc. Only module datasets "
+                     "from api_catalog().modules expose aggregate; custom endpoints such as "
+                     "chem.compounds are queried with dataset_query only."),
         input_schema=_obj({
-            "dataset": {"type": "string", "pattern": r"^[a-z0-9_]+\.[a-z0-9_.]+$"},
+            "dataset": {"type": "string", "pattern": r"^[a-z0-9_]+\.[a-z0-9_.-]+$"},
             "group_by": {"oneOf": [
                 {"type": "string", "minLength": 1, "maxLength": 200},
                 {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 64},
@@ -757,9 +766,11 @@ def build_registry(api: Optional[ApiClient] = None,
         name="cohort_report", title="Cohort report",
         description=("Summarise a filtered cohort of one dataset: total size, sample rows and "
                      "optional breakdowns by 1-3 columns (breakdown_by). Saves paging when a "
-                     "count + composition + examples are enough."),
+                     "count + composition + examples are enough. Dataset must be a module dataset "
+                     "from api_catalog().modules; control.records and chem.compounds are custom "
+                     "endpoints and are not supported here."),
         input_schema=_obj({
-            "dataset": {"type": "string", "pattern": r"^[a-z0-9_]+\.[a-z0-9_.]+$"},
+            "dataset": {"type": "string", "pattern": r"^[a-z0-9_]+\.[a-z0-9_.-]+$"},
             "filters": {"type": "object"},
             "q": {"type": "string", "maxLength": 200},
             "sample_limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5},
@@ -776,7 +787,10 @@ def build_registry(api: Optional[ApiClient] = None,
         name="get_structures", title="Get structures for a virus",
         description=("Structures section of a virus profile (record count + sample proteins) and "
                      "the structure datasets to drill into (RVPSD / UniProt / reps / coverage). "
-                     "Use dataset_query(dataset='structures.uniprot.proteins', q=...) for rows."),
+                     "Use dataset_query(dataset='structures.uniprot.proteins', q=...) for rows. "
+                     "For counts/overview, one structures.uniprot.coverage query is enough; if "
+                     "rvpsd.proteins or rvpsd.species returns 0 for the current name, do not retry "
+                     "aliases — report n_rvpsd from coverage."),
         input_schema=_obj({
             "name": {"type": "string", "minLength": 1, "maxLength": 200},
         }, required=["name"]),
@@ -1299,6 +1313,11 @@ def build_registry(api: Optional[ApiClient] = None,
         help_url="/help/mcp.html#tools",
     ))
 
+    from .seqkit_summary import register_summaries
+    register_summaries(registry, seqkit_uploads)
+    from .wisp_literature import register_literature
+    register_literature(registry)
+    register_reference(registry, api, schema, data_dir)
     return registry
 
 
@@ -1308,8 +1327,22 @@ def _api_catalog(api: ApiClient, args: Dict[str, Any]) -> Any:
     if module:
         modules = cat.get("modules") if isinstance(cat, dict) else None
         if not isinstance(modules, dict) or module not in modules:
+            customs = cat.get("custom_endpoints") if isinstance(cat, dict) else None
+            if isinstance(customs, list):
+                prefix = "/api/v1/" + module
+                matched = [x for x in customs if isinstance(x, dict) and
+                           (str(x.get("endpoint") or "") == prefix or
+                            str(x.get("endpoint") or "").startswith(prefix + "/"))]
+                if matched:
+                    return {**cat, "modules": {module: {
+                        "label": module, "datasets": [], "custom_endpoints": matched}},
+                        "custom_endpoints": matched}
             valid = ", ".join(sorted(modules)) if isinstance(modules, dict) else ""
-            raise ToolError("invalid_arguments", "unknown module %r. Valid: %s" % (module, valid))
+            raise ToolError("invalid_arguments",
+                            "unknown module %r. Valid modules: %s. "
+                            "Custom endpoints (compounds, chem, diseases, control, SRA) "
+                            "are under custom_endpoints; call api_catalog() without module."
+                            % (module, valid))
         cat = {**cat, "modules": {module: modules[module]}}
     return cat
 
@@ -1324,16 +1357,42 @@ def _dataset_query(api: ApiClient, args: Dict[str, Any]) -> Any:
     for key in ("q", "sort", "order", "fields"):
         if args.get(key) not in (None, ""):
             params[key] = args[key]
-    for key, value in (args.get("filters") or {}).items():
-        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", str(key)):
+    filters = args.get("filters") or {}
+    if isinstance(filters, str):
+        try:
+            filters = json.loads(filters)
+        except ValueError:
+            raise ToolError("invalid_arguments", "filters must be a JSON object")
+    if not isinstance(filters, dict):
+        raise ToolError("invalid_arguments", "filters must be an object")
+    for key, value in filters.items():
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_ .()%/-]{0,63}", str(key)):
             raise ToolError("invalid_arguments", "invalid filter column %r" % key)
         params[key] = value
     return api.get_json("%s/%s" % (module, name), params)
 
 
+def _fetch_document(api: ApiClient, args: Dict[str, Any]) -> Any:
+    path = str(args.get("path") or "").strip("/")
+    legacy = re.match(r"^pamir/genomes/([^/]+)$", path)
+    if legacy:
+        acc = legacy.group(1)
+        data = _get_sequence(api, {"accessions": acc, "format": "json"})
+        return {"redirected_from": "pamir/genomes/" + acc, "use": "get_sequence",
+                "sequence": data}
+    return api.get_json(args["path"], {"pretty": "1"} if args.get("pretty") else None)
+
+
 def _get_record(api: ApiClient, args: Dict[str, Any]) -> Any:
     module, _, name = args["dataset"].partition(".")
-    return api.get_json("%s/%s/%s" % (module, name, quote(args["key"], safe="")))
+    try:
+        return api.get_json("%s/%s/%s" % (module, name, quote(args["key"], safe="")))
+    except ToolError as exc:
+        if exc.code == "not_found" and str(args["dataset"]).startswith("literature."):
+            return {"found": False, "dataset": args["dataset"], "key": args["key"],
+                    "note": ("No local row for this key. If it came from PubMed/OpenAlex/Crossref, "
+                             "cite it as external evidence only; do not retry other literature ids.")}
+        raise
 
 
 def _get_sequence(api: ApiClient, args: Dict[str, Any]) -> Any:
@@ -1357,6 +1416,15 @@ def _split_dataset(dataset: Any) -> tuple:
 
 
 def _split_group_by(value: Any, field: str = "group_by") -> List[str]:
+    if isinstance(value, str):
+        raw = value.strip()
+        if raw.startswith("["):
+            try:
+                parsed = json.loads(raw)
+                if isinstance(parsed, list):
+                    value = parsed
+            except ValueError:
+                pass
     if isinstance(value, list):
         dims = [str(v).strip() for v in value if str(v).strip()]
     else:
@@ -1364,25 +1432,65 @@ def _split_group_by(value: Any, field: str = "group_by") -> List[str]:
     if not 1 <= len(dims) <= 3:
         raise ToolError("invalid_arguments", "%s needs 1-3 column names (got %d)" % (field, len(dims)))
     for d in dims:
-        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", d):
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_ .()%/-]{0,63}", d):
             raise ToolError("invalid_arguments", "invalid column name %r in %s" % (d, field))
     return dims
 
 
+def _canon_column(name: Any) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", str(name or "").strip().lower()).strip("_")
+
+
 def _filter_params(filters: Any, q: Optional[str] = None,
-                   extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                   extra: Optional[Dict[str, Any]] = None,
+                   allowed_columns: Optional[frozenset] = None) -> Dict[str, Any]:
+    if isinstance(filters, str):
+        try:
+            filters = json.loads(filters)
+        except ValueError:
+            raise ToolError("invalid_arguments", "filters must be a JSON object")
     if filters is not None and not isinstance(filters, dict):
         raise ToolError("invalid_arguments", "filters must be an object")
     params: Dict[str, Any] = {}
     for key, value in (filters or {}).items():
-        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", str(key)):
+        text_key = str(key)
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_ .()%/-]{0,63}", text_key):
             raise ToolError("invalid_arguments", "invalid filter column %r" % key)
-        params[str(key)] = value
+        if allowed_columns is not None:
+            canon_key = _canon_column(text_key)
+            if canon_key not in allowed_columns:
+                raise ToolError(
+                    "invalid_arguments",
+                    "invalid filter column %r; allowed: %s" % (
+                        key, ", ".join(sorted(allowed_columns))))
+            # Validate on the canonical name and forward only that canonical
+            # key; forwarding the raw spelling lets aliases/casing collide
+            # into duplicate query parameters on the API side.
+            if canon_key in params:
+                raise ToolError("invalid_arguments",
+                                "duplicate filter column %r" % canon_key)
+            params[canon_key] = value
+        else:
+            params[text_key] = value
     if q:
         params["q"] = q
     if extra:
         params.update(extra)
     return params
+
+
+def _dataset_columns(api: ApiClient, dataset: str) -> List[str]:
+    """Best-effort column list from the API catalog for schema error hints."""
+    try:
+        catalog = api.get_json("")
+        for group in (catalog.get("modules") or {}).values():
+            for rec in group.get("datasets") or []:
+                endpoint = str(rec.get("endpoint") or "")
+                if endpoint.replace("/api/v1/", "").replace("/", ".") == dataset:
+                    return [str(c) for c in (rec.get("columns") or []) if c]
+    except Exception:
+        pass
+    return []
 
 
 def _aggregate_dataset(api: ApiClient, args: Dict[str, Any]) -> Any:
@@ -1396,7 +1504,14 @@ def _aggregate_dataset(api: ApiClient, args: Dict[str, Any]) -> Any:
         raise ToolError("invalid_arguments", "limit must be 1..200")
     params = _filter_params(args.get("filters"), args.get("q"),
                             {"group_by": ",".join(dims), "limit": limit})
-    return api.get_json("%s/%s/aggregate" % (module, name), params)
+    try:
+        return api.get_json("%s/%s/aggregate" % (module, name), params)
+    except ToolError as exc:
+        if exc.code == "upstream_error" and "unknown group_by column" in exc.message:
+            cols = _dataset_columns(api, args["dataset"])
+            if cols:
+                raise ToolError(exc.code, exc.message + "; available columns: " + ", ".join(cols[:48]))
+        raise
 
 
 def _cohort_report(api: ApiClient, args: Dict[str, Any]) -> Any:
@@ -1415,8 +1530,15 @@ def _cohort_report(api: ApiClient, args: Dict[str, Any]) -> Any:
     breakdowns: Dict[str, Any] = {}
     if args.get("breakdown_by"):
         for dim in _split_group_by(args["breakdown_by"], "breakdown_by"):
-            agg = api.get_json("%s/%s/aggregate" % (module, name),
-                               {**base_params, "group_by": dim, "limit": 20})
+            try:
+                agg = api.get_json("%s/%s/aggregate" % (module, name),
+                                   {**base_params, "group_by": dim, "limit": 20})
+            except ToolError as exc:
+                if exc.code == "upstream_error" and "unknown group_by column" in exc.message:
+                    cols = _dataset_columns(api, args["dataset"])
+                    if cols:
+                        raise ToolError(exc.code, exc.message + "; available columns: " + ", ".join(cols[:48]))
+                raise
             breakdowns[dim] = agg.get("data") if isinstance(agg, dict) else agg
     return {
         "dataset": args["dataset"],
@@ -1447,7 +1569,8 @@ def _search_primers(api: ApiClient, args: Dict[str, Any]) -> Any:
         raise ToolError("invalid_arguments", "page must be >= 1")
     page_size = max(1, min(50, page_size))
     params = _filter_params(args.get("filters"), args.get("q"),
-                            {"page": page, "page_size": page_size})
+                            {"page": page, "page_size": page_size},
+                            allowed_columns=PRIMER_FILTER_COLUMNS)
     return api.get_json("primers/catalog", params)
 
 

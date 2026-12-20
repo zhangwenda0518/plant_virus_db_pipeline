@@ -472,6 +472,7 @@ def test_agent_chat_endpoint_read_only_and_confirmation(tmp_path, monkeypatch):
         "PVDB_EVOLUTION_URL": "http://evolution.test",
         "PVDB_FOLD_URL": "http://fold.test",
         "AI_MODEL": "deepseek-chat",
+        "PVDB_AGENT_SKILL_ROUTER": "0",
     }
     # Replace the registry factory's ApiClient with our in-memory FakeApi
     fake = FakeApi()

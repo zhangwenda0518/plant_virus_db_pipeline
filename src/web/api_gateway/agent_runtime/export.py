@@ -571,6 +571,13 @@ details summary{cursor:pointer;font-size:12px;color:var(--deep);font-weight:700;
 .kv dt{color:var(--muted);font-weight:600}.kv dd{margin:0;word-break:break-word}
 .note{font-size:11.5px;color:var(--muted);background:#f4f9f6;border-left:3px solid #9cc7ad;border-radius:0 8px 8px 0;padding:8px 11px;margin:8px 0 0;line-height:1.65}
 footer{max-width:1120px;margin:0 auto;padding:0 20px 30px;font-size:11px;color:var(--muted)}
+@media screen {
+  .hero-in,.wrap,footer{max-width:none}
+  .hero,.wrap,footer{padding-inline:clamp(14px,2vw,48px)}
+  .two{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+  .card,.two>*,.kv>*{min-width:0;overflow-wrap:anywhere}
+  .card svg{max-width:100%;height:auto}
+}
 @media(max-width:640px){.wrap{padding:14px 12px 28px}.hero{padding:20px 14px}}
 @media print{body{background:#fff}.card,.metric{box-shadow:none;break-inside:avoid}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 """

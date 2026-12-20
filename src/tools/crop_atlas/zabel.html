@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>全球农业适宜性 · Zabel</title>
+<style>body{background:#f3f6f1;color:#163f37;font:15px system-ui;margin:2% auto;width:94%;max-width:1400px}header,section,footer,div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{justify-content:space-between}h1{font-size:25px}a{color:#126150}article{background:white;border:1px solid #cadbd4;border-radius:15px;overflow:hidden}section,footer{padding:14px}button,input,select{font:inherit;color:inherit;border:1px solid #c1d3ca;background:white;padding:8px;border-radius:7px;max-width:100%}button{cursor:pointer}button:hover,#go{background:#14634f;color:white}canvas{width:100%;display:block;cursor:crosshair;touch-action:none}#bar{width:185px;height:12px;background:linear-gradient(90deg,#fff4db,#e0cf64,#48a47c,#004237)}small,p{line-height:1.8;color:#496b62}#msg{font-weight:bold}#split{width:180px}#label{font-size:17px}#q{width:165px}footer{font-size:14px}main{position:relative}#mask{position:absolute;inset:0;display:grid;place-items:center;background:#edf6f3eb;text-align:center;padding:10px}#mask:empty{display:none}</style>
+<header><h1>全球农业适宜性　<small>Zabel v3.0</small></h1><div><input id=q type=search placeholder="搜索中英文作物名"><select id=crop aria-label="作物"></select><button id=go>加载对比</button></div></header>
+<article><section>左<select id=a></select><select id=b></select><button id=swap>⇄</button>右<select id=c></select><select id=d></select></section>
+<section><b id=label></b><span id=msg></span></section><main><canvas id=map width=2160 height=900></canvas><div id=mask></div></main>
+<footer><div>低<i id=bar></i>高 · 0–100　蓝灰：无数据</div><div>卷帘<input id=split type=range min=0 max=100 value=50><button id=minus>−</button><button id=plus>＋</button><button id=reset>全球</button></div></footer></article>
+<p id=read>悬停查看两侧评分 · 拖动平移 · 滚轮缩放</p>
+<p>23 个作物类别 · 483 个可选组合。选择条件后点击「加载对比」。首次读取需联网，成功后缓存到本机。<br>农业土地适宜性包含气候、土壤和地形等条件，不代表种植面积。原始 30″ 栅格按 20 × 20 有效像元平均并取整，显示分辨率 10′，覆盖 90°N 至 60°S。<br>数据与改编来源：Florian Zabel (2022) · <a href="https://doi.org/10.5281/zenodo.5982577">Global Agricultural Land Resources v3.0</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+<script>
+const $=id=>document.getElementById(id),names='大麦 Barley|木薯 Cassava|花生 Groundnut|玉米 Maize|粟类 Millet|油棕 Oil palm|马铃薯 Potato|油菜 Rapeseed|水稻 Paddy rice|黑麦 Rye|高粱 Sorghum|大豆 Soy|甘蔗 Sugarcane|向日葵 Sunflower|春小麦 Summer wheat|冬小麦 Winter wheat|甜菜 Sugarbeet|麻疯树 Jatropha|芒属 Miscanthus|柳枝稷 Switchgrass|虉草 Reed Canary Grass|桉属 Eucalyptus|柳属 Willow'.split('|');
+const periods=['1980–2009 历史',...['2010–2039','2040–2069','2070–2099'].flatMap(y=>['2.6','8.5'].map(r=>y+' RCP '+r))],water=['雨养','全灌溉','现有灌溉布局'];
+function filter(){let v=$('crop').value;$('crop').replaceChildren();names.forEach((n,i)=>{if(n.toLowerCase().includes($('q').value.trim().toLowerCase()))$('crop').add(new Option(n,i+1))});if([...$('crop').options].some(o=>o.value===v))$('crop').value=v}
+filter();$('crop').value=9;$('q').oninput=filter;$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)load()};
+for(let id of 'abcd')('ac'.includes(id)?periods:water).forEach((s,i)=>$(id).add(new Option(s,i)));$('d').value=1;
+const cv=$('map'),ctx=cv.getContext('2d'),W=2160,H=900;
+let pair=[],zoom=1,x=0,y=0,drag;
+async function layer(key){let r=await fetch('/'+key);if(!r.ok)throw Error(key);let values=new Uint8Array(await r.arrayBuffer());if(values.length!==W*H)throw Error(key);
+let tile=document.createElement('canvas');tile.width=W;tile.height=H;let t=tile.getContext('2d'),im=t.createImageData(W,H),u=im.data,stops=[[255,244,219],[224,207,100],[72,164,124],[0,66,55]];
+let colors=Array.from({length:256},(_,v)=>{if(v===255)return [222,236,241,255];let f=Math.min(3,v*.03),k=Math.min(2,Math.floor(f));return [...stops[k].map((n,i)=>n+(stops[k+1][i]-n)*(f-k)),255]});
+values.forEach((v,i)=>u.set(colors[v],i*4));t.putImageData(im,0,0);return {tile,values}}
+async function load(){let n=$('crop').value;if(!n||$('go').disabled)return;
+let [a,b,c,d]=[...'abcd'].map(id=>$(id).value),keys=[n+'-'+a+'-'+b,n+'-'+c+'-'+d];
+$('go').disabled=true;$('mask').textContent='正在读取全球栅格…';$('label').textContent='';$('msg').textContent='';$('read').textContent='';pair=[];
+try{let l=await layer(keys[0]);pair=[l,keys[0]===keys[1]?l:await layer(keys[1])];$('mask').textContent='';$('label').textContent=names[n-1];$('msg').textContent='左：'+periods[a]+' · '+water[b]+'　｜　右：'+periods[c]+' · '+water[d];draw()}
+catch(e){$('mask').textContent='图层 '+e.message+' 读取失败，请确认网络和本地服务后重试。'}finally{$('go').disabled=false}}
+$('go').onclick=load;$('swap').onclick=()=>{if($('go').disabled)return;for(let [l,r] of ['ac','bd'])[$(l).value,$(r).value]=[$(r).value,$(l).value];load()};
+function draw(){if(!pair.length)return;x=Math.max(0,Math.min(W-W/zoom,x));y=Math.max(0,Math.min(H-H/zoom,y));let cut=W*$('split').value/100;ctx.imageSmoothingEnabled=false;pair.forEach(({tile},i)=>{ctx.save();ctx.beginPath();ctx.rect(i?cut:0,0,i?W-cut:cut,H);ctx.clip();ctx.drawImage(tile,-x*zoom,-y*zoom,W*zoom,H*zoom);ctx.restore()});ctx.fillStyle='white';ctx.fillRect(cut-2,0,4,H)}
+$('split').oninput=draw;function scale(k,u=W/2,v=H/2){let prev=zoom;zoom=Math.min(16,Math.max(1,zoom*k));x+=u*(1/prev-1/zoom);y+=v*(1/prev-1/zoom);draw()}
+$('plus').onclick=()=>scale(1.5);$('minus').onclick=()=>scale(1/1.5);$('reset').onclick=()=>{zoom=1;x=y=0;$('split').value=50;draw()};
+const point=e=>[e.offsetX*W/cv.clientWidth,e.offsetY*H/cv.clientHeight];cv.onwheel=e=>{e.preventDefault();scale(e.deltaY<0?1.3:1/1.3,...point(e))};cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=point(e);drag.push(Math.abs(drag[0]-W*$('split').value/100)<25)};cv.onlostpointercapture=()=>drag=null;
+cv.onpointermove=e=>{if(!pair.length)return;let [u,v]=point(e);if(drag){if(drag[2])$('split').value=u*100/W;else{x+=(drag[0]-u)/zoom;y+=(drag[1]-v)/zoom}drag=[u,v,drag[2]];draw()}
+let i=Math.floor(x+u/zoom),j=Math.floor(y+v/zoom);if(i<0||j<0||i>=W||j>=H)return;let [l,r]=pair.map(p=>p.values[j*W+i]);$('read').textContent='经度 '+((i+.5)/6-180).toFixed(3)+'°　纬度 '+(90-(j+.5)/6).toFixed(3)+'°　左 '+(l===255?'无数据':l)+'　右 '+(r===255?'无数据':r)+'　差值 '+(l===255||r===255?'—':r-l)};load();
+</script></html>

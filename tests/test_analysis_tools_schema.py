@@ -45,15 +45,15 @@ UNCLOSED_I18N = re.compile(r'data-i18n="[^"\n]*<')
 GENERATED = {
     "parameter-wiki": {
         "path": HELP_DIR / "parameter-wiki.html",
-        "canonical": "https://39.106.101.94/help/parameter-wiki.html",
+        "canonical": "https://plantvirusdb.top/help/parameter-wiki.html",
     },
     "output-formats": {
         "path": HELP_DIR / "output-formats.html",
-        "canonical": "https://39.106.101.94/help/output-formats.html",
+        "canonical": "https://plantvirusdb.top/help/output-formats.html",
     },
     "api-tools": {
         "path": HELP_DIR / "api-tools.html",
-        "canonical": "https://39.106.101.94/help/api-tools.html",
+        "canonical": "https://plantvirusdb.top/help/api-tools.html",
     },
 }
 ANALYZE_PAGE = ANALYZE_DIR / "index.html"
@@ -401,6 +401,42 @@ def test_parameter_wiki_content(schema, tools):
     assert "/help/tutorial-zh.html" in text
 
 
+def test_output_formats_titles_and_footer_are_bilingual(schema):
+    text = GENERATED["output-formats"]["path"].read_text(encoding="utf-8")
+    soup = BeautifulSoup(text, "html.parser")
+
+    pairs = []
+    for en_span in soup.select('h3 > span[data-ui-lang="en"]'):
+        zh_span = en_span.find_next_sibling('span', attrs={"data-ui-lang": "zh"})
+        pairs.append((en_span.get_text(), zh_span.get_text() if zh_span else None))
+    assert not soup.select("h3 div.zh")
+
+    headings = [node.get_text(strip=True) for node in soup.find_all("h3")]
+    general = schema["general"]
+    for item in general.get("conventions", []) + general.get("downstream", []):
+        if item["title"] == item["title_zh"]:
+            assert item["title"] in headings
+        else:
+            assert (item["title"], item["title_zh"]) in pairs
+
+    toc_links = soup.select('nav.toc a[href^="#"]')
+    assert toc_links
+    for link in toc_links:
+        pair = link.get("data-i18n", "")
+        assert "|" in pair and pair.count("|") == 1, pair
+
+    legend = soup.select("div.legend")[-1]
+    for en, zh in (
+        ("Parameter wiki", "参数百科"),
+        ("API & endpoint reference", "API 与端点参考"),
+        ("Open the workbench", "打开工作台"),
+    ):
+        en_node = legend.find("span", attrs={"data-ui-lang": "en", "lang": "en"}, string=en)
+        assert en_node is not None, en
+        zh_node = en_node.find_next_sibling("span", attrs={"data-ui-lang": "zh"}, string=zh)
+        assert zh_node is not None, zh
+
+
 def test_output_formats_content(schema, tools):
     text = GENERATED["output-formats"]["path"].read_text(encoding="utf-8")
     soup = BeautifulSoup(text, "html.parser")
@@ -479,10 +515,10 @@ def test_analyze_page_head(schema):
     assert '<meta charset="UTF-8">' in text
     assert '<meta name="viewport"' in text
     assert '<meta name="pvdb-tool" content="end_to_end">' in text
-    assert '<link rel="canonical" href="https://39.106.101.94/analyze/">' in text
+    assert '<link rel="canonical" href="https://plantvirusdb.top/analyze/">' in text
     assert '<meta property="og:title" content=' in text
     assert '<meta property="og:description" content=' in text
-    assert '<meta property="og:url" content="https://39.106.101.94/analyze/">' in text
+    assert '<meta property="og:url" content="https://plantvirusdb.top/analyze/">' in text
     assert '<meta name="description" content=' in text
     import re as _re
     assert _re.search(r'<script src="/lib/site-nav\.js\?v=[^"]+"></script>', text)
@@ -524,7 +560,7 @@ def test_analyze_page_wizard_markup():
         "submit-spinner", "submit-label", "submit-status", "submit-error",
         "result-panel", "result-status-badge", "result-progress",
         "result-progress-bar", "result-stage", "result-error", "result-summary",
-        "result-blocks", "result-downloads", "run-another", "recent-queue",
+        "result-blocks", "result-downloads", "run-another",
         "schema-error", "protein-toggle-wrap",
     ):
         assert required_id in ids, required_id
@@ -543,6 +579,7 @@ def test_analyze_page_wizard_markup():
     assert "Reset defaults" in text
     assert "Submit" in text
     assert "/task-center/" in text
+    assert 'id="recent-queue"' not in text
 
 
 def test_analyze_js_contract_and_syntax():
@@ -576,15 +613,23 @@ def test_analyze_js_contract_and_syntax():
         "details",
         "advanced",
         "local datasets",
-        "task-center/api/queue",
+        "PUBLIC_EXAMPLES",
+        "loadPublicExample",
+        "/examples/output/end_to_end/",
+        "Read-only public example; no job was submitted.",
         "mask",
         "parseFasta",
     ]
     for token in required_strings:
         assert token in js, token
+    assert "task-center/api/queue" not in js
+    assert "loadRecentQueue" not in js
     for key in ("classification", "annotation", "host_vector", "symptoms", "quarantine",
                 "primers", "identity", "phylogeny", "evidence", "summary", "blocks", "manifest"):
         assert key in js, key
+    # Regression: an empty className passed to DOMTokenList.add aborted every submission.
+    assert 'if (message && ok) status.classList.add("wb-is-ok");' in js
+    assert 'classList.add(ok ?' not in js
     for line in ("raw", "result-page-link"):
         assert line in js or line in ANALYZE_PAGE.read_text(encoding="utf-8")
     node = shutil.which("node")

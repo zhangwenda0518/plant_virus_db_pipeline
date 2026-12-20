@@ -414,3 +414,127 @@ def test_sweeper_handles_per_owner_directories(tmp_path):
     # Empty owner dirs are removed as well (pipelines only removes the file).
     assert not os.path.exists(os.path.join(cfg["taxablast"]["jobs"], od))
     assert not os.path.exists(os.path.join(cfg["identify"]["jobs"], od))
+
+
+def _agent_workspace_db(tmp_path):
+    db = str(tmp_path / "agent_workspace.db")
+    conn = sqlite3.connect(db)
+    try:
+        conn.executescript("""
+            CREATE TABLE agent_conversations (
+                id TEXT PRIMARY KEY, owner_key TEXT NOT NULL,
+                project_id TEXT, updated_at REAL NOT NULL);
+            CREATE TABLE agent_messages (
+                id INTEGER PRIMARY KEY, conversation_id TEXT, created_at REAL NOT NULL);
+            CREATE TABLE agent_projects (
+                id TEXT PRIMARY KEY, owner_key TEXT NOT NULL, updated_at REAL NOT NULL);
+            CREATE TABLE agent_uploads (
+                id INTEGER PRIMARY KEY, created_at REAL NOT NULL);
+        """)
+        conn.commit()
+    finally:
+        conn.close()
+    return db
+
+
+def test_sweeper_workspace_retention_and_dry_run(tmp_path):
+    db = _agent_workspace_db(tmp_path)
+    expired, fresh = NOW - 31 * DAY, NOW - 1 * DAY
+    conn = sqlite3.connect(db)
+    try:
+        conn.executemany("INSERT INTO agent_conversations VALUES(?,?,?,?)", [
+            ("old", "g1", "p_empty", expired),
+            ("fresh", "g1", "p_with_fresh", fresh),
+        ])
+        conn.executemany("INSERT INTO agent_messages VALUES(?,?,?)", [
+            (1, "old", expired), (2, "fresh", fresh), (3, "missing", expired),
+        ])
+        conn.executemany("INSERT INTO agent_projects VALUES(?,?,?)", [
+            ("p_empty", "g1", expired),
+            ("p_with_fresh", "g1", expired),
+            ("p_fresh", "g1", fresh),
+        ])
+        conn.executemany("INSERT INTO agent_uploads VALUES(?,?)", [
+            (1, expired), (2, fresh),
+        ])
+        conn.commit()
+    finally:
+        conn.close()
+    cfg = {"agent": {"workspace_db": db, "workspace_days": 30}}
+    dry = retention.Sweeper(cfg, now=NOW, dry_run=True)
+    dry.sweep_agent_workspace()
+    assert dry.summary["deleted_rows"] > 0
+    conn = sqlite3.connect(db)
+    assert conn.execute("SELECT COUNT(*) FROM agent_conversations").fetchone()[0] == 2
+    conn.close()
+    retention.Sweeper(cfg, now=NOW, dry_run=False).sweep_agent_workspace()
+    conn = sqlite3.connect(db)
+    try:
+        assert [r[0] for r in conn.execute("SELECT id FROM agent_conversations")] == ["fresh"]
+        assert [r[0] for r in conn.execute("SELECT id FROM agent_messages")] == [2]
+        assert {r[0] for r in conn.execute("SELECT id FROM agent_projects")} == {"p_with_fresh", "p_fresh"}
+        assert [r[0] for r in conn.execute("SELECT id FROM agent_uploads")] == [2]
+    finally:
+        conn.close()
+
+
+def test_sweeper_workspace_rechecks_activity_and_new_children(tmp_path):
+    db = _agent_workspace_db(tmp_path)
+    expired, fresh = NOW - 31 * DAY, NOW - 1 * DAY
+    conn = sqlite3.connect(db)
+    try:
+        conn.execute("INSERT INTO agent_conversations VALUES('race', 'g1', 'p_conv', ?)", (expired,))
+        conn.execute("INSERT INTO agent_messages VALUES(1, 'race', ?)", (expired,))
+        conn.execute("INSERT INTO agent_projects VALUES('p_race', 'g1', ?)", (expired,))
+        conn.commit()
+    finally:
+        conn.close()
+    real_connect = retention.sqlite3.connect
+
+    class RacingConnection:
+        def __init__(self, inner):
+            self.inner = inner
+            self.conv_raced = False
+            self.project_raced = False
+
+        def execute(self, sql, params=()):
+            if (not self.conv_raced and sql.startswith(
+                    "DELETE FROM agent_conversations WHERE id=? AND updated_at < ?")):
+                self.conv_raced = True
+                self.inner.execute("UPDATE agent_conversations SET updated_at=? WHERE id=?",
+                                   (fresh, params[0]))
+            if (not self.project_raced and sql.startswith(
+                    "DELETE FROM agent_projects WHERE id=? AND updated_at < ?")):
+                self.project_raced = True
+                self.inner.execute(
+                    "INSERT INTO agent_conversations VALUES('child', 'g1', ?, ?)",
+                    (params[0], fresh))
+            return self.inner.execute(sql, params)
+
+        def __getattr__(self, name):
+            return getattr(self.inner, name)
+
+    connections = []
+
+    def factory(*args, **kwargs):
+        wrapped = RacingConnection(real_connect(*args, **kwargs))
+        connections.append(wrapped)
+        return wrapped
+
+    retention.sqlite3.connect = factory
+    try:
+        retention.Sweeper(
+            {"agent": {"workspace_db": db, "workspace_days": 30}},
+            now=NOW, dry_run=False,
+        ).sweep_agent_workspace()
+    finally:
+        retention.sqlite3.connect = real_connect
+    assert connections and connections[0].conv_raced and connections[0].project_raced
+    conn = sqlite3.connect(db)
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM agent_conversations WHERE id='race'").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM agent_messages WHERE id=1").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM agent_projects WHERE id='p_race'").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM agent_conversations WHERE id='child'").fetchone()[0] == 1
+    finally:
+        conn.close()

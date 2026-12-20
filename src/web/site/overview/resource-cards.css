@@ -1,0 +1,32 @@
+/* Shared resource cards, homepage and topic overviews. */
+.rc-card{position:relative;min-width:0;scroll-margin-top:100px}
+.rc-card.rc-open{z-index:8;border-color:#9fcde6;box-shadow:0 6px 18px #14395312}
+.rc-card .rc-note[hidden]{display:none}
+.rc-card .rc-note{box-sizing:border-box;position:absolute;left:-1px;right:-1px;top:calc(100% + 5px);padding:14px 16px;border:1px solid #bad6e9;border-radius:12px;background:white;color:#415e74;box-shadow:0 10px 26px #102d4824;font:400 14px/1.62 'Segoe UI',system-ui,sans-serif;overflow-wrap:anywhere;text-align:left}
+.rc-card .rc-note:before{content:'';position:absolute;bottom:100%;left:0;right:0;height:8px}
+.rc-card.rc-above .rc-note{top:auto;bottom:calc(100% + 5px)}
+.rc-card.rc-above .rc-note:before{top:100%;bottom:auto}
+.rc-card.rc-inline .rc-note{position:static;padding:10px 0 0;border:0;border-top:1px solid #dce8f0;border-radius:0;box-shadow:none}
+.rc-card.rc-inline .rc-note:before{display:none}
+.xp-item.rc-inline .rc-note{margin:0 16px 14px}
+main .block.rc-card{padding:14px 16px;gap:8px;border-radius:12px;box-shadow:0 2px 8px #123e5009}
+main .block.rc-card:hover,main .block.rc-open{border-color:#95c6e0;box-shadow:0 5px 16px #17395612}
+.block.rc-card .block-title{gap:10px;margin-right:60px;color:#123f62}
+.block.rc-card .block-title:after{content:'';position:absolute;inset:0;border-radius:12px}
+.block.rc-card .block-title:hover h3{text-decoration:none}
+.block.rc-card h3{font-size:clamp(15px,1.08vw,18px);font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.block.rc-card svg{width:21px;height:21px;stroke:#166fa6;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.block.rc-card .links a{position:relative;z-index:1}
+.block.rc-card p{color:#506d85;font-size:14px;line-height:1.45}
+.block.rc-card button{position:absolute;top:4px;right:5px;min-width:44px;height:42px;padding:0 7px;color:#186ca0;font:600 11px/1.45 'Segoe UI',system-ui,sans-serif}
+.block.rc-card button span{display:block;background:#eef6fc;border:1px solid #d8eaf7;border-radius:8px;padding:2px 6px}
+.block.rc-card button:is(:focus-visible,:hover,[aria-expanded=true]) span{color:#006a61;background:#e3f6f1;border-color:#a8ddd5}
+main .grid:has(.rc-inline){align-items:start}
+@media(min-width:1160px){main section .grid.rc-support:has(.rc-card){grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:1159px) and (min-width:691px){main section .grid.rc-support .rc-card:last-child{grid-column:1/-1}}
+@media(max-width:690px){main section>.grid:has(.rc-card){grid-template-columns:1fr;gap:10px}}
+@media(hover:none),(pointer:coarse){.rc-card button span:after{content:' ⓘ'}.rc-card button{min-height:44px}}
+
+@media(min-width:691px) and (max-width:960px){main section .grid:has(.rc-card){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1160px){.rc-support .block.rc-card .block-title{margin-right:0}.rc-support .block.rc-card button{display:none}.rc-support .block.rc-card{padding-inline:13px}}
+@media(hover:none) and (min-width:1160px){.rc-support .block.rc-card button{display:block}.rc-support .block.rc-card .block-title{margin-right:63px}}

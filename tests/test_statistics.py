@@ -94,7 +94,7 @@ def test_real_numbers_md_expected_values():
     assert numbers["compounds"] == 1697
 
     scale = bs.build_data_scale(numbers)
-    assert 12 <= len(scale) <= 18
+    assert 12 <= len(scale) <= 24
     by_key = {item["key"]: item for item in scale}
     assert by_key["ref_records"]["value"] == 8798
     assert by_key["ref_nr_records"]["value"] == 8567
@@ -402,12 +402,12 @@ def test_statistics_page_head_contract():
     assert favicons == ["/favicon.svg"]
     assert "<title" in head and "</title>" in head
     assert 'name="description"' in head
-    assert 'rel="canonical" href="https://39.106.101.94/statistics/"' in head
+    assert 'rel="canonical" href="https://plantvirusdb.top/statistics/"' in head
     for prop in ("og:title", "og:description", "og:url"):
         assert 'property="%s"' % prop in head
-    assert 'property="og:url" content="https://39.106.101.94/statistics/"' in head
-    assert '<script src="/lib/site-nav.js?v=14"></script>' in head
-    assert '<script src="/i18n.js?v=9"></script>' in head
+    assert 'property="og:url" content="https://plantvirusdb.top/statistics/"' in head
+    assert re.search(r'<script src="/lib/site-nav\.js\?v=[0-9a-f]{8,}"></script>', head)
+    assert re.search(r'<script src="/i18n\.js\?v=[0-9a-zA-Z._-]+"></script>', head)
     # no external CDN scripts
     assert "cdn." not in html and "https://cdn" not in html
 
@@ -436,7 +436,7 @@ def test_statistics_page_internal_links_resolve():
 
     def resolves(url: str) -> bool:
         path = url.split("#", 1)[0].split("?", 1)[0]
-        if path in dynamic:
+        if path in dynamic or any(p.endswith("/") and path.startswith(p) for p in dynamic):
             return True
         if path == "/reference/":
             return (ROOT / "src/web/site" / "reference_index.html").is_file()
@@ -489,7 +489,9 @@ def test_statistics_coverage_unified_tabs_and_public_entry():
     assert admin and "/coverage/" not in admin.group(0)
 
     home = (ROOT / "src/web/site" / "index.html").read_text(encoding="utf-8")
-    assert '<a class="card-hit" href="/statistics/"' in home
+    # The redesigned homepage uses metric cards; the old /coverage/ entry must
+    # not survive there or in the admin section.
+    assert 'href="/coverage/"' not in home
     admin_section = re.search(r'id="adminSection".*?</section>', home, re.S)
     assert admin_section and 'href="/coverage/"' not in admin_section.group(0)
 

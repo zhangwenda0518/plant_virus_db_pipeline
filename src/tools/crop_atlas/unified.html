@@ -1,0 +1,24 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>全球农业图谱</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f3f6f1;color:#153f35;font:14px system-ui;height:100dvh;display:flex;flex-direction:column}header,section{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 3%}header{background:#124d42;color:white;justify-content:space-between}b{font-size:20px}section{background:white;border-bottom:1px solid #d4e3de}button,input,select{font:inherit;color:inherit;padding:9px;border-radius:7px;border:1px solid #ceddd6;background:white;max-width:100%}button{cursor:pointer}button[aria-pressed=true]{background:#146450;color:white}button:disabled{opacity:.45;cursor:default}iframe{width:100%;border:0;flex:1}#hint{color:#496b62}small{font-size:13px} @media(max-width:600px){input,select{width:46%}section{gap:5px}header{padding:7px 3%}}</style>
+<header><b>全球农业图谱</b><small id=status></small></header>
+<section><input id=q type=search placeholder="搜索作物、英文名、学名"><select id=list aria-label="作物"></select><button id=g>Gardner · 气候</button><button id=z>Zabel · 土地</button><span id=hint></span><button onclick="location.reload()">刷新缓存</button></section>
+<iframe title="农业适宜性地图" id=view></iframe>
+<script src=manifest.js></script><script>
+const $=id=>document.getElementById(id),names=__NAMES__,rows=names.map((name,i)=>({name,z:i+1}));
+const common=[9,4,0,12,7,0,13,0,0,0,2,0];
+const extras=['','','小麦 Wheat','','','番茄 Tomato','','棉花 Cotton','葡萄 Grape','茶树 Tea','','香蕉 Banana'];
+const alias=['Oryza sativa 稻米','Zea mays corn','Triticum aestivum','Glycine max Soyabean 黄豆','Solanum tuberosum 土豆','Solanum lycopersicum 西红柿','Saccharum','Gossypium','Vitis','Camellia sinensis','Manihot esculenta','Musa'];
+const group=common.map((id,i)=>{let row=id?rows[id-1]:{name:extras[i]};row.g=i;row.alias=alias[i];if(!id)rows.push(row);return row});
+const keys=Object.keys(manifest),count=r=>keys.filter(k=>k.startsWith(r.z+'-')).length;
+let current=group[0],source='g';
+$('status').textContent='离线阅览　Gardner 36 / 36　·　Zabel '+keys.length+' / 483';
+function filter(){const q=$('q').value.trim().toLowerCase();$('list').replaceChildren();for(const [i,r] of rows.entries())if((r.name+' '+(r.alias||'')).toLowerCase().includes(q))$('list').add(new Option(r.name+(r.z?'　'+count(r)+'/21':''),i,false,r===current));if(!$('list').length)$('list').add(new Option('无匹配作物',''))}
+function show(r,s){if(!r)return;current=r;source=r[s]==null?(s==='g'?'z':'g'):s;
+ for(const k of ['g','z']){$(k).disabled=r[k]==null;$(k).setAttribute('aria-pressed',source===k)}
+ $('list').value=rows.indexOf(r);$('hint').textContent=source==='z'?'已缓存 '+count(r)+' / 21 个组合':'2008–2019 与 2050–2061';
+ $('view').src=source==='z'?'zabel.html?id='+r.z+'#'+r.z:'gardner.html?crop='+encodeURIComponent(['Rice','Maize','Wheat','Soyabean','Potato','Tomato','Sugarcane','Cotton','Grape','Tea','Cassava','Banana'][r.g]);}
+$('q').oninput=filter;$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('list').onchange()};$('list').onchange=()=>show(rows[$('list').value],source);
+for(const k of ['g','z'])$(k).onclick=()=>show(current,k);
+window.onmessage=e=>{if(e.source===$('view').contentWindow&&Number.isInteger(e.data?.gardner)){$('q').value='';filter();show(group[e.data.gardner],'g')}};
+filter();show(current,source);
+</script></html>

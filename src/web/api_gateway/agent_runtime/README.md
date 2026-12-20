@@ -1,7 +1,7 @@
 # PVDB agent runtime (`src/web/api_gateway/agent_runtime`)
 
 Hosted, token-authenticated agent surface for the Plant Virus Database Platform:
-a **43-tool** registry shared by a Streamable-HTTP **MCP server** (`/mcp`) and an
+a **66-tool** registry shared by a Streamable-HTTP **MCP server** (`/mcp`) and an
 in-product **LLM tool-calling loop** (`agent_loop.py`). It does not replace the
 existing systems; it wraps them:
 
@@ -36,6 +36,29 @@ Patterns borrowed from PhageAgent-MCP (reviewed 2026-12-18):
 <!-- tools:begin -->
 | Tool | Read-only | What it does |
 |---|---|---|
+| `seqkit_stats` | yes | Aggregate record counts and lengths; all_stats=true adds quartiles, N50/L50, gaps, GC and applicable FASTQ quality metrics |
+| `seqkit_validate` | yes | Check FASTA/FASTQ structure and quality lengths |
+| `seqkit_file_info` | yes | Size and SHA-256 of analyzed UTF-8 text |
+| `seqkit_report` | yes | Aggregate CSV and HTML reports; all_stats=true includes extended metrics |
+| `openalex_search_works` | yes | Search scholarly works by topic |
+| `openalex_get_work` | yes | Look up a work by DOI or OpenAlex W ID |
+| `openalex_citations` | yes | Find papers citing a DOI or W ID |
+| `openalex_references` | yes | Find references cited by a DOI or W ID |
+| `openalex_search_authors` | yes | Search OpenAlex author identities |
+| `openalex_get_author` | yes | Look up an OpenAlex A ID |
+| `openalex_venue_info` | yes | Find journals by name, ISSN or S ID |
+| `arxiv_search` | yes | Search arXiv preprint metadata |
+| `arxiv_get_papers` | yes | Look up preprints by bare arXiv IDs |
+| `crossref_get_work` | yes | Verify DOI metadata against Crossref |
+| `europepmc_search` | yes | Search Europe PMC for DOI and PMID metadata |
+| `pubmed_search` | yes | Search PubMed citations and return verified PMIDs |
+| `pubmed_fetch` | yes | Get PubMed bibliographic metadata by a single PMID |
+| `ols_terms` | yes | Find candidate ontology terms and IDs in EBI OLS |
+| `ols_ontologies` | yes | Look up EBI OLS ontology metadata by short code such as PO |
+| `pvdp_visual_evidence` | yes | Attributed symptom photos and descriptions by exact name |
+| `pvdp_dictionary` | yes | Dataset fields, keys and counting units |
+| `pvdp_output_guide` | yes | Expected workbench output files and columns, not job status |
+| `pvdp_dashboard` | yes | Precomputed platform record counts by scope and series |
 | `api_catalog` | yes | List datasets/doc endpoints; call first |
 | `dataset_query` | yes | Filter/search/sort/page any dataset |
 | `get_record` | yes | Fetch one record by primary key |
@@ -149,7 +172,7 @@ out = loop.run("Run end_to_end on this FASTA: >seq ...")          # stops for co
 | `tokens.py` | SQLite tokens: create/list/revoke/verify (owner-scoped), daily byte quota, CLI |
 | `tasks.py` | SQLite task store + single-thread worker (`TaskWorker`) with cancel checkpoints |
 | `registry.py` | Tool definitions, JSON-schema validation subset, MCP/OpenAI views, dispatch |
-| `pvdb_tools.py` | PVDB read tools (incl. aggregate/cohort/structures/similarity), analyze schema/plan/local-plan, `build_registry` (43 tools) |
+| `pvdb_tools.py` | PVDB read tools (incl. aggregate/cohort/structures/similarity), analyze schema/plan/local-plan, `build_registry` (66 tools) |
 | `task_service.py` | Multi-provider task lifecycle: analyze / taxablast / evolution / fold, idempotency, cancel, reply |
 | `similarity.py` | Async TaxaBLAST similarity search (`sim_<32hex>`, paged hits, 7-day retention) |
 | `mcp_http.py` | Streamable-HTTP MCP server + Bearer auth middleware (401/429, quota metering) |
@@ -190,3 +213,7 @@ Phases 1–4 are implemented in this tree; deployment steps are in `DEPLOY.md`.
 6. Provider adapters cover Analyze, TaxaBLAST, Evolution and folding; extend
    `task_service.py` / `TaskWorker` for future job families. `_submit_reply`
    semantics are documented on `reply_analysis` (stateless replay).
+
+## SeqKit detailed statistics
+
+The optional boolean all_stats follows [bio-mcp-seqkit](https://github.com/bio-mcp/bio-mcp-seqkit) and defaults to false. Both seqkit_stats and seqkit_report support it. Hosted MCP accepts complete text; Agent uses a 1-based current attachment number. Server paths are not accepted. GC is reported for DNA/RNA and quality fields only for FASTQ.

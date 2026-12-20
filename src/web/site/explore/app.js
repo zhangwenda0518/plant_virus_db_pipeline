@@ -23,6 +23,7 @@ try {
   }
   /* Value-column label: value_label (i = 1), value2_label, value3_label. */
   function vLabel(d, i) {
+    if (i === 2 && state.dim === 'host' && state.hostLevel !== 'species') return T('Host species', '宿主种数');
     return pick(d, "value" + (i > 1 ? i : "") + "_label") || (i < 2 ? T("Count", "数量") : "");
   }
   document.addEventListener("pvdb:langchange", function () { location.reload(); });
@@ -64,6 +65,7 @@ try {
                 status: "all", family: "", hostLevel: "species",
                 page: 1, pageSize: 50 };
   var payload = null;
+  var ctx, ui, figures;
 
   function currentRows() {
     var d = payload.dimensions[state.dim];
@@ -83,20 +85,29 @@ try {
     var p;
     try { p = new URLSearchParams(location.search); } catch (e) { return; }
     if (p.get("q")) state.q = p.get("q");
-    if (p.get("sort")) state.sort = p.get("sort");
-    if (p.get("rank")) state.rank = p.get("rank");
-    if (p.get("granularity")) state.granularity = p.get("granularity");
-    if (p.get("status")) state.status = p.get("status");
-    if (p.get("family")) state.family = p.get("family");
-    if (p.get("level")) state.hostLevel = p.get("level");
+    var sorts = ['value_desc', 'value_asc', 'name_asc'];
+    if (payload.dimensions[state.dim].value2_label_en) sorts.push('value2_desc');
+    if (state.dim === 'time') {
+      sorts.push('time_asc', 'time_desc'); state.sort = 'time_asc';
+      if (['year', 'decade', 'five_year'].includes(p.get('granularity'))) state.granularity = p.get('granularity');
+    }
+    if (sorts.includes(p.get('sort'))) state.sort = p.get('sort');
+    if (state.dim === 'taxonomy') {
+      if (['family', 'genus'].includes(p.get('rank'))) state.rank = p.get('rank');
+      state.family = p.get('family') || '';
+    }
+    if (state.dim === 'quarantine' && p.get('status')) state.status = p.get('status');
+    if (state.dim === 'host' && p.get('level')) state.hostLevel = p.get('level');
+    var page = Number(p.get('page'));
+    if (Number.isSafeInteger(page) && page > 0) state.page = page;
   }
 
   function writeUrlState() {
     if (!state.dim) return;
     var p = new URLSearchParams();
     if (state.q) p.set("q", state.q);
-    if (state.sort && state.sort !== "value_desc" &&
-        !(state.dim === "time" && state.sort === "time_asc")) p.set("sort", state.sort);
+    if (state.sort !== (state.dim === 'time' ? 'time_asc' : 'value_desc')) p.set('sort', state.sort);
+    if (state.page > 1) p.set('page', state.page);
     if (state.rank && state.rank !== "all" && !(state.dim === "taxonomy" && state.family)) {
       p.set("rank", state.rank);
     }
@@ -104,8 +115,10 @@ try {
     if (state.dim === "quarantine" && state.status !== "all") p.set("status", state.status);
     if (state.dim === "taxonomy" && state.family) p.set("family", state.family);
     if (state.dim === "host" && state.hostLevel !== "species") p.set("level", state.hostLevel);
+    var existing = new URLSearchParams(location.search);
+    ['embed', 'snapshot'].forEach(function (key) { if (existing.has(key)) p.set(key, existing.get(key)); });
     var qs = p.toString();
-    var url = location.pathname + (qs ? "?" + qs : "");
+    var url = location.pathname + (qs ? "?" + qs : "") + location.hash;
     try { history.replaceState(null, "", url); } catch (e) { /* noop */ }
   }
 
@@ -188,8 +201,9 @@ try {
   }
   function plotChart(id, traces, layout, config) {
     ensurePlotly().then(function () {
-      if (!document.getElementById(id)) return;
-      window.Plotly.newPlot(id, traces, layout, config);
+      if (!$id(id) || (id === 'chart' && !state.filtered.length)) return;
+      if (id === 'chart' && !layout.height) layout.height = isNarrow() ? 360 : 405;
+      return window.Plotly.newPlot(id, traces, layout, config);
     }).catch(function () {
       var el = document.getElementById(id);
       if (el) el.innerHTML = '<div class="notice" role="status">' + T("Chart unavailable. Reload this page to try again.", "图表暂时无法显示，请刷新页面重试。") + '</div>';
@@ -227,15 +241,16 @@ try {
       hovertemplate: "<b>%{label}</b><br>" + esc(unit) + ": %{value}<br>%{percent}<extra></extra>"
     };
     plotChart("chart", [trace], chartLayout({
-      margin: { l: 8, r: 150, t: 10, b: 10 },
-      legend: { orientation: "v", x: 1.02, y: 0.5, font: { size: 11 } },
+      margin: { l: 8, r: 12, t: 10, b: 10 },
+      legend: isNarrow() ? { orientation: 'h', x: 0, y: -0.05, font: { size: 11 } } :
+        { orientation: "v", x: 1.02, y: 0.5, font: { size: 12 } },
       annotations: [{
         text: "<b>" + fmt(total) + "</b><br><span style='font-size:11px;color:#5c6b62'>" + esc(unit) + "</span>",
         showarrow: false, font: { size: 20, color: "#1f6b4a" }
       }]
     }), { displayModeBar: false, responsive: true });
-    $id("chartNote").textContent = T("Hover a slice for counts; click a legend item to isolate it.",
-      "悬停查看数量；点击图例项可单独显示。");
+    $id('chartNote').textContent = T('Percentages use the sum of visible categories. Toggle a category in the legend to change the denominator.',
+      '占比以当前可见类别的合计数为分母。点击图例隐藏或显示类别时，分母随之变化。');
   }
 
   function _hierarchy(rows, parentOf, rootName, unit, groupLimit, leafLimit) {
@@ -310,14 +325,14 @@ try {
       textfont: { size: 11 },
       hovertemplate: "<b>%{customdata}</b><br>" + esc(opts.unit) + ": %{value}<extra></extra>"
     }], chartLayout({
-      height: isNarrow() ? 430 : 560,
+      height: isNarrow() ? 350 : 465,
       margin: { l: 10, r: 10, t: 10, b: 10 }
     }), { displayModeBar: false, responsive: true });
     $id("chartNote").textContent = isZh() ?
       "旭日图：内环 = " + opts.groupLabel + "，外环 = " + opts.leafLabel + "（每组前 " + (opts.leafLimit || 8) +
-      " 个，其余归入“其他”）。点击扇区放大，点击中心返回。" :
+      " 个，其余归入“其他”）。展示前 " + (opts.groupLimit || 12) + " 组，其余组另行合并。面积表示关联数，跨组不去重。" :
       "Sunburst: inner ring = " + opts.groupLabel + ", outer ring = " + opts.leafLabel + " (top " + (opts.leafLimit || 8) +
-      " per group; the rest are grouped as Other). Click a segment to zoom; click the centre to go back.";
+      " per group). Top " + (opts.groupLimit || 12) + " groups shown; remaining items and groups are pooled. Area counts links, not distinct species across groups.";
   }
 
   function renderTreemapFlat(rows, rootName, unit) {
@@ -348,7 +363,7 @@ try {
 
   function renderTaxonomyTreemap(d) {
     var rows = state.filtered;
-    if (state.rank === "genus") { renderBar(rows, d); return; }
+    if (state.rank === 'genus' || !rows.some(r => r.rank === 'family')) { renderBar(rows, d); return; }
     var fams = rows.filter(function (r) { return r.rank === "family"; })
       .sort(function (a, b) { return b.value - a.value; }).slice(0, 18);
     var famSet = {};
@@ -396,8 +411,8 @@ try {
       pathbar: { visible: true }
     }], chartLayout({ margin: { l: 4, r: 4, t: 4, b: 4 }, height: 500 }),
       { displayModeBar: false, responsive: true });
-    $id("chartNote").textContent = T("Family → genus treemap: area = species count. Click a family to drill into its genera.",
-      "科 → 属矩形树图：面积 = 物种数。点击某个科可下钻到其属。");
+    $id('chartNote').textContent = T('Area represents species counts. Showing up to 18 family labels by species count. Select a family to see available genera.',
+      '面积表示物种数，按此数量最多展示 18 个科标签。点击科可查看对应的属。');
   }
 
   function renderBubble(rows, d) {
@@ -434,27 +449,36 @@ try {
       "气泡大小 = 病毒数；横轴 = 证据记录数。悬停查看症状与精确数量。");
   }
 
-  function csvCell(v) {
-    var s = String(v == null ? "" : v);
-    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  // The export and the on-screen table share the same filtered rows, across pages.
+  function displayLabel(row) {
+    if (isZh() && state.dim === 'time' && /^\d{4}s$/.test(row.label)) return row.label.slice(0, 4) + ' 年代';
+    return row.label;
   }
 
-  function topTags(rows, n) {
-    var seen = {}, out = [];
-    rows.forEach(function (r) {
-      (r.tags || []).forEach(function (t) {
-        if (!t || /^unknown$/i.test(t) || seen[t] || out.length >= n) return;
-        seen[t] = 1; out.push(t);
-      });
-    });
-    return out;
+  function displaySub(row) {
+    if (isZh() && state.dim === 'time' && row.sub === '5-year period') return '五年期';
+    if (isZh() && state.dim === 'time' && /^\d{4}s$/.test(row.sub)) return row.sub.slice(0, 4) + ' 年代';
+    return row.sub || '';
+  }
+
+  function tableData(localized) {
+    var d = payload.dimensions[state.dim];
+    var secondary = state.dim === 'host' && state.hostLevel !== 'species' ? 'Host species' : d.value2_label_en;
+    var columns = localized ? [nameColumnLabel(state.dim), T('Group', '分组'), vLabel(d, 1), vLabel(d, 2), vLabel(d, 3)] :
+      ['label', 'sub', d.value_label_en || 'value', secondary, d.value3_label_en, 'tags', 'examples', 'href'];
+    var keep = columns.map((_, i) => i).filter(i => columns[i]);
+    return [keep.map(i => columns[i])].concat(state.filtered.map(function (r) {
+      var data = [localized ? displayLabel(r) : r.label, localized ? displaySub(r) : r.sub, r.value, r.value2, r.value3];
+      if (!localized) data.push((r.tags || []).join('; '), (r.examples || []).join('; '), r.href || '');
+      return keep.map(i => data[i]);
+    }));
   }
 
   function countLine(dim, d, totals) {
-    var n = d.rows.length;
-    if (dim === "country") return "<b>" + fmt(n) + "</b> " + T("countries / regions", "国家 / 地区");
+    var n = d.count == null ? d.rows.length : d.count;
+    if (dim === 'country') return '<b>' + fmt(n) + '</b> ' + T('labels', '个地理标签') + ' · ' + fmt(totals.countries) + ' ISO-3';
     if (dim === "time") return "<b>" + fmt(n) + "</b> " + T("years with records", "有记录年份");
-    if (dim === "host") return "<b>" + fmt(n) + "</b> " + T("host plants", "宿主植物");
+    if (dim === 'host') return esc(ui.hostScope());
     if (dim === "genome") return "<b>" + fmt(n) + "</b> " + T("molecule types", "分子类型");
     if (dim === "structure") return "<b>" + fmt(n) + "</b> " + T("structure classes", "结构类型");
     if (dim === "symptom") return "<b>" + fmt(n) + "</b> " + T("symptom labels", "症状标签");
@@ -464,16 +488,16 @@ try {
     if (dim === "vector") return "<b>" + fmt(n) + "</b> " + T("vector taxa", "媒介类群");
     if (dim === "transmission") return "<b>" + fmt(n) + "</b> " + T("transmission routes", "传播途径");
     if (dim === "control") return "<b>" + fmt(n) + "</b> " + T("control strategies", "防控策略");
-    if (dim === "quarantine") return "<b>" + fmt(totals.quarantine_viruses || n) + "</b> " +
-      T("quarantine viruses", "检疫病毒");
+    if (dim === "quarantine") return "<b>" + fmt(totals.quarantine_viruses ?? n) + "</b> " +
+      T("regulated species", "个受管制物种");
     return "<b>" + fmt(n) + "</b> entities";
   }
 
   function dimCount(dim, n) {
     n = n || 0;
-    if (dim === "country") return fmt(n) + " " + T("countries", "国家");
+    if (dim === 'country') return fmt(n) + ' ' + T('location labels', '地理标签');
     if (dim === "time") return fmt(n) + " " + T("years", "年");
-    if (dim === "host") return fmt(n) + " " + T("hosts", "宿主");
+    if (dim === 'host') return ui.hostScope();
     if (dim === "genome") return fmt(n) + " " + T("types", "类型");
     if (dim === "structure") return fmt(n) + " " + T("classes", "类");
     if (dim === "symptom") return fmt(n) + " " + T("labels", "标签");
@@ -510,91 +534,28 @@ try {
     }).join("");
   }
 
-  function renderHub() {
-    document.title = T("Virus Explorer · PVDP", "病毒浏览器 · PVDP");
-    var totals = payload.totals;
-    var stats = [
-      [T("Viruses (plant scope)", "病毒（植物病毒口径）"), totals.species],
-      [T("GenBank records (plant scope)", "GenBank 记录（植物病毒口径）"), totals.records],
-      [T("Years with records", "有记录年份"), totals.years], [T("Countries", "国家"), totals.countries],
-      [T("Host plants", "宿主植物"), totals.hosts], [T("Families (ICTV)", "科（ICTV）"), totals.families],
-      [T("Vectors", "媒介"), totals.vectors], [T("Symptoms", "症状"), totals.symptoms],
-      [T("Regulated species", "受管制物种"), totals.regulated]
-    ];
-    $id("stats").innerHTML = stats.map(function (s) {
-      return '<span class="stat"><b>' + fmt(s[1]) + "</b> " + esc(s[0]) + "</span>";
-    }).join("");
-    fetch("/data/site_stats.json", { cache: "no-cache" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (s) {
-        if (!s || !s.species || Number(s.species) === Number(totals.species)) { $id("statsNote").style.display = "none"; return; }
-        // The placeholder is already in the markup, so filling it moves nothing.
-        $id("statsNote").textContent = T(
-          "Explore counts use the plant-virus directory (" + fmt(totals.species) +
-            " species, " + fmt(totals.records) + " GenBank records); the portal reference set covers " +
-            fmt(s.species) + " species.",
-          "本页按植物病毒目录口径统计（" + fmt(totals.species) + " 个物种、" +
-            fmt(totals.records) + " 条 GenBank 记录）；门户参考集共 " + fmt(s.species) + " 个物种。");
-      })
-      .catch(function () {});
-
-    $id("cards").innerHTML = ORDER.map(function (dim) {
-      var d = payload.dimensions[dim], m = META[dim];
-      var tags = d.top_tags || topTags(d.rows, 3);
-      var zh = isZh();
-      var title = zh ? (d.title_zh || d.title_en) : d.title_en;
-      var desc = zh ? (d.desc_zh || d.desc_en) : d.desc_en;
-      return '<a class="card card-link" href="/explore/' + m.path + '" aria-label="' + esc(title) + '">' +
-        '<div class="ic" aria-hidden="true">' + m.icon + "</div>" +
-        "<h3>" + esc(title) + "</h3>" +
-        (zh ? "" : '<div class="zh" style="display:none">' + esc(d.title_zh || m.zh) + "</div>") +
-        '<p class="desc">' + esc(desc) + "</p>" +
-        '<div class="chips">' + tags.map(function (t) {
-          return '<span class="chip">' + esc(t) + "</span>";
-        }).join("") + "</div>" +
-        '<div class="count">' + countLine(dim, d, totals) + "</div>" +
-        '<span class="go">'+T("Explore","探索")+'</span>' +
-        "</a>";
-    }).join("") + profileCard(totals);
-    $id("generated").textContent = payload.generated_at || "";
-
-    /* Warm the Plotly cache as soon as the pointer or keyboard focus reaches a
-       tile, so the first dimension page opens with the library already cached. */
-    var warmed = false;
-    function warmPlotly() {
-      if (warmed) return;
-      warmed = true;
-      var l = document.createElement("link");
-      l.rel = "prefetch";
-      l.as = "script";
-      l.href = "/lib/plotly.min.js";
-      document.head.appendChild(l);
+  // Older /1 slices precede the terminology correction. Keep their numbers and
+  // timestamp unchanged while using the same labels as newly built snapshots.
+  function normalizeLabels(dims) {
+    if (dims.time) {
+      var d = dims.time;
+      d.value2_label_en = 'Species first recorded'; d.value2_label_zh = '库内首次记录物种数';
+      d.value3_label_en = 'Location labels'; d.value3_label_zh = '地理标签数';
+      d.desc_en = 'GenBank records and species first recorded in this snapshot, grouped by year, five years or decade.';
+      d.desc_zh = '按年、五年或十年查看 GenBank 记录与库内首次记录物种数。';
+      if (d.heatmap) {
+        d.heatmap.note_en = 'Earliest dated record per species, by decade. Top 15 family labels; remaining labels are grouped.';
+        d.heatmap.note_zh = '每个物种按最早有效年份归入对应年代。展示前 15 个科标签，其余合并。';
+      }
     }
-    var cardsBox = $id("cards");
-    if (cardsBox) {
-      cardsBox.addEventListener("mouseover", warmPlotly, { once: true });
-      cardsBox.addEventListener("focusin", warmPlotly, { once: true });
-      cardsBox.addEventListener("touchstart", warmPlotly, { passive: true, once: true });
+    if (dims.taxonomy) {
+      dims.taxonomy.desc_en = 'Family and genus labels in the directory, with species and record counts.';
+      dims.taxonomy.desc_zh = '目录中的科属标签及对应物种数和记录数。';
     }
-  }
-
-  // 12th tile: closes the 4x3 grid and routes hub visitors to the per-virus dossiers.
-  function profileCard(totals) {
-    var zh = isZh();
-    var title = T("Virus profiles", "病毒档案");
-    return '<a class="card card-link card-profile" href="/viruspage/" aria-label="' + esc(title) + '">' +
-      '<div class="ic" aria-hidden="true">🦠</div>' +
-      "<h3>" + esc(title) + "</h3>" +
-      (zh ? "" : '<div class="zh" style="display:none">' + esc("病毒档案") + "</div>") +
-      '<p class="desc">' + esc(T(
-        "Per-virus dossiers: genome maps, hosts, vectors, symptoms, regulation and literature, each with an AI summary.",
-        "单病毒档案：基因组图、宿主、媒介、症状、管控与文献，并附 AI 摘要。")) + "</p>" +
-      '<div class="chips">' + [T("Genome maps", "基因组图"), T("Host & vector", "宿主与媒介"), T("AI summary", "AI 摘要")].map(function (t) {
-        return '<span class="chip">' + esc(t) + "</span>";
-      }).join("") + "</div>" +
-      '<div class="count"><b>' + fmt(totals.species) + "</b> " + esc(T("virus dossiers", "份病毒档案")) + "</div>" +
-      '<span class="go">' + T("Open", "打开") + "</span>" +
-      "</a>";
+    if (dims.quarantine) {
+      dims.quarantine.value2_label_en = 'Status count';
+      dims.quarantine.value2_label_zh = '状态数';
+    }
   }
 
   function kpiValues(dim, d, totals) {
@@ -608,8 +569,8 @@ try {
     var inDb = [T("Viruses in database", "库内病毒"), totals.species];
     if (dim === "country") {
       return [
-        [T("Countries / regions", "国家 / 地区"), rows.length],
-        [T("Records", "记录数"), sum2],
+        [T('Location labels', '地理标签'), rows.length],
+        [T('Records with location', '有地理标签的记录'), sum2],
         [T("Country–virus regulated links", "国家–病毒管制关联"), sum3],
         inDb
       ];
@@ -617,15 +578,15 @@ try {
     if (dim === "time") {
       return [
         [T("Years with records", "有记录年份"), totals.years || rows.length],
-        [T("Records", "记录数"), sum1],
-        [T("New viruses", "新病毒"), sum2],
+        [T('Dated records', '有有效年份的记录'), sum1],
+        [T('Species first recorded', '库内首次记录物种数'), sum2],
         [T("Span", "跨度"), (totals.year_min || "—") + "–" + (totals.year_max || "—")]
       ];
     }
     if (dim === "taxonomy") {
       return [
-        [T("Families", "科"), rows.filter(function (r) { return r.rank === "family"; }).length],
-        [T("Genera", "属"), rows.filter(function (r) { return r.rank === "genus"; }).length],
+        [T("Family labels", "科标签"), rows.filter(function (r) { return r.rank === "family"; }).length],
+        [T("Genus labels", "属标签"), rows.filter(function (r) { return r.rank === "genus"; }).length],
         [T("Records", "记录数"), totals.records],
         inDb
       ];
@@ -640,7 +601,7 @@ try {
     }
     if (dim === "quarantine") {
       return [
-        [T("Quarantine viruses", "检疫病毒"), rows.length],
+        [T('Regulated species', '受管制物种'), rows.length],
         [T("Jurisdiction links", "辖区关联"), sum1],
         [T("Status links", "状态关联"), sum2],
         inDb
@@ -652,8 +613,8 @@ try {
         family: T("Host families", "宿主科"), order: T("Host orders", "宿主目")
       }[state.hostLevel] || T("Hosts", "宿主");
       return [
-        [lvl, rows.length],
-        [T("Virus–host links", "病毒–宿主关联"), sum1],
+        [lvl + T(' shown', '（展示）'), rows.length],
+        [T('Links in displayed subset', '所示子集内的关联'), sum1],
         [T("Host species in database", "库内宿主"), totals.hosts],
         inDb
       ];
@@ -696,7 +657,8 @@ try {
   function renderBar(rows, d, opts) {
     opts = opts || {};
     var narrow = isNarrow();
-    var top = rows.slice(0, 22).slice().reverse();
+    var top = rows.slice(0, 22).reverse();
+    var positions = top.map(function (_, i) { return i; });
     var labels = top.map(function (r) {
       var lab = r.label;
       if (r.sub && (state.dim === "symptom" || state.dim === "transmission")) {
@@ -709,35 +671,37 @@ try {
     var trace = {
       type: "bar", orientation: "h",
       x: top.map(function (r) { return r.value; }),
-      y: labels,
+      y: positions,
       marker: opts.colorByRatio ? {
         color: top.map(function (r) { return r.value ? (Number(r.value2) || 0) / r.value : 0; }),
         colorscale: [[0, "#dcefe2"], [0.5, "#57b07e"], [1, "#1f6b4a"]],
-        showscale: true,
+        showscale: !narrow,
         colorbar: { title: T("Relations / virus", "关系数 / 病毒"), thickness: 10, len: 0.65 },
         line: { color: "#1f6b4a", width: 0.4 }
       } : { color: "#2f8f63", line: { color: "#1f6b4a", width: 0.4 } },
-      customdata: top.map(function (r) { return r.value2; }),
+      customdata: top.map(function (r) { return [displayLabel(r), r.value2]; }),
       text: top.map(function (r) { return fmt(r.value); }),
       textposition: "outside",
       cliponaxis: false,
-      hovertemplate: "<b>%{y}</b><br>" + esc(vLabel(d, 1)) + ": %{x}" +
-        (opts.colorByRatio ? "<br>" + esc(v2) + ": %{customdata}" : "") + "<extra></extra>"
+      hovertemplate: "<b>%{customdata[0]}</b><br>" + esc(vLabel(d, 1)) + ": %{x}" +
+        (opts.colorByRatio ? "<br>" + esc(v2) + ": %{customdata[1]}" : "") + "<extra></extra>"
     };
     plotChart("chart", [trace], {
-      margin: { l: narrow ? 118 : 230, r: narrow ? 16 : 40, t: 8, b: 30 },
+      height: Math.max(280, top.length * 24 + 62),
+      margin: { l: narrow ? 114 : 230, r: narrow ? 32 : 40, t: 8, b: 48 },
       xaxis: { title: vLabel(d, 1), gridcolor: "#edf3ee", zeroline: false },
-      yaxis: { tickfont: { size: narrow ? 10 : 11 } },
+      // A truncated label is not a unique category. Keep each bar on its own row.
+      yaxis: { tickmode: 'array', tickvals: positions, ticktext: labels, showgrid: false,
+               zeroline: false, tickfont: { size: narrow ? 10 : 11 } },
       paper_bgcolor: "rgba(0,0,0,0)",
       plot_bgcolor: "rgba(0,0,0,0)",
       bargap: 0.25
     }, { displayModeBar: false, responsive: true });
-    if (opts.colorByRatio) {
-      $id("chartNote").textContent = T("Bar length = viruses; colour = relations per virus. Hover for both counts.",
-        "条形长度 = 病毒数；颜色 = 每个病毒的关系数。悬停查看两项数量。");
-      return;
-    }
-    $id("chartNote").textContent = isZh() ? ("按" + (pick(d, "value_label") || "数量") + "排序的前 " + top.length + " / " + rows.length + " 个条目。") : ("Top " + top.length + " of " + rows.length + " entities by " + (d.value_label_en || "count") + ".");
+    var scope = T('First ' + top.length + ' of ' + rows.length + ' entries in the current table order. Bar length: ' + vLabel(d, 1) + '.',
+      '按表格当前排序展示前 ' + top.length + ' / ' + rows.length + ' 个条目。条形长度：' + vLabel(d, 1) + '。');
+    if (opts.colorByRatio) scope += T(' Colour = relations per virus. Hover for both counts.',
+      ' 颜色 = 每个病毒的关系数。悬停查看两项数量。');
+    $id('chartNote').textContent = scope;
   }
 
   function renderTimeChart(rows, d) {
@@ -745,9 +709,9 @@ try {
       return (a.sort_key || 0) - (b.sort_key || 0);
     });
     var x = ordered.map(function (r) { return r.sort_key; });
-    var labels = ordered.map(function (r) { return r.label; });
+    var labels = ordered.map(function (r) { return displayLabel(r); });
     var records = ordered.map(function (r) { return r.value; });
-    var newViruses = ordered.map(function (r) { return r.value2; });
+    var firstRecords = ordered.map(function (r) { return r.value2; });
     var traces = [
       {
         type: "bar", name: vLabel(d, 1) || T("Records", "记录数"),
@@ -761,32 +725,32 @@ try {
         customdata: labels, yaxis: "y"
       },
       {
-        type: "scatter", mode: "lines+markers", name: vLabel(d, 2) || T("New viruses", "新病毒"),
-        x: x, y: newViruses,
-        line: { color: "#a01a1a", width: 2.2, shape: "spline", smoothing: 0.6 },
+        type: "scatter", mode: "lines+markers", name: vLabel(d, 2),
+        x: x, y: firstRecords,
+        line: { color: "#a01a1a", width: 2.2, shape: "linear" },
         marker: { size: 4.5, color: "#a01a1a", line: { color: "#ffffff", width: 0.8 } },
         fill: "tozeroy", fillcolor: "rgba(160,26,26,0.06)",
-        hovertemplate: T("<b>%{customdata}</b><br>New viruses: %{y}<extra></extra>", "<b>%{customdata}</b><br>新病毒: %{y}<extra></extra>"),
+        hovertemplate: '<b>%{customdata}</b><br>' + vLabel(d, 2) + ': %{y}<extra></extra>',
         customdata: labels, yaxis: "y2"
       }
     ];
     plotChart("chart", traces, chartLayout({
-      margin: { l: 50, r: 56, t: 14, b: 42 },
+      margin: { l: 55, r: 59, t: 55, b: 45 },
       xaxis: {
-        title: T("Year", "年份"), gridcolor: "#edf3ee", zeroline: false,
+        title: state.granularity === 'year' ? T('Year', '年份') : T('Period start year', '时间段起始年份'),
+        gridcolor: "#edf3ee", zeroline: false, tickformat: 'd',
         rangeslider: { visible: true, thickness: 0.07, bgcolor: "#f4faf6" }
       },
       yaxis: { title: vLabel(d, 1) || T("Records", "记录数"), gridcolor: "#edf3ee", zeroline: false },
-      yaxis2: { title: vLabel(d, 2) || T("New viruses", "新病毒"), overlaying: "y",
+      yaxis2: { title: vLabel(d, 2), overlaying: "y",
                 side: "right", showgrid: false, zeroline: false },
-      legend: { orientation: "h", y: 1.14, x: 0, font: { size: 11 } },
+      legend: { orientation: 'h', y: 1.04, yanchor: 'bottom', x: 0, font: { size: 11 } },
       hovermode: "x unified"
     }), { displayModeBar: false, responsive: true });
-    $id("chartNote").textContent = isZh() ?
-      ordered.length + " 个时间段 · " +
-      (rows.length ? "最早 " + ordered[0].label + " 至最晚 " + ordered[ordered.length - 1].label : "") :
-      ordered.length + " time periods · " +
-      (rows.length ? "earliest " + ordered[0].label + " to latest " + ordered[ordered.length - 1].label : "");
+    var span = state.granularity === 'decade' ? (r => r.sub) : (r => r.label);
+    var bounds = span(ordered[0]) + (ordered.length > 1 ? ' → ' + span(ordered[ordered.length - 1]) : '');
+    $id('chartNote').textContent = bounds + T(' · Bars (left): GenBank records. Line (right): species first recorded. The final year in the snapshot may be incomplete.',
+      ' · 柱形（左轴）：GenBank 记录数。折线（右轴）：库内首次记录物种数。快照末年可能不完整。');
   }
 
   function actionFor(dim, r) {
@@ -845,14 +809,14 @@ try {
     var slice = rows.slice(start, start + size);
     var cols = tableColumns(state.dim, d);
     var head = "<thead><tr>" + cols.map(function (c) {
-      return "<th>" + esc(c.label) + "</th>";
+      return '<th scope="col">' + esc(c.label) + '</th>';
     }).join("") + "</tr></thead>";
 
     var body = slice.map(function (r, i) {
       var abs = start + i;
       var nameLabel = cols[1].label;
-      var name = '<div class="name">' + esc(r.label) +
-        (r.sub ? '<span class="sub">' + esc(r.sub) + "</span>" : "") +
+      var name = '<div class="name">' + esc(displayLabel(r)) +
+        (r.sub ? '<span class="sub">' + esc(displaySub(r)) + "</span>" : "") +
         (r.flag ? '<span class="chip muted flag">' +
           esc(isZh() && r.flag_zh ? r.flag_zh : r.flag) + "</span>" : "") +
         coverageBadges(r) + "</div>";
@@ -883,7 +847,7 @@ try {
       return '<tr data-idx="' + abs + '">' + cols.map(function (c) { return cells[c.k]; }).join("") + "</tr>";
     }).join("");
 
-    var pager = pages > 1 ? '<div class="pager" role="navigation" aria-label="Table pages">' +
+    var pager = pages > 1 ? '<div class="pager" role="navigation" aria-label="' + T('Table pages', '表格分页') + '">' +
       '<button type="button" class="btn" data-page="prev"' + (state.page <= 1 ? " disabled" : "") + ">" +
         T("← Prev", "← 上一页") + "</button>" +
       '<span class="pageinfo">' + (start + 1) + "–" + Math.min(start + size, total) +
@@ -932,7 +896,7 @@ try {
     Array.prototype.forEach.call(document.querySelectorAll("#tableWrap [data-page]"), function (btn) {
       btn.addEventListener("click", function () {
         state.page += btn.getAttribute("data-page") === "next" ? 1 : -1;
-        renderTable();
+        renderTable(); writeUrlState();
         var wrap = $id("tableWrap");
         if (wrap && wrap.scrollIntoView) {
           var reduce = false;
@@ -960,8 +924,8 @@ try {
         T("Show " + nGen + " genera", "查看 " + nGen + " 个属") + "</button>";
     }
     box.innerHTML =
-      "<h3>" + esc(r.label) + "</h3>" +
-      '<div class="meta">' + esc(r.sub || "") + "</div>" +
+      "<h3>" + esc(displayLabel(r)) + "</h3>" +
+      '<div class="meta">' + esc(displaySub(r)) + "</div>" +
       '<div class="tags">' +
         '<span class="chip">' + esc(vLabel(d, 1)) + ": " + fmt(r.value) + "</span>" +
         (d.value2_label_en ? '<span class="chip">' + esc(vLabel(d, 2)) + ": " + fmt(r.value2) + "</span>" : "") +
@@ -984,6 +948,7 @@ try {
         state.family = r.label;
         state.rank = "genus";
         state.sort = "value_desc";
+        $id('sort').value = state.sort;
         var rf = $id("rankFilter");
         if (rf) rf.value = "genus";
         box.hidden = true;
@@ -993,7 +958,7 @@ try {
     box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function applyFilters() {
+  function applyFilters(restorePage) {
     var q = state.q.toLowerCase();
     var all = currentRows();
     var rows = all.slice();
@@ -1030,11 +995,24 @@ try {
       return (b.value - a.value) || String(a.label).localeCompare(String(b.label));
     });
     state.filtered = rows;
-    state.page = 1;
+    if (restorePage !== true) state.page = 1;
     renderTable();
+    $id('csvBtn').disabled = !rows.length;
     $id("resultMeta").textContent = rows.length + " / " + all.length + T(" entities", " 个条目");
     var d = payload.dimensions[state.dim];
-    if (state.dim === "country") {
+    // Use the active slice even when a deep link initially selects another rank or period.
+    $id('dataNote').textContent = T(fmt(all.length) + ' rows before filtering. Snapshot: ',
+      '筛选前共 ' + fmt(all.length) + ' 行。数据快照：') + ui.fmtStamp;
+    var secondary = $id('sort').querySelector('[value="value2_desc"]');
+    if (secondary && d.value2_label_en) {
+      secondary.removeAttribute('data-i18n');
+      secondary.textContent = T('Sort: ', '排序：') + vLabel(d, 2) + ' ↓';
+    } else if (secondary) secondary.remove();
+    if (!rows.length && !window.PVDB_GEO_PANEL) {
+      if (window.Plotly && $id('chart').data) window.Plotly.purge('chart');
+      $id('chart').innerHTML = '<div class="empty">' + T('No chart data for these filters.', '当前筛选条件无数据。') + '</div>';
+      $id('chartNote').textContent = '';
+    } else if (state.dim === "country") {
       /* /explore/countries/ uses the richer geoview component (flat map + globe). */
       if (!window.PVDB_GEO_PANEL) renderMap(rows);
     }
@@ -1078,7 +1056,9 @@ try {
     });
     else if (state.dim === "control") renderBar(rows, d, { colorByRatio: true });
     else renderBar(rows, d);
-    renderMatrix(d);
+    if (restorePage === true) renderMatrix(d);
+    if (ctx.updateScope) ctx.updateScope();
+    if (ctx.refreshChartSource) ctx.refreshChartSource();
     renderActiveFilters();
     writeUrlState();
   }
@@ -1114,7 +1094,7 @@ try {
     }
     el.innerHTML = parts.map(function (p, i) {
       return '<span class="chip active-chip">' + esc(p.label) +
-        '<button type="button" data-i="' + i + '" aria-label="Clear">×</button></span>';
+        '<button type="button" data-i="' + i + '" aria-label="' + T('Clear ', '清除：') + esc(p.label) + '">×</button></span>';
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll("button"), function (b) {
       b.addEventListener("click", function () {
@@ -1156,7 +1136,7 @@ try {
     plotChart("familyHeatmap", [{
       type: "heatmap", x: m.x, y: m.y, z: m.z,
       colorscale: [[0, "#f2f8f3"], [0.35, "#b9dcc4"], [1, "#1f6b4a"]],
-      hovertemplate: "<b>%{y} · %{x}</b><br>" + T("New viruses", "新出现病毒") + ": %{z}<extra></extra>",
+      hovertemplate: "<b>%{y} · %{x}</b><br>" + vLabel(d, 2) + ": %{z}<extra></extra>",
       colorbar: { title: T("Species", "物种"), thickness: 10, len: 0.7 }
     }], chartLayout({
       height: Math.max(460, 28 * m.y.length + 140),
@@ -1185,12 +1165,6 @@ try {
       state.hostLevel = e.target.value;
       updateKpis();
       applyFilters();
-      var note = $id("dataNote");
-      if (note) {
-        note.textContent = isZh() ?
-          "已加载 " + currentRows().length + " 行数据，构建于 " + (payload.generated_at || "最近一次构建") + "。" :
-          currentRows().length + " rows loaded from " + (payload.generated_at || "the latest build") + ".";
-      }
     });
   }
 
@@ -1257,11 +1231,6 @@ try {
       return '<div class="kpi"><b>' + fmt(k[1]) + "</b><span>" + esc(k[0]) + "</span></div>";
     }).join("");
     renderDimNav();
-    $id("dataNote").textContent = isZh() ?
-      "已加载 " + d.rows.length + " 行数据，构建于 " + (payload.generated_at || "最近一次构建") + "。" :
-      d.rows.length + " rows loaded from " + (payload.generated_at || "the latest build") + ".";
-    var gen = $id("generated");
-    if (gen) gen.textContent = payload.generated_at || "—";
 
     if (dim === "taxonomy") {
       $id("rankFilterWrap").hidden = false;
@@ -1299,9 +1268,6 @@ try {
           state.sort = "time_asc";
           $id("sort").value = "time_asc";
           applyFilters();
-          $id("dataNote").textContent = isZh() ?
-            "已加载 " + currentRows().length + " 个时间段，构建于 " + (payload.generated_at || "最近一次构建") + "。" :
-            currentRows().length + " periods loaded from " + (payload.generated_at || "the latest build") + ".";
         });
       }
       var sortSel = $id("sort");
@@ -1312,7 +1278,6 @@ try {
           opt.value = pair[0]; opt.textContent = pair[1];
           sortSel.insertBefore(opt, sortSel.firstChild);
         });
-      if (state.sort === "value_desc") state.sort = "time_asc";
       sortSel.value = state.sort;
     } else {
       var sortSel2 = $id("sort");
@@ -1333,46 +1298,19 @@ try {
         applyFilters();
       }, 150);
     });
-    $id("csvBtn").addEventListener("click", function () {
-      var d2 = payload.dimensions[state.dim];
-      var cols = ["label", "sub", "value", "value2", "value3", "tags", "examples", "href"];
-      var lines = [["label", "sub", d2.value_label_en || "value",
-                    d2.value2_label_en || "value2", d2.value3_label_en || "value3",
-                    "tags", "examples", "href"].join(",")];
-      state.filtered.forEach(function (r) {
-        lines.push([r.label, r.sub, r.value, r.value2, r.value3,
-                    (r.tags || []).join("; "), (r.examples || []).join("; "), r.href || ""]
-                    .map(csvCell).join(","));
-      });
-      var blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
-      var a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "explore-" + state.dim + ".csv";
-      document.body.appendChild(a); a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 100);
-    });
-
-    applyFilters();
-    if (dim === "time") renderFamilyHeatmap(d);
-  }
-
-  function adaptHub(h) {
-    var out = { generated_at: h.generated_at, totals: h.totals || {}, dimensions: {} };
-    ORDER.forEach(function (k) {
-      var x = (h.dimensions && h.dimensions[k]) || {};
-      out.dimensions[k] = {
-        title_en: x.title_en || "", title_zh: x.title_zh || "",
-        desc_en: x.desc_en || "", desc_zh: x.desc_zh || "",
-        rows: new Array(x.count || 0),
-        top_tags: x.top_tags || []
-      };
-    });
-    return out;
+    ctx.flush = function () {
+      clearTimeout(timer);
+      if (q.value.trim() !== state.q) { state.q = q.value.trim(); applyFilters(); }
+    };
+    $id('csvBtn').addEventListener('click', function () { ctx.flush(); ui.exportTable('csv'); });
+    applyFilters(true);
+    if (dim === 'time') renderFamilyHeatmap(d);
+    figures.installDimensions();
   }
 
   function boot() {
     var dim = pageKey();
-    if (dim) ensurePlotly();
+    if (dim && !window.PVDB_GEO_PANEL) ensurePlotly().catch(function () {});
     fetch(dim ? DIM_URL + dim + ".json" : HUB_URL, { cache: "no-cache" })
       .then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1387,18 +1325,24 @@ try {
         });
       })
       .then(function (data) {
+        payload = data;
+        normalizeLabels(data.dimensions);
+        state.dim = dim;
         if (dim) {
-          payload = data;
           readUrlState();
-          renderDimension(dim);
-          return;
+          $id('title').textContent = pick(payload.dimensions[dim], 'title');
         }
-        var t = data && data.dimensions && data.dimensions.taxonomy;
-        var isFull = !!(t && !("top_tags" in t) && Array.isArray(t.rows) && t.rows.length);
-        payload = isFull ? data : adaptHub(data);
-        renderHub();
+        ctx = { T, esc, fmt, isZh, $id, payload, state, META, ORDER, countLine, getTable: tableData };
+        ui = window.PVExploreResearch(ctx);
+        figures = window.PVExploreFigures(ctx, ui);
+        if (dim) renderDimension(dim);
+        else window.PVExploreHub(ctx, ui, figures);
       })
       .catch(function (err) {
+        console.error('Explore:', err);
+        if ($id('overview')) $id('overview').hidden = true;
+        if ($id('stats')) { $id('stats').setAttribute('aria-busy', 'false'); $id('stats').textContent = ''; }
+        if (dim) $id('title').textContent = T('Virus Explorer', '病毒浏览器');
         var host = $id("cards") || $id("tableWrap") || document.body;
         host.innerHTML = '<div class="notice" role="alert">' +
           T("The topic index is unavailable. Please reload the page or try again later.",

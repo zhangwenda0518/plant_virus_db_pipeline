@@ -33,12 +33,12 @@ MAX_OWNER_UPLOADS = 300
 TEXT_EXTS = {
     ".txt", ".text", ".md", ".markdown", ".csv", ".tsv", ".tab", ".json", ".jsonl",
     ".yaml", ".yml", ".xml", ".log", ".ini", ".cfg",
-    ".fasta", ".fa", ".fna", ".ffn", ".faa", ".frn", ".fas", ".seq", ".aln",
+    ".fastq", ".fq", ".fasta", ".fa", ".fna", ".ffn", ".faa", ".frn", ".fas", ".seq", ".aln",
     ".phy", ".nex", ".nexus", ".nwk", ".newick", ".tree",
     ".gb", ".gbk", ".genbank", ".gff", ".gff3", ".gtf", ".bed", ".vcf",
     ".sam", ".paf", ".out", ".tsv.txt",
 }
-DOC_EXTS = {".pdf", ".docx"}
+DOC_EXTS = {".pdf", ".docx", ".xlsx"}
 ALLOWED_EXTS = TEXT_EXTS | DOC_EXTS
 
 
@@ -96,11 +96,36 @@ def _decode_text(data: bytes) -> str:
     raise UploadError("could not decode text file", 400, "unsupported_encoding")
 
 
+DOCX_MAX_ENTRIES = 200
+DOCX_MAX_ENTRY_BYTES = 10 * 1024 * 1024
+DOCX_MAX_TOTAL_BYTES = 20 * 1024 * 1024
+DOCX_MAX_RATIO = 200
+
+
 def _extract_docx(data: bytes) -> str:
     try:
-        zf = zipfile.ZipFile(io.BytesIO(data))
-        with zf:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            infos = zf.infolist()
+            if len(infos) > DOCX_MAX_ENTRIES:
+                raise UploadError("DOCX has too many entries", 413, "docx_limit")
+            total = 0
+            for info in infos:
+                if info.flag_bits & 1:
+                    raise UploadError("Encrypted DOCX files are not supported", 400, "invalid_docx")
+                size = max(0, int(info.file_size or 0))
+                compressed = max(0, int(info.compress_size or 0))
+                if size > DOCX_MAX_ENTRY_BYTES:
+                    raise UploadError("DOCX entry exceeds decompression limit", 413, "docx_limit")
+                total += size
+                if total > DOCX_MAX_TOTAL_BYTES:
+                    raise UploadError("DOCX exceeds total decompression limit", 413, "docx_limit")
+                if size > 256 * 1024 and (compressed <= 0 or size > compressed * DOCX_MAX_RATIO):
+                    raise UploadError("DOCX compression ratio is invalid", 413, "docx_limit")
             raw = zf.read("word/document.xml")
+            if len(raw) > DOCX_MAX_ENTRY_BYTES:
+                raise UploadError("DOCX entry exceeds decompression limit", 413, "docx_limit")
+    except UploadError:
+        raise
     except Exception:
         raise UploadError("invalid DOCX file", 400, "invalid_docx")
     xml = raw.decode("utf-8", "replace")
@@ -175,6 +200,8 @@ def _extract_pdf(data: bytes) -> str:
 
 
 def _detect_kind(ext: str, text: str) -> str:
+    if ext in {".fq", ".fastq"}:
+        return "fastq"
     if ext == ".pdf":
         return "pdf"
     if ext == ".docx":
@@ -190,6 +217,95 @@ def _detect_kind(ext: str, text: str) -> str:
     return "text"
 
 
+def _xlsx_tables(data):
+    """Read cached scalar cells only. Never execute macros or formulas."""
+    import posixpath
+    try:
+        from defusedxml.ElementTree import fromstring
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            entries=z.infolist()
+            if len(entries)>600 or sum(f.file_size for f in entries)>20*1024*1024 or any(
+                    f.flag_bits&1 or f.file_size>10*1024*1024 or 'vbaproject' in f.filename.lower() for f in entries):
+                raise UploadError('Workbook exceeds limits, encrypted or contains macros',413)
+            def xml(path):
+                return fromstring(z.read(path),forbid_dtd=True)
+            def rich(node):
+                return ''.join(t.text or '' for t in node.iter() if t.tag.split('}')[-1]=='t')
+            strings=[rich(e) for e in xml('xl/sharedStrings.xml')] if 'xl/sharedStrings.xml' in z.namelist() else []
+            links={r.get('Id'):r.get('Target','') for r in xml('xl/_rels/workbook.xml.rels') if r.get('TargetMode')!='External'}
+            sheets=xml('xl/workbook.xml').findall('.//{*}sheet')
+            if not 1<=len(sheets)<=32:
+                raise UploadError('Workbook must contain 1–32 sheets')
+            budget=0
+            for sheet in sheets:
+                if sheet.get('state','visible')!='visible':continue
+                rid=next(v for k,v in sheet.attrib.items() if k.endswith('}id'))
+                path=posixpath.normpath(posixpath.join('xl',links[rid])).lstrip('/')
+                if not path.startswith('xl/worksheets/'):continue
+                rows=[]; formulas=0
+                for row in xml(path).iterfind('.//{*}sheetData/{*}row'):
+                    values=[]
+                    for cell in row.findall('{*}c'):
+                        letter=re.match('[A-Z]{1,3}',cell.get('r','')); pos=0
+                        for c in (letter.group() if letter else ''):pos=pos*26+ord(c)-64
+                        pos=pos or len(values)+1
+                        if pos>256 or pos<=len(values):raise UploadError('Invalid cell order or more than 256 columns')
+                        values.extend(['']*(pos-len(values)))
+                        val=cell.findtext('{*}v',''); kind=cell.get('t')
+                        if cell.find('{*}f') is not None:formulas+=1
+                        if kind=='s':
+                            if not val.isdigit():raise UploadError('Invalid shared string')
+                            val=strings[int(val)]
+                        elif kind=='inlineStr':val=rich(cell)
+                        budget+=len(val)+1
+                        if budget>3000000:raise UploadError('Expanded worksheet too large',413)
+                        values[-1]=val
+                    if any(values):rows.append(values)
+                    if len(rows)>10001:raise UploadError('Over 10,000 data rows per sheet',413)
+                if rows:yield sheet.get('name','Sheet'),rows,formulas
+    except UploadError:
+        raise
+    except Exception as exc:
+        raise UploadError('Unreadable XLSX workbook',400,'invalid_workbook') from exc
+
+
+def _table_report(ext,data):
+    import csv
+    if ext=='.xlsx':
+        tables=_xlsx_tables(data)
+    else:
+        rows=[]
+        try:
+            for row in csv.reader(io.StringIO(_decode_text(data)),delimiter=',' if ext=='.csv' else '\t'):
+                if len(row)>256 or len(rows)>=10001:return [],None
+                if any(row):rows.append(row)
+        except csv.Error:
+            return [],None
+        tables=[('Table',rows,0)] if rows else []
+    summaries=[]; extracted=io.StringIO();writer=csv.writer(extracted,delimiter='\t',lineterminator='\n')
+    for name,rows,formulas in tables:
+        width=max(map(len,rows)); headers=[v.strip() for v in rows[0]]; n=len(rows)-1
+        if width*(n+1)>500000:
+            if ext!='.xlsx':return [],None
+            raise UploadError('Worksheet too sparse or large',413)
+        empty=[0]*width;seen=set();duplicates=odd=0
+        for r in rows[1:]:
+            # XLSX omits empty trailing cells; only extra columns extend its header.
+            odd+=len(r)>len(headers) if ext=='.xlsx' else len(r)!=len(headers)
+            norm=tuple(v.strip() for v in r)+('',)*(width-len(r))
+            duplicates+=norm in seen;seen.add(norm)
+            for i,v in enumerate(norm):empty[i]+=not v
+        summaries.append(dict(sheet=name,rows=n,columns=width,missing=sum(empty),duplicates=duplicates,
+                     irregular=odd,formulas=formulas,empty_headers=width-sum(bool(v) for v in headers),
+                     repeated_headers=sum(bool(h) for h in headers)-len(set(headers)-{''}),
+                     missing_columns=[dict(field=(headers[i] if i<len(headers) else '')[:80] or '#'+str(i+1),missing=v)
+                                      for i,v in enumerate(empty) if v][:20]))
+        if ext=='.xlsx':
+            writer.writerow(['Sheet',name,'data_rows',n,'missing',sum(empty),'duplicates',duplicates,'formula_cells',formulas])
+            writer.writerows(rows)
+    return summaries,extracted.getvalue()
+
+
 def extract_upload(filename: str, data: bytes, mime: str = "") -> Dict[str, Any]:
     name = clean_filename(filename)
     if not data:
@@ -201,7 +317,11 @@ def extract_upload(filename: str, data: bytes, mime: str = "") -> Dict[str, Any]
         raise UploadError(
             "unsupported file type %s (allowed: %s)" % (ext or "(none)", ", ".join(allowed_extensions()[:16]) + ", …"),
             415, "unsupported_file_type")
-    if ext == ".pdf":
+    quality = []
+    if ext in {'.csv','.tsv','.tab','.xlsx'}:
+        quality,converted = _table_report(ext,data)
+        text = converted if ext=='.xlsx' else _decode_text(data)
+    elif ext == ".pdf":
         text = _extract_pdf(data)
     elif ext == ".docx":
         text = _extract_docx(data)
@@ -218,7 +338,8 @@ def extract_upload(filename: str, data: bytes, mime: str = "") -> Dict[str, Any]
         "filename": name,
         "ext": ext,
         "mime": str(mime or "")[:120],
-        "kind": _detect_kind(ext, text),
+        "kind": 'xlsx' if ext=='.xlsx' else _detect_kind(ext, text),
+        "quality":quality,
         "size": len(data),
         "text_content": text,
         "text_chars": len(text),
@@ -329,6 +450,8 @@ class UploadStore:
             row = conn.execute("SELECT * FROM agent_uploads WHERE id=?", (fid,)).fetchone()
         meta = public_upload_meta(row)
         meta["preview"] = info["text_content"][:500]
+        if info.get('quality'):
+            meta['quality']=info['quality']
         return meta
 
     def get(self, owner: str, file_id: str, include_text: bool = False) -> Dict[str, Any]:

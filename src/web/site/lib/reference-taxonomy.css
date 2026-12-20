@@ -248,3 +248,34 @@
 .rt-node[data-rank="species"] > .rt-row { padding: 2px 5px; }
 .rt-node[data-rank="species"] .rt-name { font-size: 12px; }
 .rt-node[data-rank="species"] .rt-rank { color: #b3c0ca; font-size: 8px; }
+
+/* Both sequence browsers have the same control hierarchy. */
+@media screen {
+  .ref-shell .topbar .seq-toggle { border: 1px solid #bdcedd; border-radius: 8px; }
+  .ref-shell .seq-toggle .seq-btn {
+    color: #20516b; min-height: 36px; padding: 7px 14px;
+    font: 600 13px/1.35 var(--pv-ui,system-ui); white-space: nowrap;
+  }
+  .ref-shell .seq-toggle .seq-btn.active { background: #00766e; color: #fff; }
+  .ref-shell .seq-toggle .seq-btn:not(.active):hover { background: #e6f6f3; }
+  .ref-shell .topbar .seq-btn:focus-visible { outline-offset: -3px; outline-color: #50c5b8; }
+  .ref-shell #toolbar button,.ref-shell #table_wrapper .dt-buttons > button.dt-button {
+    border: 1px solid #c2d6e3; background: white; box-shadow: none; border-radius: 7px;
+    padding: 7px 12px !important; color: #1c4867; min-height: 36px;
+    font: 600 13px/1.35 var(--pv-ui,system-ui); cursor: pointer;
+  }
+  .ref-shell #toolbar button:hover,.ref-shell #table_wrapper .dt-buttons > button.dt-button:hover {
+    color: #005e56; border-color: #85c3b9; background: #e8f6f4;
+  }
+  .ref-shell .topbar #segGroupToggleWrap { min-height: 36px; padding-inline: 10px; box-sizing: border-box; border-radius: 7px; }
+  .ref-shell #segGroupToggleWrap input { accent-color: #00766e; }
+  .ref-shell #segGroupToggleWrap span { display: inline; }
+  @media (max-width: 900px) {
+    .ref-shell .topbar > div { flex-wrap: wrap; max-width: 100%; min-width: 0; }
+    .ref-shell .topbar .seq-toggle { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); flex: 1 0 100%; box-sizing: border-box; }
+    .ref-shell .seq-toggle .seq-btn { padding-inline: 3px; min-height: 40px; }
+    .ref-shell .topbar #segGroupToggleWrap { min-height: 36px; }
+    .ref-shell #table_wrapper .dt-buttons > button.dt-button { min-height: 40px; }
+    .ref-shell #toolbar #selectedCount:empty { display: none; }
+  }
+}

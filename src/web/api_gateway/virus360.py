@@ -30,11 +30,13 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from collections import Counter
+from collections import Counter, OrderedDict
 from pathlib import Path
 
 MAX_LIST = 12
 CACHE_TTL = 3600
+CACHE_MAX_ENTRIES = 512
+ACR_RE_MAX = 512
 
 SAT_RE = re.compile(r"(?<![a-z])(satellite|alphasatellite|betasatellite)(?![a-z])",
                     re.IGNORECASE)
@@ -71,6 +73,7 @@ class _Idx:
     index = None
     vmr = {}
     host_range = {}
+    host_tax = {}
     associations = []
     network = []
     compounds = []
@@ -85,7 +88,8 @@ class _Idx:
     mirna_t = []
     crosswalk = {}
     papers = []
-    _cache = {}
+    _cache = OrderedDict()
+    _cache_lock = threading.Lock()
     # 2026-12-07: worker startup warms this in a background thread; requests that
     # arrive meanwhile wait here instead of racing a second full load.
     _load_lock = threading.Lock()
@@ -139,6 +143,14 @@ class _Idx:
                 cls.host_range[_canon(row.get("Species"))] = row
         except Exception:
             pass
+
+        try:
+            for row in tsv("data/site/host_analysis/host_taxonomy.tsv"):
+                name = (row.get("Host") or "").strip()
+                if name:
+                    cls.host_tax[name] = row
+        except Exception:
+            cls.host_tax = {}
 
         try:
             cls.associations = j("src/web/site/association/associations.json").get("pairs", [])
@@ -273,9 +285,16 @@ class _Idx:
 # ---------------------------------------------------------------------------
 
 def _resolve(name: str, resolver) -> dict:
+    raw = str(name or "").strip()
     canon = _canon(name)
-    aliases = {canon, _canon(name.strip())}
+    aliases = {canon, _canon(raw)}
     latin = None
+    acronym = None
+    # Keep abbreviation-like inputs (TYLCV, ToBRFV, CMV) as an acronym needle
+    # instead of letting generic alias expansion drop it or call it a sibling.
+    if (re.fullmatch(r"[A-Za-z0-9-]{2,15}", raw)
+            and sum(1 for ch in raw if ch.isupper()) >= 2):
+        acronym = raw
     if resolver is not None and getattr(resolver, "ready", False):
         try:
             ids, variants = resolver.resolve(name)
@@ -299,11 +318,12 @@ def _resolve(name: str, resolver) -> dict:
                     canon = min(multi, key=len)
             return {"canonical": canon,
                     "aliases": sorted(a for a in aliases if a),
-                    "ictv_species": latin or None}
+                    "ictv_species": latin or None,
+                    "acronym": acronym}
         except Exception:
             pass
     return {"canonical": canon, "aliases": sorted(a for a in aliases if a),
-            "ictv_species": None}
+            "ictv_species": None, "acronym": acronym}
 
 
 def _split_needles(ident: dict) -> tuple:
@@ -316,6 +336,8 @@ def _split_needles(ident: dict) -> tuple:
     """
     canon = ident["canonical"]
     latin = _canon(ident.get("ictv_species") or "")
+    acr = _canon(ident.get("acronym") or "")
+    canon_stem = canon[:-6].strip() if canon.endswith(" virus") else canon
     species, related = [], []
 
     def _vmr_sp(a):
@@ -337,10 +359,17 @@ def _split_needles(ident: dict) -> tuple:
         elif latin and (a == latin or a.startswith(latin + " ")
                         or a.startswith(latin + "-")):
             species.append(a)
-        elif a.startswith(canon) or (latin and a.startswith(latin)):
+        elif re.search(r"[\u4e00-\u9fff]", a):
+            # Chinese common name is a species-form alias, not a sibling.
             species.append(a)
-        else:
+        elif canon_stem and re.match(
+                r"^" + re.escape(canon_stem) + r"\s+\S.*\svirus$", a):
+            # Name with an inserted modifier, e.g. "tomato yellow leaf curl
+            # Oman virus": a plausible sibling species, keep in the auditor
+            # bucket without polluting species needles.
             related.append(a)
+        # else: bare isolate token (e.g. "cuba", "almeria") or abbreviation
+        # fragment; keep it as an alias but do not invent a sibling species.
     return species, related
 
 
@@ -353,28 +382,63 @@ def _match(text_low: str, needles) -> bool:
     return any(n in text_low for n in needles)
 
 
-_ACR_RE = {}
+_ACR_RE = OrderedDict()
+_ACR_RE_LOCK = threading.Lock()
 
 
 def _acr_hit(text_low: str, acronyms) -> bool:
     for a in acronyms:
-        rx = _ACR_RE.get(a)
+        a = str(a or "").lower()
+        if not a:
+            continue
+        with _ACR_RE_LOCK:
+            rx = _ACR_RE.get(a)
+            if rx is not None:
+                _ACR_RE.move_to_end(a)
         if rx is None:
-            rx = _ACR_RE[a] = re.compile(
-                r"(?<![A-Za-z])" + re.escape(a) + r"(?![A-Za-z])")
-        if rx.search(text_low):
+            rx = re.compile(
+                r"(?<![A-Za-z/])" + re.escape(a) + r"(?![A-Za-z/])",
+                re.IGNORECASE)
+            with _ACR_RE_LOCK:
+                _ACR_RE[a] = rx
+                _ACR_RE.move_to_end(a)
+                while len(_ACR_RE) > ACR_RE_MAX:
+                    _ACR_RE.popitem(last=False)
+        if rx.search(text_low or ""):
             return True
     return False
 
 
+def _cache_get(key):
+    now = time.time()
+    with _Idx._cache_lock:
+        hit = _Idx._cache.get(key)
+        if hit is None:
+            return None
+        if now - hit[0] >= CACHE_TTL:
+            _Idx._cache.pop(key, None)
+            return None
+        _Idx._cache.move_to_end(key)
+        return dict(hit[1])
+
+
+def _cache_put(key, value):
+    with _Idx._cache_lock:
+        _Idx._cache[key] = (time.time(), value)
+        _Idx._cache.move_to_end(key)
+        while len(_Idx._cache) > CACHE_MAX_ENTRIES:
+            _Idx._cache.popitem(last=False)
+
+
 def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> dict:
     root = Path(root)
-    cache_key = _canon(name)
-    hit = _Idx._cache.get(cache_key)
-    if hit and time.time() - hit[0] < CACHE_TTL:
-        out = dict(hit[1])
-        out["from_cache"] = True
-        return out
+    k_url = knowledge_url or os.environ.get("KNOWLEDGE360_URL", "")
+    resolver_key = getattr(resolver, "__name__", None) or type(resolver).__name__ if resolver else ""
+    cache_key = (_canon(name), str(root), resolver_key, k_url)
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        cached["from_cache"] = True
+        return cached
     _Idx.ensure(root)
     ident = _resolve(name, resolver)
     canon = ident["canonical"]
@@ -440,16 +504,62 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
 
     # ── hosts (curated; PAMiRDB fallback) ──────────────────────────────────
     hr = _Idx.host_range.get(canon)
+    if not hr and ident.get("ictv_species"):
+        hr = _Idx.host_range.get(_canon(ident["ictv_species"]))
+    if not hr:
+        # Exact species-form key before substring matches, so segment rows such
+        # as "Cucumber mosaic virus RNA1" cannot shadow "Cucumovirus CMV".
+        for k in species_n:
+            row = _Idx.host_range.get(k)
+            if row:
+                hr = row
+                break
     if not hr:
         for k, row in _Idx.host_range.items():
             if k.startswith(canon + " ") or _match(k, species_n):
                 hr = row
                 break
     if hr:
-        S["hosts"] = {"num_hosts": hr.get("Num_Hosts"),
-                      "family": hr.get("Family"),
-                      "host_list": (hr.get("Host_List") or "")[:600],
-                      "evidence": hr.get("Evidence_DOI")}
+        host_names = [h.strip() for h in (hr.get("Host_List") or "").split(";") if h.strip()]
+        taxids, species_taxids, unresolved, higher = set(), set(), [], []
+        for h in host_names:
+            t = _Idx.host_tax.get(h)
+            tid = str((t or {}).get("Matched_TaxID") or (t or {}).get("TaxID") or "").strip()
+            if t and tid.isdigit():
+                taxids.add(tid)
+                if str(t.get("Genus") or "").strip():
+                    species_taxids.add(tid)
+                else:
+                    higher.append(h)
+            else:
+                unresolved.append(h)
+        try:
+            num_hosts = int(hr.get("Num_Hosts") or len(host_names))
+        except (TypeError, ValueError):
+            num_hosts = len(host_names)
+        try:
+            lit_edges = int(hr.get("Lit_Edge_Count") or 0)
+        except (TypeError, ValueError):
+            lit_edges = None
+        S["hosts"] = {
+            "num_hosts": num_hosts,
+            "host_list_entry_count": len(host_names),
+            "family": hr.get("Family"),
+            "origin": hr.get("Origin"),
+            "lit_edge_count": lit_edges,
+            "host_list": "; ".join(host_names),
+            "host_list_truncated": False,
+            "evidence": hr.get("Evidence_DOI"),
+            "quality": {
+                "taxonomy_resolved_taxids": len(taxids),
+                "taxonomy_resolved_species_taxids": len(species_taxids),
+                "higher_level_labels": higher,
+                "unresolved_labels": unresolved,
+                "note": ("Num_Hosts counts semicolon-separated Host_List entries, "
+                         "not deduplicated species; entries may include genus-/family-level "
+                         "labels, synonyms, typos or 'unidentified plant'."),
+            },
+        }
 
     pv = [r for r in _Idx.pamir_vh
           if _match(_canon(r.get("virus_name")) + " " + _canon(r.get("virus_id")),
@@ -616,6 +726,13 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
             return 1 if v.get("found") else 0
         if k == "knowledge":
             return v.get("n_sources", 0)
+        if k == "hosts":
+            try:
+                return int(v.get("num_hosts") or 0)
+            except (TypeError, ValueError):
+                return 0
+        if k == "related_species":
+            return len(v.get("mentions") or [])
         for key in ("records", "pairs", "hits", "mentions", "triplets"):
             if key in v:
                 return v[key]
@@ -631,7 +748,7 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
                         "name — check the spelling or the full species name")
         # 2026-12-07: cache the empty result too; otherwise every hit on an
         # unknown name re-scans all module indexes (was ~3.9 s per request).
-        _Idx._cache[cache_key] = (time.time(), out)
+        _cache_put(cache_key, out)
         return out
     out["provenance"] = {
         "generated": time.strftime("%Y-%m-%d %H:%M"),
@@ -641,5 +758,5 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
         "datasets": {k: DATASETS[k] for k in S if k in DATASETS},
         "elapsed_local_ms": int((time.time() - t0) * 1000),
     }
-    _Idx._cache[cache_key] = (time.time(), out)
+    _cache_put(cache_key, out)
     return out

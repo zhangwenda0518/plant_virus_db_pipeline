@@ -1,3 +1,14 @@
+## 2026-12-20 — 工具页补充导出保存（PAmiRDB / SDT）
+
+- **PAmiRDB `/pamirdb/`**：Sankey 与网络图卡片标题栏各加 **Save PNG**（`pamirdb_sankey.png` / `pamirdb_network.png`），结果区保留 CSV/JSON/Sankey PNG/Network PNG，详情面板保留当前 tab 的 SVG/PNG 导出；本地页已同步部署到 `/opt/pamirdb/backend/index_new.html`。
+- **SDT `/tools/sdt/`**：Pairwise Identity Matrix 卡片加 **Save PNG / Save SVG**；Identity Distribution 卡片加 **Save PNG / Save SVG / Save CSV**（新增 `computeHistogramData()` 共享统计，SVG 为矢量坐标轴+平滑曲线，CSV 为 0.5% bin 分布表）。资源版本 `app.js?v=20261220a` / `style.css?v=20261220a`。
+
+## 2026-12-19 — Bilingual repository guide
+
+- Separate English and Simplified Chinese entry points for the five layers, documentation, counts, licensing and maintenance.
+- Add desktop previews and a third-party notice inventory. The screenshots are not a statistical snapshot.
+- Check Markdown paths against the Git tree and fix migrated documentation references. Historical RC2 holds remain in effect.
+
 ## 2026-12-19 — PVDP public documentation and citation metadata
 
 - Added an English introduction, platform overview, completed example, citation metadata and reuse guidance.

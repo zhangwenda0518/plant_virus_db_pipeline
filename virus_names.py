@@ -182,7 +182,9 @@ class VirusNameIndex(object):
         """Display spellings to use as SQL LIKE needles.
 
         Always includes the raw query; adds the canonical ICTV/NCBI names for
-        every species the query resolves to.
+        every species the query resolves to, followed by its other known
+        spellings (common names, Chinese names, abbreviations).  Canonical
+        names are always added first so aliases can never crowd them out.
         """
         if not self._loaded or not query:
             return [query] if query else []
@@ -198,11 +200,54 @@ class VirusNameIndex(object):
             out.append(v)
 
         add(query)
+        if len(out) >= limit or not ids:
+            return out
         for i in ids:
-            if 0 <= i < len(self.canon):
-                add(self.canon[i])
             if len(out) >= limit:
                 break
+            if 0 <= i < len(self.canon):
+                add(self.canon[i])
+        if len(out) >= limit:
+            return out
+
+        idset = set(ids)
+        candidates = [
+            k for k, v in self.alias.items()
+            if idset.intersection(_ids_of(v))
+        ]
+
+        def alias_rank(k):
+            # Full virus names first, then Chinese names, then other
+            # multi-word spellings; abbreviations and single-word epithets
+            # go last so they cannot squeeze out useful names.
+            is_cjk = any("\u4e00" <= ch <= "\u9fff" for ch in k)
+            words = k.split()
+            looks_named = bool(re.search(r"(?:virus|viroid|satellite|phage|viridae)", k))
+            if is_cjk:
+                return (1, 0, len(k), k)
+            if len(words) >= 2 and looks_named:
+                return (0, len(words), len(k), k)
+            if len(words) >= 2:
+                return (2, len(words), len(k), k)
+            if looks_named and len(k) >= 8:
+                return (3, 0, len(k), k)
+            return (4, 0, len(k), k)
+
+        for k in sorted(candidates, key=alias_rank):
+            if len(out) >= limit:
+                break
+            # Skip bare single-word aliases such as geographic isolate tags
+            # ("brazil") that came from GenBank rows; they broaden LIKE search
+            # far beyond the intended species.  Named single words (e.g.
+            # "tobamovirus") and CJK names remain eligible above.
+            words = k.split()
+            if len(words) == 1:
+                is_cjk = any("\u4e00" <= ch <= "\u9fff" for ch in k)
+                looks_named = bool(re.search(
+                    r"(?:virus|viroid|satellite|phage|viridae)", k))
+                if not is_cjk and not looks_named:
+                    continue
+            add(k)
         return out
 
     def close_terms(self, query, limit=8):

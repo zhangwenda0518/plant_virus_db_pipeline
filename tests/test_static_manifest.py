@@ -164,7 +164,11 @@ def test_repository_html_refs_and_deploy_precompress_enforcement():
     script = (ROOT / "scripts" / "deploy_site.sh").read_text(encoding="utf-8")
     for token in (
         "verify_static_assets.py", "stale gzip", "stale brotli",
-        "build_static_manifest.py --docs docs", "gzip -9 -c", "brotli -q 11 -c",
+        'DOCS="$REPO/src/web/site"', "for site in src/web/site docs",
+        'build_static_manifest.py --docs "$SITE" --out "$SITE/manifest-static.json"',
+        'verify_static_assets.py --docs "$SITE" --manifest "$SITE/manifest-static.json"',
+        "done < /tmp/pvdb_manifest.txt > /tmp/pvdb_manifest_existing.txt",
+        "gzip -9 -c", "brotli -q 11 -c",
     ):
         assert token in script, token
 

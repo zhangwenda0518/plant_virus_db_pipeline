@@ -238,7 +238,9 @@ class ToolRegistry:
         try:
             validate_schema(args, tool.input_schema)
         except SchemaError as exc:
-            return compact_json(fail("invalid_arguments", str(exc), help_url=help_url)), True
+            # Argument errors should point at documentation, not a tool's live route.
+            guide = help_url if help_url.startswith("/help/") else "/help/mcp.html#tools"
+            return compact_json(fail("invalid_arguments", str(exc), help_url=guide)), True
         if tool.destructive:
             return compact_json(fail(
                 "destructive_tool_blocked",

@@ -7,7 +7,7 @@
 <title data-i18n="Online Docking — Plant Virus DB|在线对接 — Plant Virus DB">Online Docking — Plant Virus DB</title>
 <meta name="description" content="Upload a protein structure (PDB/mmCIF) and ligand files (SDF/MOL/MOL2/SMILES) to run AutoDock Vina online, with instant scoring, 3D poses, 2D interaction maps and composite figures.">
 <link rel="canonical" href="https://plantvirusdb.top/docking/">
-<script src="/lib/3dmol/3Dmol-min.js"></script>
+<script src="/lib/3dmol/3Dmol-min.js?v=77376dd00b1b"></script>
 <style>
 :root{--ink:#1a5276;--ink2:#1f6fa9;--green:#2c6e49;--muted:#5d6b7a;--line:#e3e8ee;--bg:#f4f6f8}
 *{box-sizing:border-box}
@@ -169,7 +169,7 @@ details.ovfold>.body{padding:2px 20px 16px}
 </div></div>
 
 <div class="wrap">
-  <nav class="dock-pages" aria-label="Docking sub-pages">
+  <nav class="dock-pages" aria-label="Docking sub-pages" data-i18n-aria="Docking sub-pages|对接子页面">
     <a href="/docking/" class="on" aria-current="page" data-i18n="Docking Workbench|分子对接工作台">Docking Workbench</a>
     <a href="/docking/tools/" data-i18n="Research Tools|研究工具">Research Tools</a>
     <a href="/docking/wasm/" data-i18n="Browser Docking (WASM)|浏览器对接">Browser Docking (WASM)</a>
@@ -539,7 +539,7 @@ document.getElementById('smiEditor').onclick = function () {
   if (jsmeReady || jsmeLoading) return;
   jsmeLoading = true;
   const s = document.createElement('script');
-  s.src = '/lib/jsme/jsme.nocache.js';
+  s.src = '/lib/jsme/jsme.nocache.js?v=ab4e6d3a74f6';
   document.head.appendChild(s);
 };
 document.getElementById('jsmeClose').onclick = () => { jsmeModal.hidden = true; };

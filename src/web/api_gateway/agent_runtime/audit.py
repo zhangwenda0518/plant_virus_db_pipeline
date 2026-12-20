@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .agent_loop import SYSTEM_PROMPT
+from .agent_loop import PROMPT_VERSION, SYSTEM_PROMPT
 
 _LOCK = threading.Lock()
 
@@ -49,6 +49,7 @@ def build_turn_entry(*, request_id: str, message: str, context: str = "",
             "is_error": bool(s.get("is_error")),
             "elapsed_ms": s.get("elapsed_ms"),
         })
+    verification = result.get("verification") if isinstance(result.get("verification"), dict) else {}
     entry: Dict[str, Any] = {
         "ts": _now_iso(),
         "request_id": str(request_id or ""),
@@ -56,12 +57,29 @@ def build_turn_entry(*, request_id: str, message: str, context: str = "",
         "client": client,
         "context": str(context or "")[:64],
         "planner": "tool_calling_v1",
+        "prompt_version": PROMPT_VERSION,
+        "registry_version": str(result.get("registry_version") or ""),
         "prompt_sha256": prompt_sha256(),
         "message_sha256": _sha256_text(message),
         "message_chars": len(str(message or "")),
         "stopped": result.get("stopped"),
+        "finish_reason": str(result.get("finish_reason") or ""),
+        "truncated": bool(result.get("truncated")),
+        "empty_response": bool(result.get("empty_response")),
+        "retry_count": int(result.get("retry_count") or 0),
+        "fallback_used": bool(result.get("fallback_used")),
+        "model_params": (result.get("model_params")
+                         if isinstance(result.get("model_params"), dict) else {}),
+        "verification_status": str(verification.get("status") or ""),
+        "verification_warnings": len(verification.get("warnings") or []),
+        "verification_problems": len(verification.get("problems") or []),
+        "unverified_count": len(verification.get("unverified_claims") or []),
+        "evidence_request_count": len(verification.get("evidence_requests") or []),
+        "verification_revised": bool(result.get("verification_revised")),
         "answer_chars": len(str(result.get("answer") or "")),
         "tool_calls": len(steps),
+        "tool_calls_dropped": int(result.get("tool_calls_dropped") or 0),
+        "tool_call_limits": list(result.get("tool_call_limits") or [])[:10],
         "steps": steps,
         "pending_tools": [p.get("tool") for p in (result.get("pending_calls") or [])
                           if isinstance(p, dict)],

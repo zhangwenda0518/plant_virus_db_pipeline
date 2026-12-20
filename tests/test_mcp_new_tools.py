@@ -84,10 +84,11 @@ def _call(reg, name, args=None, token="tok_test"):  # check_secrets: ignore (tes
     return json.loads(text), err
 
 
-def test_registry_has_36_tools_and_new_tools_are_read_only(tmp_path):
+def test_registry_has_66_tools_and_new_tools_are_read_only(tmp_path):
     reg, _ = _registry(tmp_path)
     names = set(reg.names())
-    assert len(names) == 43
+    assert len(names) == 66
+    assert {'seqkit_stats','seqkit_file_info','seqkit_validate','seqkit_report'} <= names
     assert NEW_TOOLS <= names
     for name in NEW_TOOLS:
         tool = reg.get(name)
@@ -100,6 +101,125 @@ def test_registry_has_36_tools_and_new_tools_are_read_only(tmp_path):
         # unknown args rejected before the handler runs
         env, err = _call(reg, name, {"__unknown__": 1})
         assert err is True and env["error"]["code"] == "invalid_arguments"
+
+
+def test_wisp_readonly_catalog(tmp_path, monkeypatch):
+    from agent_runtime import wisp_literature as wl
+    from agent_runtime.skills import load_builtin_skills, select_skills
+    reg, _ = _registry(tmp_path)
+    names = [name for name in reg.names() if name.startswith(('arxiv_', 'openalex_', 'crossref_', 'europepmc_'))]
+    assert len(names) == 11
+    for name in names:
+        assert reg.get(name).read_only and _call(reg, name, {'url': 'bad'})[1]
+    for args in ({'query': 'x', 'max_records': 11}, {'query': ''}):
+        assert _call(reg, 'openalex_search_works', args)[1]
+    assert _call(reg, 'openalex_get_work', {'work_id': 'https://example.org/'})[1]
+    calls = []
+
+    def fake(url, params):
+        calls.append((url, params))
+        return {'results': [{'title': 'Paper', 'is_retracted': True}], 'meta': {'count': 15}}
+
+    monkeypatch.setattr(wl, '_fetch', fake)
+    env, err = _call(reg, 'openalex_search_works', {'query': 'test', 'year_from': 2020})
+    assert not err and env['data']['data'][0]['retracted']
+    assert '2020-01-01' in calls[-1][1]['filter']
+    monkeypatch.setattr(wl, '_arxiv_next', time.monotonic() + 30)
+    env, err = _call(reg, 'arxiv_search', {'query': 'metadata'})
+    assert not err and 'fallback' in env['provenance']['source']
+    assert calls[-1][1]['filter'] == 'locations.source.id:S4306400194'
+    skills = load_builtin_skills(Path(__file__).resolve().parents[1] / 'skills')
+    for query, suffix in [('文献综述','literature-review'), ('引用核查','citation-check'),
+                          ('研究交接','research-handoff'), ('引文网络','citation-map'), ('证据审计','evidence-audit')]:
+        assert 'wisp-' + suffix in [s['name'] for s in select_skills(query, '', skills)[0]]
+
+
+def test_wisp_pubmed_ols(tmp_path, monkeypatch):
+    from agent_runtime import wisp_literature as wl
+    from agent_runtime.skills import load_builtin_skills, select_skills
+
+    reg, _ = _registry(tmp_path)
+    for name in ('pubmed_search', 'pubmed_fetch', 'ols_terms', 'ols_ontologies'):
+        assert reg.get(name).read_only and _call(reg, name, {'url': 'bad'})[1]
+    assert _call(reg, 'ols_ontologies', {'ontology': '../bad'})[1]
+    assert _call(reg, 'pubmed_fetch', {'pmid': 'non-numeric'})[1]
+
+    def fake(url, params):
+        if 'esearch' in url:
+            return {'esearchresult': {'count':'12','idlist':['123']}}
+        if 'esummary' in url:
+            return {'result': {'123': {'title':'Example','articleids':[{'idtype':'doi','value':'10.1234/test'}]}}}
+        if url.endswith('ontologies/po'):
+            return {'ontologyId':'po','config':{'title':'Plant Ontology'}}
+        assert params['ontology'] == 'po'
+        return {'response': {'numFound':1,'docs':[{'label':'leaf','obo_id':'PO:1','description':['test']}]}}
+
+    monkeypatch.setattr(wl, '_fetch', fake)
+    env, err = _call(reg,'pubmed_search',{'query':'metadata'})
+    assert not err and env['data']['meta']['total'] == 12 and env['data']['meta']['returned'] == 1
+    assert _call(reg,'pubmed_fetch',{'pmid':'123'})[0]['data']['data'][0]['doi'] == '10.1234/test'
+    assert _call(reg,'ols_terms',{'query':'leaf','ontology':'PO'})[0]['data']['data'][0]['identifier'] == 'PO:1'
+    assert _call(reg,'ols_ontologies',{'ontology':'PO'})[0]['data']['data'][0]['title'] == 'Plant Ontology'
+    skills = load_builtin_skills(Path(__file__).resolve().parents[1] / 'skills')
+    for query, key in [('论文精读','pdf-explore'),('组会汇报','journal-club'),('图表审查','figure-review'),
+                       ('论文叙事','paper-narrative'),('术语映射','ontology-lookup'),
+                       ('科研诚信','integrity-review'),('分析工作流','analysis-plan')]:
+        assert 'wisp-'+key in [s['name'] for s in select_skills(query,'',skills)[0]]
+
+
+def test_file_summaries(tmp_path, monkeypatch):
+    from agent_runtime import seqkit_summary as sq
+    from agent_runtime.agent_loop import _build_display
+    from types import SimpleNamespace
+
+    def fake(cmd, **kwargs):
+        assert cmd[1:] == ['stats', '-T', '-j', '1']
+        assert kwargs['input'] == b'>sample\nNNNN'
+        return SimpleNamespace(stdout=b'format\tnum_seqs\tsum_len\tmin_len\tavg_len\tmax_len\nFASTA\t1\t4\t4\t4\t4\n')
+
+    monkeypatch.setattr(sq.subprocess, 'run', fake)
+    reg, _ = _registry(tmp_path)
+    assert _call(reg, 'seqkit_stats', {'path': 'x'})[1]
+    assert not _call(reg, 'seqkit_validate', {'text': '@a\nNN\n+\n!'})[0]['data']['metrics']['valid']
+    for mode in ('file_info', 'validate', 'stats', 'report'):
+        data, err = _call(reg, 'seqkit_' + mode, {'text': '>sample\nNNNN'})
+        assert not err and data['data']['metrics']['records'] == 1
+    assert 'NNNN' not in json.dumps(data['data'])
+    assert 'text_sha256' in data['data']['csv'] and '<table' in data['data']['html']
+    files = [{'text_content': '>sample\nNNNN', 'size': 14}, {'truncated': True}]
+    chat = build_registry(api=FakeApi(), task_store=TaskStore(str(tmp_path/'chat.db')), seqkit_uploads=files)
+    assert _call(chat, 'seqkit_report', {'text': 'ignored'})[1]
+    assert _call(chat, 'seqkit_report', {'attachment': 2})[1]
+    assert _call(chat, 'seqkit_report', {'attachment': 3})[1]
+    text, err = chat.call('seqkit_report', {})
+    card = _build_display('seqkit_report', text)
+    assert not err and card['type'] == 'file_summary' and card['metrics']['upload_bytes'] == 14
+
+
+def test_seqkit_all_stats(tmp_path, monkeypatch):
+    from agent_runtime import seqkit_summary as sq
+    from types import SimpleNamespace
+
+    def fake(cmd, **kwargs):
+        assert cmd[1:] == ['stats', '-T', '-j', '1', '-a']
+        fmt = 'FASTQ' if kwargs['input'].startswith(b'@') else 'FASTA'
+        header = 'format type num_seqs sum_len min_len avg_len max_len Q1 Q2 Q3 sum_gap N50 N50_num Q20(%) Q30(%) AvgQual GC(%) sum_n'
+        values = fmt + ' DNA 1 4 4 4.0 4 4 4 4 0 4 1 0 0 0.00 0.00 4'
+        return SimpleNamespace(stdout=(header + '\n' + values).replace(' ', '\t').encode())
+
+    monkeypatch.setattr(sq.subprocess, 'run', fake)
+    reg, _ = _registry(tmp_path)
+    args = {'text': '>sample\nNNNN', 'all_stats': True}
+    env, err = _call(reg, 'seqkit_stats', args)
+    assert not err and env['data']['metrics']['N50'] == 4
+    assert 'AvgQual' not in env['data']['metrics']
+    assert _call(reg, 'seqkit_validate', args)[1]
+    assert _call(reg, 'seqkit_stats', dict(args, all_stats='true'))[1]
+    files = [{'text_content': '@test\nNNNN\n+\n!!!!', 'size': 18}]
+    chat = build_registry(api=FakeApi(), task_store=TaskStore(str(tmp_path/'chat.db')), seqkit_uploads=files)
+    env, err = _call(chat, 'seqkit_report', {'all_stats': True})
+    assert not err and env['data']['metrics']['AvgQual'] == 0
+    assert 'Q30(%)' in env['data']['csv'] and 'N50' in env['data']['html']
 
 
 def test_suggest_names_params_and_envelope(tmp_path):
@@ -127,8 +247,17 @@ def test_search_primers_and_diseases_and_control(tmp_path):
     assert err is False and env["data"]["meta"]["total"] == 1
     path, params = api.calls[-1]
     assert path == "primers/catalog"
-    assert params == {"Family": "Geminiviridae", "q": "TYLCV", "page": 2, "page_size": 40}
+    assert params == {"family": "Geminiviridae", "q": "TYLCV", "page": 2, "page_size": 40}
+    # Filter keys are validated and forwarded in canonical form only.
+    env, err = _call(reg, "search_primers", {
+        "filters": {"Family ": "Geminiviridae", "METHOD": "PCR"}})
+    assert err is False
+    assert api.calls[-1][1] == {"family": "Geminiviridae", "method": "PCR",
+                                "page": 1, "page_size": 10}
     bad, berr = _call(reg, "search_primers", {"filters": {"bad column": "x"}})
+    assert berr is True and bad["error"]["code"] == "invalid_arguments"
+    bad, berr = _call(reg, "search_primers",
+                      {"filters": {"Family": "A", "family": "B"}})
     assert berr is True and bad["error"]["code"] == "invalid_arguments"
 
     env, err = _call(reg, "search_diseases", {

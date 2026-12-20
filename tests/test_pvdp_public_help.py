@@ -75,16 +75,18 @@ def test_no_public_admin_links_or_directory_targets(name):
         if url.fragment and not url.path:assert s.find(id=url.fragment), (name,url.fragment)
 
 
-def test_described_submission_metadata_not_an_optional_contact():
+def test_submission_email_is_optional_metadata():
     source=text(ROOT/'src/db_builder/ncbi_submission/templates/index.html')
     doc=Soup(Template(source).render(recent=[],u=lambda *args,**kwargs:'#'),'html.parser')
     fields=doc.select('input[type=email][name=submitter_email]')
     assert len(fields)==len({f['id'] for f in fields})==4
     for field in fields:
-        assert field.has_attr('required')
-        assert doc.find('label',attrs={'for':field['id']})
+        assert not field.has_attr('required')
+        label=doc.find('label',attrs={'for':field['id']})
+        assert label and 'optional' in label.get_text(' ',strip=True).lower()
+        assert any('可选' in e.get('data-i18n','') for e in label.select('[data-i18n]'))
         info=doc.find(id=field['aria-describedby'])
-        assert info and 'not a sign-in' in info['data-i18n'] and '提交材料' in info['data-i18n']
+        assert info and 'not a sign-in' in info['data-i18n'] and '提交包' in info['data-i18n']
     for f in ('tools/evolution/index.html','tools/evolution/app/index.html','analyze/index.html','examples/index.html'):
         assert not page(f).select('input[type=email][required]'), f
 
@@ -96,8 +98,23 @@ def test_both_languages_private_and_expiry():
     for name in ('tools/evolution/index.html','tools/evolution/app/index.html','analyze/index.html','privacy.html','terms.html','help/implementation.html'):
         src=text(DOCS/name)
         assert not re.search(r'guest (jobs are|results remain) public|访客任务公开|访客结果仍公开|未登录提交的结果默认公开|all tools keep results|analyze job ids are random capability',src,re.I),name
-    assert 'package' in page('terms.html').get_text().lower()
+    for name in ('privacy.html','tools/evolution/app/index.html','analyze/index.html','help/implementation.html'):
+        src=text(DOCS/name)
+        assert re.search(r'capability link|能力链接',src,re.I),name
+        assert not re.search(r'private by default|does not grant access|link alone',src,re.I),name
+    assert 'email address' in page('terms.html').get_text().lower()
     assert 'Hosted MCP' in page('help/agent-privacy.html').get_text()
+
+
+def test_homepage_footer_displays_standard_license():
+    s=page('index.html')
+    footer=s.select_one('footer.site-foot') or s.select_one('footer')
+    assert footer
+    text_=' '.join(footer.get_text(' ',strip=True).split())
+    assert 'Code: MIT License' in text_
+    assert 'Original curated data: CC BY 4.0' in text_
+    assert 'Third-party materials retain upstream terms' in text_
+    assert footer.select_one('a[href="/license.html"]')
 
 
 def test_frozen_package_and_next_release_are_separate():

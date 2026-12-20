@@ -1,0 +1,31 @@
+[Unit]
+Description=PVDP project checks and evidence review worker
+After=network-online.target primer-web.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/plant_virus_db/primer_design_server
+ExecStart=/usr/bin/python3.8 -B /opt/plant_virus_db/primer_design_server/agent_project_worker.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=130
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/pvdb-agent
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=CAP_DAC_OVERRIDE
+UMask=0077
+TasksMax=40
+MemoryMax=384M
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

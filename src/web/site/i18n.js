@@ -604,7 +604,7 @@
     document.documentElement.lang = (L === 'zh') ? 'zh-CN' : 'en';
     var btn = document.getElementById('pvdb-lang-btn');
     if (btn) {
-      btn.textContent = (L === 'zh') ? 'EN' : '中文';
+      btn.textContent = (L === 'zh') ? 'EN' : 'ZH';
       btn.lang = L === 'zh' ? 'en' : 'zh-CN';
       btn.title = (L === 'zh') ? '切换到英文' : 'Switch to Chinese';
       btn.setAttribute('aria-label', btn.title);
@@ -635,7 +635,7 @@
     try { if (window.self !== window.top) return; } catch (e) { return; }
     var b = document.createElement('button');
     b.id = 'pvdb-lang-btn';
-    b.textContent = (lang() === 'zh') ? 'EN' : '中文';
+    b.textContent = (lang() === 'zh') ? 'EN' : 'ZH';
     b.title = (lang() === 'zh') ? '切换到英文' : 'Switch to Chinese';
     b.onclick = function () { setLang(lang() === 'zh' ? 'en' : 'zh'); };
     var slot = document.getElementById('pvdb-lang-slot');

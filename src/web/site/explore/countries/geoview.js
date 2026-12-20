@@ -17,7 +17,7 @@
   var shapes = []; // country polygon rings in unit-sphere vectors
   var DEFAULT_YAW = -1.57, DEFAULT_PITCH = 0.15;
   var globe = { yaw: DEFAULT_YAW, pitch: DEFAULT_PITCH, zoom: 1, dragging: false, lastX: 0, lastY: 0, moved: 0,
-                hits: [], dots: [], vals: new Map(), hoverCi: -1, lastCont: null,
+                hits: [], dots: [], vals: new Map(), hoverCi: -1, kbCi: -1, lastCont: null,
                 raf: null, anim: null, W: 0, H: 0, DPR: 1 };
 
   function $(id) { return document.getElementById(id); }
@@ -117,11 +117,14 @@
     LEVELS.forEach(function (lv) {
       var b = document.createElement('button');
       b.textContent = T(lv[1], lv[2]);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(state.level === lv[0]));
       if (state.level === lv[0]) b.className = 'on';
       b.onclick = function () {
         state.level = lv[0]; state.taxon = null; state.search = '';
         if ($('gvSearch')) $('gvSearch').value = '';
         renderAll();
+        el.querySelector('button.on').focus({preventScroll: true});
       };
       el.appendChild(b);
     });
@@ -133,10 +136,13 @@
     keys.forEach(function (key) {
       var b = document.createElement('button');
       b.textContent = contLabel(key);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(state.continent === key));
       if (state.continent === key) b.className = 'on';
       b.onclick = function () {
         state.continent = key;
         renderContTabs(); renderCards(); renderHead(); renderActiveView();
+        el.querySelector('button.on').focus({preventScroll: true});
       };
       el.appendChild(b);
     });
@@ -149,10 +155,19 @@
     if (cnt) cnt.textContent = meta.length.toLocaleString();
     var q = (state.search || '').trim().toLowerCase();
     function addItem(label, count, active, fn) {
-      var d = document.createElement('div');
+      var d = document.createElement('button');
+      d.type = 'button';
+      d.tabIndex = active ? 0 : -1;
+      d.setAttribute('aria-pressed', String(active));
       d.className = 'gv-item' + (active ? ' on' : '');
       d.innerHTML = '<span>' + esc(label) + '</span><span class="n">' + (count == null ? '' : Number(count).toLocaleString()) + '</span>';
-      d.onclick = fn;
+      d.onclick = function () {
+        var scroll = el.scrollTop;
+        fn();
+        el.scrollTop = scroll;
+        var current = el.querySelector('.gv-item.on');
+        if (current) current.focus({preventScroll:true});
+      };
       el.appendChild(d);
     }
     addItem(T('All', '全部'), meta.length, state.taxon === null, function () { state.taxon = null; renderAll(); });
@@ -170,6 +185,7 @@
       more.textContent = T('… ' + (rows.length - 160) + ' more (use search)', '… 其余 ' + (rows.length - 160) + ' 个（可搜索）');
       el.appendChild(more);
     }
+    if (!el.querySelector('.gv-item.on')) el.querySelector('.gv-item').tabIndex = 0;
   }
   function renderCards() {
     var box = $('gvCards'); if (!box) return;
@@ -392,7 +408,7 @@
     if (animating) requestGlobeDraw();
   }
   function requestGlobeDraw() {
-    if (state.view !== 'globe' || globe.raf) return;
+    if (!geo || state.view !== 'globe' || globe.raf) return;
     globe.raf = requestAnimationFrame(globeFrame);
   }
   function drawGlobe() {
@@ -527,6 +543,7 @@
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
 
     globe.hits = hits; globe.dots = dots; globe.vals = vals;
+    if (globe.kbCi >= 0) showGlobeTip(globe.kbCi);
   }
   function pointInRing(px, py, ring) {
     var inside = false;
@@ -558,12 +575,90 @@
     }
     return best;
   }
+  function showGlobeTip(ci) {
+    var tip = $('gvGlobeTip');
+    if (!tip) return false;
+    if (ci < 0 || !geo) { tip.style.display = 'none'; return false; }
+    var pt = null, i;
+    for (i = 0; i < globe.dots.length; i++) {
+      if (globe.dots[i].ci === ci) { pt = { x: globe.dots[i].x, y: globe.dots[i].y }; break; }
+    }
+    if (!pt) {
+      for (i = 0; i < globe.hits.length; i++) {
+        if (globe.hits[i].ci === ci) {
+          var bb = globe.hits[i].bbox;
+          pt = { x: (bb[0] + bb[2]) / 2, y: (bb[1] + bb[3]) / 2 };
+          break;
+        }
+      }
+    }
+    if (!pt) { tip.style.display = 'none'; return false; }
+    var c = geo.countries[ci];
+    var v = globe.vals.get(ci) || { value: 0, species: 0, records: 0 };
+    tip.innerHTML = tooltipHtml(c, v);
+    tip.style.display = 'block';
+    var tw = tip.offsetWidth || 200, th = tip.offsetHeight || 60;
+    var tx = pt.x + 14, ty = pt.y + 14;
+    if (tx + tw > globe.W - 8) tx = pt.x - tw - 12;
+    if (ty + th > globe.H - 8) ty = pt.y - th - 12;
+    tip.style.left = Math.max(6, tx) + 'px';
+    tip.style.top = Math.max(6, ty) + 'px';
+    return true;
+  }
   function initGlobeEvents() {
     var canvas = $('gvGlobe'); if (!canvas) return;
     var tip = $('gvGlobeTip');
+    var live = document.getElementById('gvKbStatus');
+    if (!live && canvas.parentElement) {
+      live = document.createElement('div');
+      live.id = 'gvKbStatus';
+      live.className = 'sr-only';
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      live.style.cssText = 'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0';
+      canvas.parentElement.appendChild(live);
+    }
+    function announceGlobe(text) { if (live) live.textContent = text; }
+    function announceCountry(ci) {
+      if (!geo || ci < 0 || !geo.countries[ci]) return;
+      var c = geo.countries[ci];
+      var v = globe.vals.get(ci) || { value: 0, species: 0, records: 0 };
+      announceGlobe(c.name + ': ' + T('Species', '物种') + ' ' + Number(v.species || 0).toLocaleString() +
+        ', ' + T('Records', '记录') + ' ' + Number(v.records || 0).toLocaleString());
+    }
+    function cycleFocusCountry(step) {
+      if (!geo) return;
+      var seen = {}, visible = [];
+      function add(ci) {
+        if (ci == null || ci < 0 || seen[ci]) return;
+        if (!geo.countries[ci]) return;
+        seen[ci] = true; visible.push(ci);
+      }
+      globe.hits.forEach(function (h) { add(h.ci); });
+      globe.dots.forEach(function (d) { add(d.ci); });
+      if (!visible.length) {
+        globe.kbCi = -1; globe.hoverCi = -1;
+        if (tip) tip.style.display = 'none';
+        announceGlobe(T('No countries are visible. Rotate the globe and try again.', '当前视野内没有国家，请旋转地球后重试。'));
+        return;
+      }
+      visible.sort(function (a, b) {
+        var va = (globe.vals.get(a) || {}).value || 0;
+        var vb = (globe.vals.get(b) || {}).value || 0;
+        return vb - va || String(geo.countries[a].name).localeCompare(String(geo.countries[b].name));
+      });
+      var idx = visible.indexOf(globe.kbCi);
+      var next = idx < 0 ? 0 : (idx + ((step || 1) < 0 ? visible.length - 1 : 1)) % visible.length;
+      globe.kbCi = visible[next];
+      globe.hoverCi = globe.kbCi;
+      globe.anim = null;
+      requestGlobeDraw();
+      showGlobeTip(globe.kbCi);
+      announceCountry(globe.kbCi);
+    }
     canvas.addEventListener('pointerdown', function (e) {
       globe.dragging = true; globe.moved = 0; globe.lastX = e.clientX; globe.lastY = e.clientY;
-      globe.anim = null; globe.hoverCi = -1;
+      globe.anim = null; globe.hoverCi = -1; globe.kbCi = -1;
       requestGlobeDraw();
       canvas.classList.add('dragging');
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -581,6 +676,7 @@
         requestGlobeDraw();
         return;
       }
+      if (globe.kbCi >= 0) globe.kbCi = -1;
       var ci = globeHit(mx, my);
       if (ci !== globe.hoverCi) {
         globe.hoverCi = ci;
@@ -609,8 +705,8 @@
     canvas.addEventListener('pointerup', endDrag);
     canvas.addEventListener('pointercancel', endDrag);
     canvas.addEventListener('pointerleave', function () {
-      if (tip) tip.style.display = 'none';
-      if (!globe.dragging && globe.hoverCi !== -1) {
+      if (globe.kbCi < 0 && tip) tip.style.display = 'none';
+      if (!globe.dragging && globe.hoverCi !== -1 && globe.kbCi < 0) {
         globe.hoverCi = -1; requestGlobeDraw();
       }
       if (!globe.dragging) canvas.style.cursor = '';
@@ -621,8 +717,49 @@
       requestGlobeDraw();
     }, { passive: false });
     canvas.addEventListener('dblclick', function () {
-      globe.zoom = 1; globe.yaw = DEFAULT_YAW; globe.pitch = DEFAULT_PITCH; globe.hoverCi = -1;
-      globe.anim = null; requestGlobeDraw();
+      globe.zoom = 1; globe.yaw = DEFAULT_YAW; globe.pitch = DEFAULT_PITCH; globe.hoverCi = -1; globe.kbCi = -1;
+      globe.anim = null; if (tip) tip.style.display = 'none'; requestGlobeDraw();
+    });
+    canvas.addEventListener('keydown', function (e) {
+      if (state.view !== 'globe' || !geo) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      var STEP = 0.16, handled = true;
+      switch (e.key) {
+        case 'ArrowLeft': globe.yaw -= STEP; break;
+        case 'ArrowRight': globe.yaw += STEP; break;
+        case 'ArrowUp': globe.pitch = Math.min(1.45, globe.pitch + STEP); break;
+        case 'ArrowDown': globe.pitch = Math.max(-1.45, globe.pitch - STEP); break;
+        case '+': case '=': globe.zoom = Math.min(2.6, globe.zoom * 1.1); break;
+        case '-': case '_': globe.zoom = Math.max(0.65, globe.zoom * 0.9); break;
+        case '0': case 'Home':
+          globe.zoom = 1; globe.yaw = DEFAULT_YAW; globe.pitch = DEFAULT_PITCH;
+          globe.hoverCi = -1; globe.kbCi = -1; globe.anim = null;
+          if (tip) tip.style.display = 'none';
+          announceGlobe(T('Globe view reset.', '地球视角已重置。'));
+          break;
+        case 'Enter': case ' ': case 'Space': case 'Spacebar':
+          e.preventDefault();
+          cycleFocusCountry(e.shiftKey ? -1 : 1);
+          return;
+        case 'Escape':
+          if (globe.kbCi >= 0 || globe.hoverCi >= 0) {
+            globe.kbCi = -1; globe.hoverCi = -1;
+            if (tip) tip.style.display = 'none';
+          } else handled = false;
+          break;
+        default: handled = false;
+      }
+      if (!handled) return;
+      e.preventDefault();
+      globe.anim = null;
+      requestGlobeDraw();
+      if (globe.kbCi >= 0) showGlobeTip(globe.kbCi);
+    });
+    canvas.addEventListener('focus', function () {
+      if (!live) return;
+      if (globe.kbCi >= 0) announceCountry(globe.kbCi);
+      else announceGlobe(T('Use arrow keys to rotate the globe, plus and minus to zoom, and Enter or Space to select a visible country.',
+        '使用方向键旋转地球，加减号缩放，按 Enter 或空格选择当前可见国家。'));
     });
     if (window.ResizeObserver) {
       new ResizeObserver(function () {
@@ -657,7 +794,24 @@
     renderHead(); renderLegend(); renderActiveView();
   }
 
+  // One tab stop for the result list. Arrow keys move the focus; Enter and
+  // Space still use the same click handler as a pointer.
+  function listKeys(e) {
+    if (!['ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
+    var items = Array.from(e.currentTarget.querySelectorAll('button.gv-item'));
+    var i = items.indexOf(e.target);
+    if (i < 0) return;
+    e.preventDefault();
+    var last = items.length - 1;
+    var next = e.key === 'Home' ? 0 : e.key === 'End' ? last : Math.max(0, Math.min(last, i + (e.key === 'ArrowDown' ? 1 : -1)));
+    items[i].tabIndex = -1;
+    items[next].tabIndex = 0;
+    items[next].focus({preventScroll: true});
+    items[next].scrollIntoView({block: 'nearest'});
+  }
+
   function boot() {
+    if ($('gvList')) $('gvList').addEventListener('keydown', listKeys);
     var search = $('gvSearch');
     if (search) {
       search.placeholder = T('Search taxon', '搜索类群');
@@ -683,6 +837,10 @@
       fetch('./world_countries.geojson').then(function (r) { if (!r.ok) throw new Error('world_countries.geojson'); return r.json(); })
     ]).then(function (res) {
       geo = res[0]; geojson = res[1];
+      // The map is built independently of the Explore table. Expose its own
+      // timestamp for the figure caption without re-fetching the map data.
+      $('geoPanel').dataset.generated = (geo.meta && geo.meta.generated) || '';
+      $('geoPanel').dispatchEvent(new Event('pvdp:geo-ready'));
       countryByName = {}; contByKey = {};
       geo.countries.forEach(function (c, i) { c._i = i; if (c.map) countryByName[c.map] = c; });
       geo.continents.forEach(function (c) { contByKey[c.key] = c; });

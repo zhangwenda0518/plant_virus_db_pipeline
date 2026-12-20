@@ -225,7 +225,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;margin:0;background:#f2f5f8;col
 .card{flex:1;min-width:170px;background:#fff;border-radius:12px;padding:14px 18px;box-shadow:0 2px 8px rgba(20,61,89,.08)}
 .card .big{font-size:26px;font-weight:700;color:#c0392b}
 .card .lbl{font-size:11.5px;color:#5b7186;margin-top:2px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:18px;margin:0 34px 34px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:18px;margin:0 clamp(14px,2vw,34px) 34px}.grid>.panel{min-width:0}
 .panel{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px rgba(20,61,89,.08)}
 .panel h3{margin:2px 0 8px;font-size:14px;color:#143d59}
 .chart{height:330px}

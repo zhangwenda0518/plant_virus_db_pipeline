@@ -45,7 +45,7 @@ html.vgv-embed .dashboard-counts{padding-top:8px!important}
         #centerLine{width:1px;background:#1e88e5;opacity:.82}
         #crosshairLabel{position:absolute;background:#e53935;color:#fff;font-size:11px;padding:2px 5px;border-radius:3px;white-space:nowrap;z-index:41;display:none;pointer-events:none}
     </style>
-<script defer src="/i18n.js?v=20261218"></script><link rel="stylesheet" href="/lib/pvdp-interior.css?v=d1dc3b9e4a0a">
+<script defer src="/i18n.js?v=20261218"></script><link rel="stylesheet" href="/lib/pvdp-interior.css?v=fb6b5fed4652">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=08d1"></head>
 <body>
 <div class="mask"></div>
@@ -57,12 +57,12 @@ html.vgv-embed .dashboard-counts{padding-top:8px!important}
                 <div class="navbar-holder d-flex align-items-center justify-content-between">
                     <!-- Navbar Header-->
                     <div class="navbar-header">
-                        <!-- Navbar Brand --><a href="/tools/vgv/home" class="navbar-brand d-none d-sm-inline-block">
+                        <!-- Navbar Brand --><a href="/tools/vgv/" class="navbar-brand d-none d-sm-inline-block">
                         <div class="brand-text d-none d-lg-inline-block"><span>Virus Genome </span><strong> Viewer</strong></div>
                         <div class="brand-text d-none d-sm-inline-block d-lg-none"><strong>PVGB</strong></div>
                     </a>
-                        <!-- Toggle Button--><a id="toggle-btn" href="#"
-                                                class="menu-btn active"><span></span><span></span><span></span></a>
+                        <!-- Toggle Button--><a id="toggle-btn" href="#" aria-label="Toggle navigation" data-i18n-aria="Toggle navigation|展开或收起导航"
+                                                class="menu-btn active"><span></span><span></span><span></span></a><span id="pvdb-lang-slot"></span>
                     </div>
                 </div>
             </div>
@@ -256,7 +256,27 @@ html.vgv-embed .dashboard-counts{padding-top:8px!important}
 <script src="/tools/vgv/js/front.js"></script>
 <script src="/tools/vgv/vendor/bootstrap-select/bootstrap-select.min.js"></script>
 <script src="/tools/vgv/js/d3.min.js"></script>
-<script src="/tools/vgv/js/gb.js?v=5"></script>
+<script>
+// Standalone visits have no selected record. Do not initialise an empty canvas.
+(function () {
+  var query = new URLSearchParams(location.search);
+  if (query.get('spe') && query.get('loc')) {
+    var viewer = document.createElement('script');
+    viewer.async = false;
+    viewer.src = '/tools/vgv/js/gb.js?v=5';
+    document.body.appendChild(viewer);
+    return;
+  }
+  var shell = document.querySelector('.content-inner');
+  shell.classList.add('vgv-empty');
+  var title = document.getElementById('speinfo');
+  title.setAttribute('data-i18n', 'No record selected|尚未选择记录');
+  title.textContent = document.documentElement.lang.startsWith('zh') ? '尚未选择记录' : 'No record selected';
+  var link = shell.querySelector('.page-header a');
+  link.setAttribute('data-i18n', 'Browse records →|浏览记录 →');
+  link.textContent = document.documentElement.lang.startsWith('zh') ? '浏览记录 →' : 'Browse records →';
+})();
+</script>
 <script>
 /* Carry the currently browsed accession into Virus-Evolution (?acc=). */
 (function () {

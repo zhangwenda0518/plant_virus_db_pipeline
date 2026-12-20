@@ -15,7 +15,7 @@ can settle them.
 
 | Path | Use when | Entry point |
 |---|---|---|
-| MCP server (preferred) | The client exposes `plant-virus-db` tools | Local stdio connector (21 tools) or the hosted Streamable-HTTP endpoint at `/mcp` (37 tools, personal Bearer token; see `/help/mcp.html`); in-product agent at `POST /api/agent/chat`; catalog first |
+| MCP server (preferred) | The client exposes `plant-virus-db` tools | Local stdio connector (21 tools) or the hosted Streamable-HTTP endpoint at `/mcp` (66 tools, personal Bearer token; see `/help/mcp.html`); in-product agent at `POST /api/agent/chat`; catalog first |
 | REST API | Shell, scripts, non-MCP clients | `https://plantvirusdb.top/api/v1` |
 
 Read-only examples use GET. Check the published contract for each operation. The MCP connector wraps the API

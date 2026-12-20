@@ -133,10 +133,22 @@ def process_page(p, version, check_only):
         new_block = "\n".join(needs) + "\n" + new_block
 
     # head 内已有的非生成 JSON-LD 不动；生成块插到 </head> 前（恰好一个换行，保证幂等）
-    # 手写的旧 <meta name=description> 一律移除 —— 由注册表统一供给，避免双 description
+    # 手写的旧 description / canonical / OG / Twitter 标签一律移除 —— 由注册表统一供给，
+    # 避免属性顺序不同（如 <meta content=... name=description>）时产生重复标签。
     head_clean = BLOCK_RE.sub("", src[:head_end]).rstrip("\n")
     if p["desc_en"]:
-        head_clean = re.sub(r'<meta\s+name="description"[^>]*>', "", head_clean)
+        head_clean = re.sub(
+            r'<meta\b[^>]*\bname=["\']description["\'][^>]*>', "", head_clean, flags=re.I)
+    if p["url"]:
+        head_clean = re.sub(
+            r'<link\b[^>]*\brel=["\']canonical["\'][^>]*>', "", head_clean, flags=re.I)
+    if p["url"] and p["desc_en"]:
+        head_clean = re.sub(
+            r'<meta\b[^>]*\bproperty=["\']og:(?:site_name|type|title|description|url)["\'][^>]*>',
+            "", head_clean, flags=re.I)
+        head_clean = re.sub(
+            r'<meta\b[^>]*\bname=["\']twitter:(?:card|title|description)["\'][^>]*>',
+            "", head_clean, flags=re.I)
     out = head_clean + "\n" + new_block + "\n" + src[head_end:]
 
     if out == src:

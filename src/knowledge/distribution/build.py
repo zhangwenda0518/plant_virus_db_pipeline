@@ -118,7 +118,7 @@ class Atlas:
                 return name
         return None
 
-    def records(self, rows, runs=False):
+    def records(self, rows, runs=False, host_years=None):
         field = 'runs' if runs else 'samples'
         seen = {}
         metadata = {}
@@ -167,6 +167,8 @@ class Atlas:
             v['precision'][level] += 1
             self.audit['geo_'+level] += 1
             if host:
+                if host_years is not None:
+                    host_years[name][y][' '.join(host.split())] += 1
                 v['host_fields']['filled'] += 1
                 self.audit['host_filled'] += 1
                 if iso and y:
@@ -446,7 +448,8 @@ def export_tables(result, out):
 
 
 def standalone(site, out):
-    template = (site/'index.html').read_text(encoding='utf-8')
+    legacy = site/'legacy.html'
+    template = (legacy if legacy.exists() else site/'index.html').read_text(encoding='utf-8')
     template = template.replace('href="../', 'href="https://plantvirusdb.top/')
     template = template.replace('<link rel="stylesheet" href="atlas.css">',
                                 '<style>'+(site/'atlas.css').read_text(encoding='utf-8')+'</style>')

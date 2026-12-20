@@ -174,7 +174,8 @@ async function loadProtein(p) {
   if (p.overlap && p.rvpsd_plddt != null && p.plddt != null) {
     const better = p.plddt > p.rvpsd_plddt + 0.5 ? stT('VAD better', 'VAD 更优')
                  : p.plddt < p.rvpsd_plddt - 0.5 ? stT('RVPSD better', 'RVPSD 更优') : stT('comparable', '相当');
-    cmp = ` · <span title="${stT('Corresponding entry of the same-sequence protein in the local RVPSD library', '同序列蛋白在本地 RVPSD 库中的对应条目')}">${stT('RVPSD counterpart', 'RVPSD 对照')}</span>: ` +
+    const cmpTitle = stT('Corresponding entry of the same-sequence protein in the local RVPSD library', '同序列蛋白在本地 RVPSD 库中的对应条目');
+    cmp = ` · <span title="${cmpTitle}">${stT('RVPSD counterpart', 'RVPSD 对照')}</span>: ` +
           `<a href="https://www.ncbi.nlm.nih.gov/protein/${p.rvpsd_acc}" target="_blank">${p.rvpsd_acc}</a>` +
           ` (pLDDT ${p.rvpsd_plddt}, <b style="color:${p.plddt >= p.rvpsd_plddt ? '#157a3a' : '#b03a2e'}">${better}</b>)`;
   }
@@ -231,7 +232,8 @@ $('#dimerBtn').addEventListener('click', () => {
 
 fetch(DATA_URL).then(r => r.json()).then(idx => {
   INDEX = idx;
-  $('#statLine').textContent = `${idx.count_species}${stT(' virus species · ', ' 个病毒种 · ')}${idx.count_proteins}${stT(' protein structures (gap supplement + RVPSD comparison version)', ' 个蛋白结构（缺失补充 + RVPSD 对照版）')}`;
+  const statText = `${idx.count_species}${stT(' virus species · ', ' 个病毒种 · ')}${idx.count_proteins}${stT(' protein structures (gap supplement + RVPSD comparison version)', ' 个蛋白结构（缺失补充 + RVPSD 对照版）')}`;
+  $('#statLine').textContent = statText;
   renderList('');
   $('#search').addEventListener('input', (e) => renderList(e.target.value));
   $('#protSel').addEventListener('change', (e) => {

@@ -232,7 +232,7 @@ python tests/viruspage_smoke.py --slow                        # 慢机器/弱网
 - **导出**：引物/LAMP TSV、化合物/抗性/变异/CDS/GenBank/宿主 CSV（UTF-8 BOM）、逐条引物复制、图表 PNG/SVG。
 - **Related viruses**：Overview 同属/同科实体卡（按记录丰富度排序）。
 - **Methods**：`/viruspage/methods.html` 公开方法学（实体模型、序列校验、RNA、变异、证据分级、版权、覆盖率、截断、复现）。
-- **Sitemap**：`/viruspage/sitemap.xml` 4,972 条 URL；robots 已登记。
+- **Sitemap**：`/viruspage/sitemap.xml` 仅列出 6 个模板页 URL；实体页规范 URL `/virus/<slug>/` 由主 `/sitemap.xml` 枚举，robots 已登记。
 - **照片缩略图**：`/data/thumbs/<stem>_320.webp|_640.webp`（9.7× 体积下降），`<picture>` + 回退原图；`build_photo_thumbs.py`。
 - **AI 质量门**：缓存含 `quality`（dangling/mismatch_ratio/source_relevance）；poor/悬空时答案默认折叠、悬空引用不链接、来源按 `s.ref` 编号；en→zh 缓存回退。
 - **搜索消歧**：多义词（CMV/BYDV 等）不再静默选第一个，显示全部候选；卷叶/曲叶归一；Levenshtein≤2 的 did-you-mean。

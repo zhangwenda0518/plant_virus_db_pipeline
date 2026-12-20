@@ -484,7 +484,7 @@ def virus360_profile(name):
     prof = virus360.build_profile(
         name, ROOT, getattr(_VIRUS_NAMES, 'names', None),
         knowledge_url=os.environ.get('KNOWLEDGE360_URL',
-                                     'http://127.0.0.1:15002/query'))
+                                     'http://127.0.0.1:5002/query'))
     if not prof.get('ok'):
         return _err(404, prof.get('error', 'cannot resolve virus name'))
     return _json(prof)

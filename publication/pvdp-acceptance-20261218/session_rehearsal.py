@@ -29,7 +29,7 @@ def check_sources():
     observed={r['tasks_script_sha256'] for r in receipt('automatic-visit.json')['visits'] if r.get('tasks_script_loaded')}
     if observed!={sha(script)}:raise ValueError('Task panel JS changed')
     evidence={r['path']:r for r in receipt('privacy-preflight-anchored.json')['rows']}
-    for n in ['tools/pvdb_sso.py','tools/vgv_jobs/task_center.py','tools/pvdb_jobs.py']:
+    for n in ['src/web/tools/pvdb_sso.py','src/web/tools/vgv_jobs/task_center.py','src/web/tools/pvdb_jobs.py']:
         if evidence[n]['local_sha256']!=sha((ROOT/n).read_bytes()):raise ValueError('Recheck local privacy sources')
     return script
 
@@ -77,14 +77,14 @@ def main():
     if opts.out.exists():raise FileExistsError('Retain existing evidence')
     script=check_sources();document={'scope':'Offline only. Same task-panel JS after LF normalization, local revised Flask task-center code, fresh test client and new browser per engine. Test client maintains its own session; not a browser cookie round-trip or retention test. No other applications, login, proxy or deployment verified.',
             'start':clock(),'dock_lf_sha256':sha(script),'results':[]}
-    sys.path[:0]=[str(ROOT/'tools/vgv_jobs'),str(ROOT/'tools')]
+    sys.path[:0]=[str(ROOT/'src/web/tools/vgv_jobs'),str(ROOT/'src/web/tools')]
     with tempfile.TemporaryDirectory(prefix='pvdp-visitor-') as temp:
         t=Path(temp)
         with patch.dict(os.environ,{'PVDB_JOB_REGISTRY':str(t/'temporary.sqlite'),'PVDB_SSO_REVOCATIONS':str(t/'revocations.json'),
                                     'PVDB_SSO_SECRET':'local-test-only'}):
             import task_center,pvdb_jobs,pvdb_sso
             for module,rel in [(task_center,'vgv_jobs/task_center.py'),(pvdb_sso,'pvdb_sso.py'),(pvdb_jobs,'pvdb_jobs.py')]:
-                if Path(module.__file__).resolve()!=ROOT/'tools'/rel:raise ValueError('Check module imports')
+                if Path(module.__file__).resolve()!=ROOT/'src/web/tools'/rel:raise ValueError('Check module imports')
             app=Flask('anonymous_session_acceptance');app.config.update(TESTING=True)
             app.register_blueprint(task_center.make_task_center_blueprint({}))
             with sync_playwright() as pw:

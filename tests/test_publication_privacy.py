@@ -1,21 +1,53 @@
 """Local privacy contracts only: temporary SQLite, fabricated task metadata, no workers."""
 from pathlib import Path
 import ast
+import importlib.util
 import sys
 
 from flask import Flask, Response, request
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-for folder in (ROOT, ROOT/'src/web/tools', ROOT/'src/web/tools/vgv_jobs'):
-    if str(folder) not in sys.path:
-        sys.path.insert(0, str(folder))
+TOOLS = ROOT / 'src/web/tools'
+VGV = TOOLS / 'vgv_jobs'
+_MISSING = object()
 
-import pvdb_jobs as registry
-import pvdb_sso as identity
-import task_center as center
-import job_privacy as policy
-import store
+
+def _load_module(name, path, aliases=None):
+    """Load a module by path under a unique name without global collisions."""
+    spec = importlib.util.spec_from_file_location(name, str(path))
+    module = importlib.util.module_from_spec(spec)
+    saved = {}
+    for alias, target in (aliases or {}).items():
+        saved[alias] = sys.modules.get(alias, _MISSING)
+        sys.modules[alias] = target
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        sys.modules.pop(name, None)
+        raise
+    finally:
+        for alias, previous in saved.items():
+            if previous is _MISSING:
+                sys.modules.pop(alias, None)
+            else:
+                sys.modules[alias] = previous
+    return module
+
+
+registry = _load_module('_pvdb_test_publication_pvdb_jobs', TOOLS / 'pvdb_jobs.py')
+identity = _load_module('_pvdb_test_publication_pvdb_sso', TOOLS / 'pvdb_sso.py')
+policy = _load_module('_pvdb_test_publication_job_privacy', VGV / 'job_privacy.py')
+ui = _load_module('_pvdb_test_publication_ui', VGV / 'ui.py')
+store = _load_module(
+    '_pvdb_test_publication_store', VGV / 'store.py',
+    aliases={'pvdb_jobs': registry},
+)
+center = _load_module(
+    '_pvdb_test_publication_task_center', VGV / 'task_center.py',
+    aliases={'pvdb_jobs': registry, 'pvdb_sso': identity, 'ui': ui},
+)
 
 GUEST = 'g_' + 'a'*32
 PERSON = 'test-account'

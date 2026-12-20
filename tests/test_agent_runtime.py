@@ -585,7 +585,7 @@ def test_mcp_http_auth_and_tool_call(tmp_path):
                        token=token, session_id=session_id)
         assert tl.status_code == 200, tl.text
         tools = tl.json()["result"]["tools"]
-        assert len(tools) == 43
+        assert len(tools) == 66
         by_name = {t["name"]: t for t in tools}
         assert by_name["submit_analysis"]["annotations"]["readOnlyHint"] is False
         assert by_name["api_catalog"]["annotations"]["readOnlyHint"] is True

@@ -247,7 +247,7 @@
       if (c.full) chips.appendChild(chip(fmt(c.full) + t(' seqs', ' 条序列'), term.u));
       if (c.ref) chips.appendChild(chip(fmt(c.ref) + t(' refs', ' 条参考'), term.u));
       if (c.primers) chips.appendChild(chip(fmt(c.primers) + t(' primers', ' 对引物'), x.primers || '/primers/'));
-      if (c.structures) chips.appendChild(chip(fmt(c.structures) + t(' structures', ' 个结构'), '/structures3d/atlas/'));
+      if (c.structures) chips.appendChild(chip(fmt(c.structures) + t(' structures', ' 个结构'), '/structures3d/'));
       if (c.photos) chips.appendChild(chip(fmt(c.photos) + t(' photos', ' 张照片'), '/photos/?q=' + encodeURIComponent(term.n)));
       if (c.papers) chips.appendChild(chip(fmt(c.papers) + t(' papers', ' 篇文献'), '/literature/?search=' + encodeURIComponent(term.n)));
       if (chips.childNodes.length) box.appendChild(chips);

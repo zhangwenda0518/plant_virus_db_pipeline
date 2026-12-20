@@ -1171,28 +1171,8 @@ function buildUpgma(matrix) {
 }
 
 // ---------------- identity distribution ----------------
-function renderHistogram() {
-	const canvasEl = $('histogram');
-	const c = canvasEl.getContext('2d');
-	const hint = $('histHint');
-	const dpr = Math.min(2, window.devicePixelRatio || 1);
-	const width = canvasEl.width / dpr;
-	const height = canvasEl.height / dpr;
-	c.setTransform(dpr, 0, 0, dpr, 0, 0);
-	c.clearRect(0, 0, width, height);
-	c.fillStyle = '#ffffff';
-	c.fillRect(0, 0, width, height);
-
-	if (!state.matrix || state.matrix.length < 2) {
-		hint.textContent = '–';
-		c.fillStyle = '#8aa0b0';
-		c.font = '13px -apple-system, "Segoe UI", "PingFang SC", sans-serif';
-		c.textAlign = 'center';
-		c.textBaseline = 'middle';
-		c.fillText('Run SDT to see the identity distribution.', width / 2, height / 2);
-		return;
-	}
-
+function computeHistogramData() {
+	if (!state.matrix || state.matrix.length < 2) return null;
 	const values = [];
 	for (let i = 0; i < state.matrix.length; i++) {
 		for (let j = i + 1; j < state.matrix.length; j++) values.push(state.matrix[i][j] * 100);
@@ -1222,8 +1202,37 @@ function renderHistogram() {
 		if (yMaxRaw / candidate <= 6) { step = candidate; break; }
 	}
 	const yMax = Math.max(step, Math.ceil(yMaxRaw / step) * step);
+	return { values, minValue, maxValue, xMin, xMax, binWidth, counts, proportions, smoothed, peak, step, yMax };
+}
 
-	const left = 66;
+const HIST_LAYOUT = { left: 66, right: 16, top: 18, bottom: 46 };
+
+function renderHistogram() {
+	const canvasEl = $('histogram');
+	const c = canvasEl.getContext('2d');
+	const hint = $('histHint');
+	const dpr = Math.min(2, window.devicePixelRatio || 1);
+	const width = canvasEl.width / dpr;
+	const height = canvasEl.height / dpr;
+	c.setTransform(dpr, 0, 0, dpr, 0, 0);
+	c.clearRect(0, 0, width, height);
+	c.fillStyle = '#ffffff';
+	c.fillRect(0, 0, width, height);
+
+	const data = computeHistogramData();
+	if (!data) {
+		hint.textContent = '–';
+		c.fillStyle = '#8aa0b0';
+		c.font = '13px -apple-system, "Segoe UI", "PingFang SC", sans-serif';
+		c.textAlign = 'center';
+		c.textBaseline = 'middle';
+		c.fillText('Run SDT to see the identity distribution.', width / 2, height / 2);
+		return;
+	}
+
+	const { values, minValue, maxValue, xMin, xMax, binWidth, smoothed, peak, step, yMax } = data;
+
+	const left = HIST_LAYOUT.left;
 	const right = 16;
 	const top = 18;
 	const bottom = 46;
@@ -1353,9 +1362,13 @@ function baseName() {
 	return state.mode === 'codon' ? 'codon' : 'sdt';
 }
 
-function csvField(value) {
-	const text = String(value == null ? '' : value);
-	return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+function csvField(value, separator = ',') {
+	let text = String(value == null ? '' : value);
+	// Prevent spreadsheet formula injection before quoting.
+	if (/^[\s]*[=+\-@]/.test(text)) text = `'${text}`;
+	return text.includes('"') || text.includes(separator) || /[\n\r]/.test(text)
+		? `"${text.replace(/"/g, '""')}"`
+		: text;
 }
 
 function exportSdt() {
@@ -1378,11 +1391,11 @@ function exportMat() {
 	const order = state.order;
 	const lines = [];
 	for (let row = 0; row < order.length; row++) {
-		const cells = [state.seqs[order[row]].id];
+		const cells = [csvField(state.seqs[order[row]].id)];
 		for (let col = 0; col < order.length; col++) {
 			if (row < col) cells.push('NaN');
 			else if (row === col) cells.push('1.000');
-			else cells.push(String(state.matrix[order[row]][order[col]]));
+			else cells.push(csvField(state.matrix[order[row]][order[col]]));
 		}
 		lines.push(cells.join(','));
 	}
@@ -1393,7 +1406,11 @@ function exportCol() {
 	const lines = ['First sequence, Second sequence, Indentity score '];
 	for (let i = 0; i < state.seqs.length; i++) {
 		for (let j = i + 1; j < state.seqs.length; j++) {
-			lines.push(`${state.seqs[i].id},${state.seqs[j].id},${state.matrix[i][j]}`);
+			lines.push([
+				csvField(state.seqs[i].id),
+				csvField(state.seqs[j].id),
+				csvField(state.matrix[i][j]),
+			].join(','));
 		}
 	}
 	download(`${baseName()}_col.txt`, lines.join('\n') + '\n');
@@ -1401,8 +1418,13 @@ function exportCol() {
 
 function exportClusters() {
 	const lines = ['cluster\tsize\tmembers'];
+	const sep = '\t';
 	for (const cluster of state.clusters) {
-		lines.push(`${cluster.index + 1}\t${cluster.members.length}\t${cluster.members.map((i) => state.seqs[i].id).join(';')}`);
+		lines.push([
+			csvField(cluster.index + 1, sep),
+			csvField(cluster.members.length, sep),
+			cluster.members.map((i) => csvField(state.seqs[i].id, sep)).join(';'),
+		].join(sep));
 	}
 	download('clusters.tsv', lines.join('\n') + '\n', 'text/tab-separated-values');
 }
@@ -1570,6 +1592,86 @@ function exportSvg() {
 	download(state.mode === 'codon' ? 'codon_matrix.svg' : 'sdt_matrix.svg', parts.join('\n'), 'image/svg+xml');
 }
 
+function exportHistogramPng() {
+	if (!computeHistogramData()) return;
+	const canvasEl = $('histogram');
+	canvasEl.toBlob((blob) => {
+		if (!blob) return;
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = `${baseName()}_distribution.png`;
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+		setTimeout(() => URL.revokeObjectURL(url), 2000);
+	}, 'image/png');
+}
+
+function exportHistogramSvg() {
+	const data = computeHistogramData();
+	if (!data) return;
+	const canvasEl = $('histogram');
+	const dpr = Math.min(2, window.devicePixelRatio || 1);
+	const width = Math.round(canvasEl.width / dpr) || 640;
+	const height = Math.round(canvasEl.height / dpr) || 280;
+	const { xMin, xMax, binWidth, smoothed, step, yMax } = data;
+	const { left, right, top, bottom } = HIST_LAYOUT;
+	const plotWidth = width - left - right;
+	const plotHeight = height - top - bottom;
+	const xFor = (value) => left + ((value - xMin) / (xMax - xMin)) * plotWidth;
+	const yFor = (value) => top + plotHeight - (value / yMax) * plotHeight;
+	const yTicks = Math.round(yMax / step);
+	const yDigits = yMax <= 0.3 ? 3 : 2;
+	const parts = [];
+	parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`);
+	parts.push(`<rect width="${width}" height="${height}" fill="#ffffff"/>`);
+	parts.push('<g stroke="#d9d2c6" stroke-width="1" stroke-dasharray="4 3">');
+	for (let k = 0; k <= yTicks; k++) {
+		const y = yFor((yMax / yTicks) * k);
+		parts.push(`<line x1="${left}" y1="${y.toFixed(2)}" x2="${(left + plotWidth).toFixed(2)}" y2="${y.toFixed(2)}"/>`);
+	}
+	parts.push('</g>');
+	parts.push(`<path d="M ${left} ${top} L ${left} ${top + plotHeight} L ${left + plotWidth} ${top + plotHeight}" fill="none" stroke="#2c3e50" stroke-width="1"/>`);
+	parts.push('<g font-family="-apple-system, Segoe UI, PingFang SC, sans-serif" font-size="11" fill="#5d6b7a">');
+	for (let k = 0; k <= yTicks; k++) {
+		const value = (yMax / yTicks) * k;
+		parts.push(`<text x="${left - 8}" y="${yFor(value).toFixed(2)}" text-anchor="end" dominant-baseline="middle">${value.toFixed(yDigits)}</text>`);
+	}
+	for (let tick = xMin; tick <= xMax + 0.001; tick += 10) {
+		parts.push(`<text x="${xFor(tick).toFixed(2)}" y="${(top + plotHeight + 14).toFixed(2)}" text-anchor="middle">${Math.round(tick)}</text>`);
+	}
+	parts.push(`<text x="${(left + plotWidth / 2).toFixed(2)}" y="${(top + plotHeight + 34).toFixed(2)}" font-size="12" text-anchor="middle">Identity (%)</text>`);
+	parts.push(`<text x="14" y="${(top + plotHeight / 2).toFixed(2)}" font-size="12" text-anchor="middle" transform="rotate(-90 14 ${(top + plotHeight / 2).toFixed(2)})">Proportion</text>`);
+	parts.push('</g>');
+	const points = [];
+	for (let k = 0; k < smoothed.length; k++) {
+		const value = xMin + (k + 0.5) * binWidth;
+		points.push(`${xFor(value).toFixed(2)},${yFor(smoothed[k]).toFixed(2)}`);
+	}
+	parts.push(`<polyline fill="none" stroke="#c00000" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${points.join(' ')}"/>`);
+	parts.push('</svg>');
+	download(`${baseName()}_distribution.svg`, parts.join('\n'), 'image/svg+xml');
+}
+
+function exportHistogramCsv() {
+	const data = computeHistogramData();
+	if (!data) return;
+	const lines = ['bin_start_pct,bin_end_pct,count,proportion,smoothed_proportion'];
+	for (let k = 0; k < data.smoothed.length; k++) {
+		const start = data.xMin + k * data.binWidth;
+		const end = start + data.binWidth;
+		lines.push([
+			start.toFixed(1),
+			end.toFixed(1),
+			data.counts[k],
+			data.proportions[k].toFixed(6),
+			data.smoothed[k].toFixed(6),
+		].join(','));
+	}
+	download(`${baseName()}_distribution.csv`, lines.join('\n') + '\n', 'text/csv');
+}
+
 // ---------------- run flow ----------------
 function setStatus(text, isError = false) {
 	const el = $('status');
@@ -1578,9 +1680,13 @@ function setStatus(text, isError = false) {
 }
 
 function setDownloads(enabled) {
-	for (const id of ['dlSdt', 'dlMat', 'dlCol', 'dlTsv', 'dlRepresentatives', 'dlPng', 'dlSvg']) {
+	for (const id of ['dlSdt', 'dlMat', 'dlCol', 'dlTsv', 'dlRepresentatives', 'dlPng', 'dlSvg', 'dlMatrixPngTop', 'dlMatrixSvgTop']) {
 		const el = $(id);
 		if (el) el.disabled = !enabled;
+	}
+	for (const id of ['dlHistPng', 'dlHistSvg', 'dlHistCsv']) {
+		const el = $(id);
+		if (el) el.disabled = !enabled || !state.matrix;
 	}
 	const codon = state.mode === 'codon';
 	const identity = $('dlCodonCsv');
@@ -2244,6 +2350,11 @@ $('dlTsv').addEventListener('click', exportClusters);
 $('dlRepresentatives').addEventListener('click', exportRepresentatives);
 $('dlPng').addEventListener('click', exportPng);
 $('dlSvg').addEventListener('click', exportSvg);
+$('dlMatrixPngTop').addEventListener('click', exportPng);
+$('dlMatrixSvgTop').addEventListener('click', exportSvg);
+$('dlHistPng').addEventListener('click', exportHistogramPng);
+$('dlHistSvg').addEventListener('click', exportHistogramSvg);
+$('dlHistCsv').addEventListener('click', exportHistogramCsv);
 $('dlCodonCsv').addEventListener('click', exportCodonCsv);
 $('dlHeatmapCsv').addEventListener('click', exportCodonHeatmapCsv);
 

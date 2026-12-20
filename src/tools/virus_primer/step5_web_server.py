@@ -27,6 +27,7 @@ Step 5: Plant Virus Primer Database Web Interface
 """
 
 import argparse
+import logging
 import os
 import re
 import sys
@@ -1011,7 +1012,7 @@ def _cached_module(key, loader):
         data = loader(paths)
     except Exception as e:
         try:
-            app.logger.warning('[api/chat] module %s load failed: %s', key, e)
+            logging.getLogger(__name__).warning('[api/chat] module load failed: %s', type(e).__name__)
         except Exception:
             pass
         return None
@@ -1575,6 +1576,7 @@ BASE_TEMPLATE = '''<!DOCTYPE html>
 
 INDEX_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{% block content %}
 <style>
+#pvdb-help-btn { display: none !important; }
 @media (min-width: 1600px) { .container { max-width: 1560px; } }
 </style>
 <div class="row mt-4">

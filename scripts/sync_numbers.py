@@ -82,7 +82,7 @@ STALE_TOKENS = (
     "3,183", "3183",            # stale photo count (now 7,122)
     "5,115", "5115",            # stale canonical-species count (now 5,107)
     "50,707", "50707",          # stale RVPSD count (now 48,795)
-    "53,240", "53240",          # stale structure total (now 48,795 / 14,508 layers)
+    "53,240", "53240",          # stale structure total (raw archive and deduplicated library are separate)
     "1,803", "1803",            # stale vector-virus union (now 1,910)
     "15,197", "15197",          # stale host-virus pairs (now 15,657)
 )

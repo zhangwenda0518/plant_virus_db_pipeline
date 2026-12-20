@@ -7,7 +7,7 @@
 	<meta name="description" content="Sequence Demarcation Tool: compute pairwise sequence identity with MUSCLE wasm, pre-aligned sequences or BioAider-compatible codon nt/aa matrices in the browser, with clustering, UPGMA tree and CSV/SVG export." />
 	<link rel="canonical" href="https://39.106.101.94/tools/sdt/" />
 	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-	<link rel="stylesheet" href="style.css?v=20261207c" />
+	<link rel="stylesheet" href="style.css?v=20261220a" />
 </head>
 <body>
 	<script src="/lib/site-nav.js?v=11"></script>
@@ -81,6 +81,10 @@
 					<div class="actions">
 						<button id="fitMatrix" class="ghost">Fit width</button>
 					</div>
+				</div>
+				<div class="chart-export-row">
+					<button id="dlMatrixPngTop" class="ghost" disabled title="Download the identity matrix as PNG">Save PNG</button>
+					<button id="dlMatrixSvgTop" class="ghost" disabled title="Download the identity matrix as SVG">Save SVG</button>
 				</div>
 
 				<div class="matrix-stage" id="matrixStage">
@@ -216,6 +220,11 @@
 						<h2>Identity Distribution</h2>
 						<span class="hint" id="histHint">–</span>
 					</div>
+					<div class="chart-export-row">
+						<button id="dlHistPng" class="ghost" disabled title="Download the identity distribution chart as PNG">Save PNG</button>
+						<button id="dlHistSvg" class="ghost" disabled title="Download the identity distribution chart as SVG">Save SVG</button>
+						<button id="dlHistCsv" class="ghost" disabled title="Download the identity distribution data as CSV">Save CSV</button>
+					</div>
 					<canvas id="histogram" width="640" height="280"></canvas>
 				</section>
 
@@ -275,6 +284,6 @@
 	</div>
 
 	<script src="codon.js?v=20261205aa"></script>
-	<script src="app.js?v=20261207a"></script>
+	<script src="app.js?v=20261220a"></script>
 </body>
 </html>

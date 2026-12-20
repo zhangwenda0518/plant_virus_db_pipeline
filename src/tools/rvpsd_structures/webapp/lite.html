@@ -262,7 +262,8 @@ function renderList(keyword) {
 
 fetch(DATA_URL).then(r => r.json()).then(idx => {
   INDEX = idx;
-  $('#statLine').textContent = `${idx.count_species}${stT(' plant virus species · ', ' 个植物病毒种 · ')}${idx.count_proteins}${stT(' protein structures', ' 个蛋白结构')}`;
+  const statText = `${idx.count_species}${stT(' plant virus species · ', ' 个植物病毒种 · ')}${idx.count_proteins}${stT(' protein structures', ' 个蛋白结构')}`;
+  $('#statLine').textContent = statText;
   renderList('');
   $('#search').addEventListener('input', (e) => renderList(e.target.value));
   $('#protSel').addEventListener('change', (e) => {

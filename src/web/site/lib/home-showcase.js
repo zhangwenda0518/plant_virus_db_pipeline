@@ -486,7 +486,7 @@
       meta.textContent = (p.family ? p.family + ' · ' : '') + t('ribbon colored by pLDDT', '飘带按 pLDDT 着色');
     }
     var link = $('hc-protein-link');
-    if (link) link.href = p.viewer || '/structures3d/atlas/';
+    if (link) link.href = p.viewer || '/structures3d/';
     var box = $('hc-protein');
     if (box) {
       box.setAttribute('aria-label', p.name + ' · ' + p.product + ' — '

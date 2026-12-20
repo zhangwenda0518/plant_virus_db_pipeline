@@ -53,8 +53,22 @@ check("taxonomy is Begomovirus",
       prof["sections"]["taxonomy"]["row"].get("Genus") == "Begomovirus")
 check("primers via latin name", prof["sections"]["primers"]["pairs"] == 14,
       str(prof["sections"]["primers"]["pairs"]))
-check("associations via latin name", prof["sections"]["associations"]["pairs"] == 132,
+check("associations via latin name", prof["sections"]["associations"]["pairs"] == 126,
       str(prof["sections"]["associations"]["pairs"]))
+check("host coverage reports 138 (not 0)",
+      prof["coverage"].get("hosts") == 138, str(prof["coverage"].get("hosts")))
+check("host list is complete and flagged",
+      not prof["sections"]["hosts"].get("host_list_truncated")
+      and prof["sections"]["hosts"].get("host_list_entry_count") == 138,
+      str(prof["sections"]["hosts"].get("host_list_entry_count")))
+hq = prof["sections"]["hosts"].get("quality") or {}
+check("host list quality metadata present",
+      hq.get("taxonomy_resolved_taxids") == 128
+      and "Cucurbitaceae" in (hq.get("higher_level_labels") or []),
+      str(hq.get("taxonomy_resolved_taxids")))
+check("no nonvector (Trialeurodes) in TYLCV vectors",
+      all(v.get("vector") != "Trialeurodes vaporariorum"
+          for v in (prof["sections"].get("vectors", {}).get("samples") or [])))
 check("compounds counted before cap", prof["sections"]["compounds"]["hits"] == 64,
       str(prof["sections"]["compounds"]["hits"]))
 check("coverage normalized", isinstance(prof.get("coverage"), dict)
@@ -83,6 +97,13 @@ check("unknown name returns ok=False", bad.get("ok") is False)
 virus360.build_profile("TYLCV", str(ROOT), R, "")
 prof3 = virus360.build_profile("TYLCV", str(ROOT), R, "")
 check("cache hit flagged", prof3.get("from_cache") is True)
+
+# ── 7. reviewer pass: no bogus sibling species from bare aliases ────────────
+ident2 = virus360._resolve("TYLCV", R)
+sp2, rel2 = virus360._split_needles(ident2)
+check("bare aliases are not sibling species",
+      not any(k in rel2 for k in ("cuba", "almeria", "tylcv", "aichi")),
+      str(rel2))
 
 # ── report ──────────────────────────────────────────────────────────────────
 fails = [c for c in checks if not c[1]]

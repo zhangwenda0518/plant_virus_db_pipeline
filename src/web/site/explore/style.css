@@ -33,28 +33,6 @@ main{max-width:1280px; margin:0 auto; padding:22px 16px 48px}
 .panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-bottom:16px}
 .panel h2{margin:0 0 10px; font-size:17px}
 .panel .sub{color:var(--muted); font-size:13px; margin:-4px 0 12px}
-.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); grid-auto-rows:1fr; gap:14px}
-.card{
-  position:relative; background:var(--panel); border:1px solid var(--line);
-  border-radius:var(--radius); box-shadow:var(--shadow); padding:16px 16px 14px;
-  display:flex; flex-direction:column; gap:8px; min-height:190px;
-}
-.card-link{color:inherit; text-decoration:none; cursor:pointer}
-.card-link:hover{color:inherit; text-decoration:none}
-.card:hover{border-color:#b9d4c2; transform:translateY(-1px); transition:.15s}
-.card .ic{font-size:22px; line-height:1}
-.card h3{margin:0; font-size:17px; line-height:1.3}
-.card .zh{color:var(--muted); font-size:13px; margin-top:-3px}
-.card .desc{color:var(--muted); font-size:12.5px; line-height:1.55; margin:0}
-.card .count{margin-top:auto; font-size:13px; color:var(--ink)}
-.card .count b{font-size:20px; color:var(--brand); font-variant-numeric:tabular-nums}
-.card .chips{
-  display:flex; flex-wrap:nowrap; gap:4px; overflow:hidden;
-  -webkit-mask-image:linear-gradient(90deg,#000 86%,transparent 100%);
-  mask-image:linear-gradient(90deg,#000 86%,transparent 100%);
-}
-.card .go{font-weight:700; font-size:13px; text-decoration:none}
-.card .go::after{content:" →"}
 .dimnav{padding:12px 14px}
 .dimnav-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:10px; flex-wrap:wrap}
 .dimnav-head h2{margin:0; font-size:15px}
@@ -98,13 +76,10 @@ main{max-width:1280px; margin:0 auto; padding:22px 16px 48px}
 }
 .btn:hover{border-color:var(--brand-2); background:var(--brand-soft)}
 #chart{
-  width:100%; min-height:500px; padding:6px;
-  background:linear-gradient(180deg,#fbfdfb 0%,#ffffff 62%);
-  border:1px solid #edf3ee; border-radius:12px;
+  width:100%; min-height:260px; padding:0;
 }
 /* Reserve the space that JS fills after the index arrives, so the first paint
    does not jump when stats/cards/KPIs render. */
-.hero #stats{min-height:72px; align-items:flex-start}
 #kpis{min-height:74px}
 #dimNav:empty{min-height:178px}
 #desc{min-height:26px}
@@ -112,20 +87,6 @@ main{max-width:1280px; margin:0 auto; padding:22px 16px 48px}
    dimension page leaves this div empty, so reserve height there only. */
 body[data-page="symptoms"] #differentialMount:empty{min-height:490px}
 #chartNote{min-height:20px}
-/* 11 dimension tiles + the profile tile. Reservations below are the measured
-   grid heights (rows are equalised by grid-auto-rows:1fr), per language and
-   column count, so the panel underneath does not jump when the index lands. */
-#cards:empty{min-height:776px}
-html[lang="en"] #cards:empty{min-height:834px}
-@media(max-width:1153px){
-  #cards:empty{min-height:962px}
-  html[lang="en"] #cards:empty{min-height:1117px}
-}
-@media(max-width:869px){
-  #cards:empty{min-height:1450px}
-  html[lang="en"] #cards:empty{min-height:1566px}
-}
-@media(max-width:585px){#cards:empty,html[lang="en"] #cards:empty{min-height:auto}}
 .table-wrap{overflow:auto; max-height:72vh; border:1px solid var(--line); border-radius:10px}
 #tableWrap{scroll-margin-top:70px}
 #tableWrap .pager{display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; padding:10px 2px 0}
@@ -167,7 +128,6 @@ footer p{margin:4px 0}
 @media (max-width:760px){
   main{padding:16px 10px 36px}
   .panel{padding:12px}
-  .card{min-height:auto}
   .toolbar input[type=search]{min-width:0; flex:1 1 100%}
   .toolbar select{flex:1 1 auto; min-width:0}
   .toolbar .spacer{display:none}

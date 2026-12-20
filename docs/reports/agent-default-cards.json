@@ -1,0 +1,281 @@
+{
+  "baseline": {
+    "papers": {
+      "rows": 33557,
+      "valid": 33557,
+      "distinct": 33557,
+      "missing": 0,
+      "extra": 0,
+      "invalid_format": 0
+    },
+    "curated": {
+      "rows": 7023,
+      "valid": 7023,
+      "distinct": 7023,
+      "missing": 0,
+      "extra": 0,
+      "invalid_format": 0
+    },
+    "names": {
+      "rows": 49569,
+      "valid": 49569,
+      "distinct": 20316,
+      "missing": 0,
+      "extra": 29253,
+      "invalid_format": null
+    },
+    "year2020": [
+      1955,
+      371,
+      371,
+      1584,
+      0,
+      1955
+    ],
+    "percent": 18.9769820971867,
+    "composite": [
+      125,
+      52,
+      0
+    ],
+    "labels_with_multiple_rows": 17616,
+    "casefold_names": 20316
+  },
+  "results": [
+    {
+      "question": "请比较2020年 literature.papers 与 literature.curated 的文献数量，按照 PMID 去重，计算两表交集、各自独有数量以及精选文献占比。",
+      "stream": false,
+      "utc": "2026-12-19T18:04:15.194141+00:00",
+      "passed": true,
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "**2020 年，按 PMID 去重后，两表共有 371 个 PMID。**\n\n|数据集|当年题录|缺 PMID|不同 PMID|仅本表有|\n|---|---:|---:|---:|---:|\n|literature.papers|1,955|0|1,955|1,584|\n|literature.curated|371|0|371|0|\n\n并集 **1,955**。主表中入选精选库的占比（交集 / 主表不同 PMID）：**371 / 1,955 = 18.98%**。PMID 数不是独立研究数。\n\n来源：PVDP · literature.papers 版本 18f10d9c9341c070-4fbb000；literature.curated 版本 18f10eb57667aa76-1790000。键去首尾空格、区分大小写，任一键为空的记录不参与去重。",
+      "stopped": "final",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "answer_mode": "verified_counts",
+      "tools": [
+        "pvdp_dictionary"
+      ],
+      "cards": [
+        [
+          "literature.papers",
+          2
+        ]
+      ],
+      "missing_numbers": [],
+      "elapsed": 0.25
+    },
+    {
+      "question": "统计2020年 literature.papers 中 relevant 等于1的记录，按 journal 和 year 复合键去重，说明记录数、不同组合数及统计分母。",
+      "stream": false,
+      "utc": "2026-12-19T18:04:15.194858+00:00",
+      "passed": true,
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "**2020 年，relevant=1 筛得 125 条题录，按 (journal, year) 去重得到 52 种组合。**\n\n统计分母为筛选后的 **125** 条，不是全年或全表题录。缺键 0 条，完整键 125 条；相同组合的额外行 73 条。相同期刊同年发表多篇文章是正常现象，不表示题录重复。\n\n来源：PVDP · literature.papers 版本 18f10d9c9341c070-4fbb000。键去首尾空格、区分大小写，任一键为空的记录不参与去重。",
+      "stopped": "final",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "answer_mode": "verified_counts",
+      "tools": [
+        "pvdp_dictionary"
+      ],
+      "cards": [
+        [
+          "literature.papers",
+          1
+        ]
+      ],
+      "missing_numbers": [],
+      "elapsed": 0.2
+    },
+    {
+      "question": "为什么病毒名称映射表中的记录数量不能直接代表植物病毒物种数量？请结合真实数据说明。",
+      "stream": false,
+      "utc": "2026-12-19T18:04:15.398815+00:00",
+      "passed": true,
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "**名称映射行不是植物病毒物种。** 同一分类实体可能有通用名、缩写及历史异名。\n\n全表 **49,569** 行，按 ICTV_Name 精确去重后为 **20,316** 个不同标签，相同标签的额外记录 **29,253** 行，缺失 **0** 行。\n\n标签数也不是植物病毒物种总数：还要限定植物病毒范围、分类阶元与版本，并处理异名及未定分类。\n\n来源：PVDP reference.names · 全表统计 · 版本 18ef974bec023c92-421000",
+      "stopped": "final",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "answer_mode": "verified_counts",
+      "tools": [
+        "pvdp_dictionary"
+      ],
+      "cards": [
+        [
+          "reference.names",
+          4
+        ]
+      ],
+      "missing_numbers": [],
+      "elapsed": 0.19
+    },
+    {
+      "question": "请检查文献表的 PMID 完整率、重复记录数量及实际使用的统计分母，并明确区分题录数和独立研究数。",
+      "stream": false,
+      "utc": "2026-12-19T18:04:15.446339+00:00",
+      "passed": true,
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "**PMID 完整率：100.00%**（非空 33,557 / 全表 33,557 条题录）。\n\n|不同 PMID|缺失|重复键额外行|\n|---:|---:|---:|\n|33,557|0|0|\n\n完整率只检查非空；重复数按 PMID 去首尾空格后精确计算。题录数不等于独立研究数：同一研究可能对应多篇论文，需另核对研究对象和数据来源。\n\n来源：PVDP literature.papers · 全表统计 · 版本 18f10d9c9341c070-4fbb000",
+      "stopped": "final",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "answer_mode": "verified_counts",
+      "tools": [
+        "pvdp_dictionary"
+      ],
+      "cards": [
+        [
+          "literature.papers",
+          15
+        ]
+      ],
+      "missing_numbers": [],
+      "elapsed": 0.34
+    },
+    {
+      "question": "请比较2020年 literature.papers 与 literature.curated 的文献数量，按照 PMID 去重，计算两表交集、各自独有数量以及精选文献占比。",
+      "stream": true,
+      "utc": "2026-12-19T18:04:15.588053+00:00",
+      "passed": true,
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "**2020 年，按 PMID 去重后，两表共有 371 个 PMID。**\n\n|数据集|当年题录|缺 PMID|不同 PMID|仅本表有|\n|---|---:|---:|---:|---:|\n|literature.papers|1,955|0|1,955|1,584|\n|literature.curated|371|0|371|0|\n\n并集 **1,955**。主表中入选精选库的占比（交集 / 主表不同 PMID）：**371 / 1,955 = 18.98%**。PMID 数不是独立研究数。\n\n来源：PVDP · literature.papers 版本 18f10d9c9341c070-4fbb000；literature.curated 版本 18f10eb57667aa76-1790000。键去首尾空格、区分大小写，任一键为空的记录不参与去重。",
+      "stopped": "final",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "answer_mode": "verified_counts",
+      "tools": [
+        "pvdp_dictionary"
+      ],
+      "cards": [
+        [
+          "literature.papers",
+          2
+        ]
+      ],
+      "missing_numbers": [],
+      "elapsed": 0.32
+    },
+    {
+      "question": "统计2020年 literature.papers 中 relevant 等于1的记录，按 journal 和 year 复合键去重，说明记录数、不同组合数及统计分母。",
+      "stream": true,
+      "utc": "2026-12-19T18:04:15.791494+00:00",
+      "passed": true,
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "**2020 年，relevant=1 筛得 125 条题录，按 (journal, year) 去重得到 52 种组合。**\n\n统计分母为筛选后的 **125** 条，不是全年或全表题录。缺键 0 条，完整键 125 条；相同组合的额外行 73 条。相同期刊同年发表多篇文章是正常现象，不表示题录重复。\n\n来源：PVDP · literature.papers 版本 18f10d9c9341c070-4fbb000。键去首尾空格、区分大小写，任一键为空的记录不参与去重。",
+      "stopped": "final",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "answer_mode": "verified_counts",
+      "tools": [
+        "pvdp_dictionary"
+      ],
+      "cards": [
+        [
+          "literature.papers",
+          1
+        ]
+      ],
+      "missing_numbers": [],
+      "elapsed": 0.23
+    },
+    {
+      "question": "为什么病毒名称映射表中的记录数量不能直接代表植物病毒物种数量？请结合真实数据说明。",
+      "stream": true,
+      "utc": "2026-12-19T18:04:15.905320+00:00",
+      "passed": true,
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "**名称映射行不是植物病毒物种。** 同一分类实体可能有通用名、缩写及历史异名。\n\n全表 **49,569** 行，按 ICTV_Name 精确去重后为 **20,316** 个不同标签，相同标签的额外记录 **29,253** 行，缺失 **0** 行。\n\n标签数也不是植物病毒物种总数：还要限定植物病毒范围、分类阶元与版本，并处理异名及未定分类。\n\n来源：PVDP reference.names · 全表统计 · 版本 18ef974bec023c92-421000",
+      "stopped": "final",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "answer_mode": "verified_counts",
+      "tools": [
+        "pvdp_dictionary"
+      ],
+      "cards": [
+        [
+          "reference.names",
+          4
+        ]
+      ],
+      "missing_numbers": [],
+      "elapsed": 0.1
+    },
+    {
+      "question": "请检查文献表的 PMID 完整率、重复记录数量及实际使用的统计分母，并明确区分题录数和独立研究数。",
+      "stream": true,
+      "utc": "2026-12-19T18:04:16.004891+00:00",
+      "passed": true,
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "**PMID 完整率：100.00%**（非空 33,557 / 全表 33,557 条题录）。\n\n|不同 PMID|缺失|重复键额外行|\n|---:|---:|---:|\n|33,557|0|0|\n\n完整率只检查非空；重复数按 PMID 去首尾空格后精确计算。题录数不等于独立研究数：同一研究可能对应多篇论文，需另核对研究对象和数据来源。\n\n来源：PVDP literature.papers · 全表统计 · 版本 18f10d9c9341c070-4fbb000",
+      "stopped": "final",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "answer_mode": "verified_counts",
+      "tools": [
+        "pvdp_dictionary"
+      ],
+      "cards": [
+        [
+          "literature.papers",
+          15
+        ]
+      ],
+      "missing_numbers": [],
+      "elapsed": 0.05
+    },
+    {
+      "question": "展示番茄斑萎病毒（TSWV）的症状图片和症状记录，保留原图图注与来源。",
+      "stream": true,
+      "utc": "2026-12-19T18:04:16.019908+00:00",
+      "passed": true,
+      "status": 200,
+      "model": "deepseek-flash",
+      "answer": "## 番茄斑萎病毒（TSWV）视觉证据\n\n**身份解析**：经 `resolve_virus_name` 解析确认，番茄斑萎病毒即番茄斑萎病毒，其 ICTV 规范物种名为 **Orthotospovirus tomatomaculae**（common_name: tomato spotted wilt virus；缩写 TSWV）。在 PVDP 库中，该病毒的相关记录分散在 `gallery.photos` 和 `symptoms.table` 两个数据集里。（快照 2026-12-07）\n\n---\n\n### 一、症状图片：`gallery.photos`\n\n**总记录数：646 张**（每页 6 张，共 108 页）；下面列出第 1 页的 6 条记录。这些记录都来自 **DPV Database / DPV39**（dpvweb.net/dpv/showdpv/?dpvno=39），拍摄者为 DPV Database。\n\n| # | 原图图注（原文） | 寄主 | 部位 | 标准化症状标签 |\n|---|---|---|---|---|\n| d039f01 | Systemically infected tomato leaves. Yellow specks and beginning of small necrotic spots, resulting in the typical 'bronzing' symptoms. Top leaves distorted. | *Solanum lycopersicum* | 叶、茎 | 坏死、黄化、斑点、bronzing |\n| d039f02 | Local necrotic lesions in *Petunia* leaf, 3 days after inoculation. | *Petunia x hybrida* | 叶 | 坏死、病斑 |\n| d039f03 | Local chlorotic lesions with necrotic centres in cucumber cotyledon, 5 days after inoculation. | *Cucumis sativus* | — | 坏死、褪绿、病斑 |\n| d039f05 | Systemic symptoms in *Tropaeolum majus* leaves. Sometimes necrotic spots also appear. | 记录标签为 *Pisum sativum*、*Pyrus communis* | 叶、种子、茎 | 坏死、斑点 |\n| d039f06 | Systemically infected older tomato leaves with obvious yellow and necrotic spots. Distorted young fruit. | *Solanum lycopersicum* | 叶、果、茎 | 坏死、黄化、斑点 |\n| d039f08 | Ultrathin section of a leaf cell of systemically infected *Tropaeolum majus.* In the cytoplasm, the virus clusters are located in vacuoles, possibly the cisternae of the endoplasmic reticulum. | 记录标签为 tomato | 叶、茎 | 萎蔫、斑点（另含电镜描述文本） |\n\n---\n\n### 二、症状记录：`symptoms.table`\n\n**总记录数：9 行**（分 2 页取全），来源为 DPV（DPV39）6 条、Book 1 条、PDF 1 条、Open-i 1 条；所有记录的 `evidence_grade` 都为 `legacy`，`verify_status` 为空（未核验）。\n\n- **鬼针草 *Bidens pilosa***（Book, entry 7）：叶；花叶 mosaic、斑驳 mottle、褪绿 chlorosis、变形\n- **tomato**（PDF, entry 1）：叶；黄化 yellowing、环斑 ringspot、曲叶 leaf curl、萎蔫 wilt、斑点 spotting（原文 yellowing; yellow; ringspot; leaf curl; curling; wilt; spot）\n- **tomato**（DPV39）：叶、茎；坏死、黄化、萎蔫、斑点、bronzing\n- **petunia; tomato**（DPV39）：叶；坏死、萎蔫、病斑 lesion、斑点\n- **cucumber; tomato**（DPV39）：部位未标注；坏死、褪绿、萎蔫、病斑、斑点\n- **pea; pear; tomato**（DPV39）：叶、种子、茎；坏死、萎蔫、斑点\n- **tomato**（DPV39）：叶、果、茎；坏死、黄化、萎蔫、斑点\n- **tomato**（DPV39）：叶、茎；萎蔫、斑点\n- **citrus; citrus exocortis; tomato**（Open-i, OPENI）：部位未标注；萎蔫、斑点\n\n---\n\n### 证据边界说明\n\n- 上述内容属于 **PPVDP 已标注的图库记录与文献症状条目**（curated association / literature mention 层级）；工具返回的说明指出，这是“单一名称下的记录，非独立样本，**不能据图确诊**”。\n- 图注中的图号（d039f01 等）与 `symptoms_std` 的“bronzing”、DPV39 的电镜描述文本都按原样保留，未合并或改写。\n- 症状表中有两处名称写法不同（`tomato spotted wilt virus` 与 `Tomato spotted wilt virus`）；本次展示没有做跨名称合并，只按精确标签分别检索。\n- 图片总数为 646 张，本次仅展示第 1 页；如需继续翻页或按寄主、症状类型（如只取 tomato 的环斑或坏死）缩小范围，我可以继续查询。",
+      "stopped": "final",
+      "tool_calls": 5,
+      "tool_errors": 0,
+      "answer_mode": null,
+      "tools": [
+        "resolve_virus_name",
+        "resolve_virus_name",
+        "pvdp_visual_evidence",
+        "pvdp_visual_evidence",
+        "pvdp_visual_evidence"
+      ],
+      "cards": [
+        [
+          "reference.names",
+          0
+        ],
+        [
+          "reference.names",
+          6
+        ],
+        [
+          "gallery.photos",
+          6
+        ],
+        [
+          "symptoms.table",
+          6
+        ],
+        [
+          "symptoms.table",
+          3
+        ]
+      ],
+      "elapsed": 8.2
+    }
+  ]
+}

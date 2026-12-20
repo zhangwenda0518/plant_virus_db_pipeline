@@ -106,7 +106,26 @@ EXTRA_PATHS = [
     "/viruspage/sequence.html?v=begomovirus-coheni",
     "/viruspage/regulation.html?v=begomovirus-coheni",
     "/viruspage/index.html?v=begomovirus-coheni",
+    "/viruspage/distribution.html?v=begomovirus-coheni",
     "/viruspage/methods.html",
+    # 2026-12-20: newly registered public routes that may not be in older
+    # sitemap copies during rolling deploys (also picked up from sitemap.xml).
+    "/agent/",
+    "/overview/sequences/",
+    "/overview/knowledge/",
+    "/overview/diseases/",
+    "/explore/",
+    "/explore/control/",
+    "/explore/countries/",
+    "/explore/genome/",
+    "/explore/hosts/",
+    "/explore/quarantine/",
+    "/explore/structure/",
+    "/explore/taxonomy/",
+    "/explore/time/",
+    "/explore/transmission/",
+    "/explore/vectors/",
+    "/distribution/",
 ]
 
 # English chrome words that should normally be translated in ZH mode.

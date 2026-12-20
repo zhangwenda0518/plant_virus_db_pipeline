@@ -32,9 +32,14 @@ SKIP_PREFIXES = (
     "/ncbisub", "/taxablast/api", "/tools/evolution/api", "/tools/vgv/api",
     "/docking-api", "/structure-api", "/analyze/api", "/analyze/download",
     "/search", "/submit/api", "/knowledge/query", "/mcp", "/primer/", "/species/",
-    "/reference/", "/structures3d/", "/full/",
+    "/reference/", "/structures3d/", "/full/", "/hosts/", "/hosts",
 )
 SKIP_EXT = {".php", ".py", ".exe", ".zip", ""}  # empty extension handled separately
+# 备份/临时路径（目录或文件名），例如 overview/backup-rework-*/、*.bak、*.tmp*。
+SKIP_PATH_RE = re.compile(
+    r"(?:^backup(?:[._-]|$)|\.bak(?:[._-]|$)|\.tmp(?:$|[._-])|~$)",
+    re.IGNORECASE,
+)
 
 
 def _sha256_file(path: Path) -> str:
@@ -63,6 +68,14 @@ def _brotli_decompress(data: bytes) -> Optional[bytes]:
     return None
 
 
+def _asset_path(docs: Path, rel: str) -> Path:
+    # The exported URL stays /data/... even without a Windows junction.
+    if (docs.parts[-3:] == ('src', 'web', 'site') and rel.startswith('data/')
+            and '..' not in Path(rel).parts and not (docs / 'data').exists()):
+        return docs.parents[2] / 'data' / 'site' / Path(*Path(rel).parts[1:])
+    return docs / rel
+
+
 def verify_manifest(docs: Path, manifest_path: Path, *, compressed: bool = True) -> Dict[str, Any]:
     docs = Path(docs).resolve()
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
@@ -73,7 +86,7 @@ def verify_manifest(docs: Path, manifest_path: Path, *, compressed: bool = True)
     br_skipped = 0
     for entry in manifest.get("files") or []:
         rel = str(entry.get("path") or "").lstrip("/")
-        path = docs / rel
+        path = _asset_path(docs, rel)
         checked += 1
         if not path.is_file():
             errors.append("missing file: /%s" % rel)
@@ -156,7 +169,8 @@ def _docs_target(docs: Path, page: Path, url: str) -> Optional[Path]:
     try:
         target = target.resolve()
         docs_res = docs.resolve()
-        target.relative_to(docs_res)
+        relative = target.relative_to(docs_res).as_posix()
+        target = _asset_path(docs_res, relative)
     except (ValueError, OSError):
         return target
     return target
@@ -211,14 +225,29 @@ def check_html_refs(docs: Path, pages: Iterable[Path], static_manifest: Optional
     }
 
 
+def _is_skipped_page_path(parts: Tuple[str, ...]) -> bool:
+    for part in parts:
+        if part == "__pycache__" or part.startswith("."):
+            return True
+        if SKIP_PATH_RE.search(part):
+            return True
+    return False
+
+
 def default_pages(docs: Path) -> List[Path]:
     docs = Path(docs)
     pages: List[Path] = []
-    pages.extend(sorted(docs.glob("*.html")))
-    for sub in ("analyze", "agent", "help", "examples"):
+    for p in sorted(docs.glob("*.html")):
+        if p.is_file() and not _is_skipped_page_path(p.relative_to(docs).parts):
+            pages.append(p)
+    for sub in ("analyze", "agent", "help", "examples",
+                "overview", "explore", "distribution", "viruspage", "statistics"):
         base = docs / sub
         if base.is_dir():
-            pages.extend(sorted(p for p in base.glob("*.html") if ".bak" not in p.name))
+            pages.extend(sorted(
+                p for p in base.rglob("*.html")
+                if p.is_file() and not _is_skipped_page_path(p.relative_to(docs).parts)
+            ))
     return pages
 
 

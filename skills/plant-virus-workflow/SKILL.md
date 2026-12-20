@@ -58,14 +58,31 @@ Paper counts are mentions, not evidence strength.
 ## C. Host and vector
 
 1. `virus_profile(X)` → `hosts`, `vectors`, `associations`.
-2. Drill into `hosts.range`, `hosts.frequency`, `vectors.triplets`,
-   `network.triplets` with `filters={"virus": ...}` or `q=`.
-3. Separate natural vs experimental records when the dataset exposes evidence
-   tiers; if it does not, say so.
-4. Do not convert "no record" into "not a host".
+2. Resolve the ICTV binomial first and filter with it (e.g.
+   `filters={"Species": "Begomovirus coheni"}` for TYLCV; never filter by the
+   common name or acronym unless the column stores it). If a filter returns 0
+   rows, re-check the canonical spelling before calling it absent.
+3. Drill into `hosts.range` (full `Host_List`) and `hosts.taxonomy`;
+   `associations.pairs` with `q=<ICTV name>` for record support;
+   `vectors.triplets` with `q=<virus>`, reading `evidence_status` and DOI;
+   `vectors.wur` for transmission/dead-end-host notes. `network.triplets`
+   is a legacy mirror — prefer `vectors.triplets`.
+4. `hosts.range.Num_Hosts` counts list entries, not species: report
+   genus-/family-level labels, `unidentified plant`, synonyms/typos and the
+   count of distinct resolved taxids; never call all entries "species".
+5. Vector polarity check: a cited DOI may call a test insect a **nonvector**;
+   `legacy_unverified` rows are not validated. State only supported vectors
+   with mode/evidence status; flag conflicts (e.g. Trialeurodes vaporariorum
+   is not a TYLCV vector despite a legacy row) instead of repeating them.
+6. Separate record-support counts (`associations.pairs` sequence records) from
+   host-name breadth by family; name the primary host by record counts.
+7. Separate natural vs experimental records when the dataset exposes evidence
+   tiers; if it does not, say so. Note dead-end hosts (e.g. pepper for TYLCV)
+   when WUR says so. Do not convert "no record" into "not a host".
 
-Output: host list grouped by family/crop status; vector list with transmission
-mode where available; caveat on record provenance.
+Output: accepted identity; primary host; host-range count with list-entry
+caveat; vector(s) with transmission mode and evidence_status; then family /
+crop breakdown and provenance caveats.
 
 ## D. Diagnostic primer panel
 

@@ -57,7 +57,7 @@ CDS 和蛋白产物从 GenBank 注释解析，并对 ORF 进行六框扫描。�
 
 #### 2.1.5 蛋白三级结构与模型对账
 
-蛋白结构资源整合 RVPSD、AlphaFold、ESMFold、SELF、ColabFold 输出和同源建模结果[46,47,49,50]。每条模型保留蛋白 accession、物种、来源、pLDDT 元数据和模型文件。主三维浏览器按蛋白—物种对选择最优模型；Atlas 视图每个物种选择一个代表基因组，对多来源模型进行覆盖对账，并单列无模型蛋白。RVPSD 原始索引、主浏览器 best 索引和 Atlas 覆盖审计是三种不同数据视图，不相互替代。当前可报告口径分别为 RVPSD 48,795 个蛋白/4,224 个物种、best 14,508 个模型/4,067 个物种、Atlas 13,519 个蛋白/4,448 个物种，其中 Atlas 12,734 个蛋白有模型。
+蛋白结构资源整合 RVPSD、AlphaFold、ESMFold、SELF、ColabFold 输出和同源建模结果[46,47,49,50]。按蛋白登录号去重，纳入各参考记录中已有注释的节段。不同登录号可能对应相同序列。图谱共 21,175 个蛋白、4,517 个物种标签。3D 结构库收录其中 13,885 个蛋白（65.6%），覆盖 4,224 个物种。7,290 个蛋白暂无可核实文件，其中 1 条待核实。结构库每个有模型的蛋白只展示一个文件，多个来源不重复计数。原始归档独立统计：48,795 条模型记录、4,224 个物种（含片段），不与图谱相加。
 
 ColabFold 使用 `mmseqs2_uniref_env`、3 models、3 recycles 和 `alphafold2_ptm`，按 pLDDT 排序，入库取 `rank_001`。同源建模 API 使用 RCSB 模板，经 MODELLER 10.8 建模并按 DOPE 排序；本地实现以 AF3 CIF 转 PDB 为模板，`align2d(max_gap_length=60)`，每个目标构建 1 个 model。所有预测模型保留来源标签，不与 PDB 实验结构混称。best 索引当前按 `pLDDT + source bonus + length bonus` 排序；PDB/Modeller 无 pLDDT 时使用默认值，Modeller B-factor 不作为 pLDDT 解析。全长和 coverage=1 的结构域切片可获得相同长度加分，因此不将 best 排名解释为严格的“全长优先”或跨来源质量排名。当前 Atlas 尚未完整合并 PDB、AFDB、BFVD 和 VAD 来源，结构覆盖缺口在 Atlas 中显式保留。
 

@@ -57,6 +57,7 @@ def _make_app(tmp_path, monkeypatch, mode="answer"):
         "PVDB_AGENT_WORKSPACE_DB": str(tmp_path / "workspace.db"),
         "PVDB_SKILLS_DIR": str(ROOT / "skills"),
         "AI_MODEL": "deepseek-flash",
+        "PVDB_AGENT_SKILL_ROUTER": "0",
     }
     app = Flask(__name__)
     agent_chat.register_agent_chat_routes(app, llm_factory=llm_factory, config=cfg)
@@ -802,3 +803,163 @@ def test_destructive_tools_are_hard_blocked():
     text, is_error = reg.call("delete_metadata", {}, None)
     assert is_error and "destructive_tool_blocked" in text
     assert called == []
+
+
+def test_account_files_sync_versions_and_isolation(tmp_path,monkeypatch):
+    app,_ = _make_app(tmp_path,monkeypatch)
+    monkeypatch.setenv('PVDB_SSO_SECRET','test-secret-agent-workspace')
+    monkeypatch.setenv('PVDB_SSO_REVOCATIONS',str(tmp_path/'revocations.json'))
+    import pvdb_sso
+    def account(uid):
+        c=app.test_client()
+        c.set_cookie('pvdb_sso',pvdb_sso.sign_session(uid,uid+'@example.org'))
+        return c
+    a,b,other=account('uid_alice'),account('uid_alice'),account('uid_bob')
+    projects='/api/agent/projects'
+    pid=a.post(projects,json={'title':'Reports'}).get_json()['project']['id']
+    path=projects+'/'+pid+'/artifacts'
+    assert app.test_client().get(path).status_code==401
+    assert other.get(path).status_code==404
+    doc=dict(name='paper.md',content='SGVsbG8=',source='PVDP snapshot')
+    for i in (1,2):
+        data=a.post(path,json=doc).get_json()
+        assert data['version']==i
+    url=path+'/'+data['id']
+    assert b.get(url).get_json()['content']==doc['content']
+    assert other.get(url).status_code==404
+    assert other.delete(url,json={}).status_code==404
+    assert len(b.get(path).get_json()['files'])==2
+    files=b.get(path).get_json()
+    assert files['usage']['bytes']==10
+    ids=[r['id'] for r in files['files']]
+    assert other.patch(path,json=dict(action='delete',ids=ids)).status_code==404
+    assert b.patch(path,json=dict(action='move',ids=ids,folder='Study')).status_code==200
+    assert b.patch(path,json=dict(action='rename',ids=ids[:1],name='notes.md')).status_code==200
+    assert all(r['name']=='notes.md' and r['folder']=='Study' for r in a.get(path).get_json()['files'])
+    assert b.patch(path,json=dict(action='delete',ids=ids+['missing'])).status_code==404
+    doc['name']='notes.md'
+    assert b.delete(url,json={}).status_code==200
+    assert a.get(url).status_code==404
+    assert a.post(path,json=doc).get_json()['version']==3
+    assert a.post(path,json=dict(doc,name='bad.png')).status_code==400
+    assert a.post(path,json=dict(doc,conversation='invalid')).status_code==404
+    assert a.post(path,json=dict(doc,name='../bad.md')).status_code==400
+    ids=[r['id'] for r in b.get(path).get_json()['files']]
+    assert a.patch(path,json=dict(action='delete',ids=ids)).get_json()['changed']==2
+    assert b.get(path).get_json()['usage']['bytes']==0
+    assert a.delete(projects+'/'+pid).status_code==200
+    assert b.get(path).status_code==404
+
+
+def test_cleanup_removes_orphan_artifact_reviews(tmp_path):
+    store = WorkspaceStore(tmp_path / "ws.db")
+    conn = sqlite3.connect(str(tmp_path / "ws.db"))
+    conn.execute("CREATE TABLE agent_artifacts (id TEXT PRIMARY KEY, deleted INTEGER DEFAULT 0)")
+    conn.execute("CREATE TABLE artifact_reviews (file_id TEXT PRIMARY KEY, checked INTEGER, state TEXT, changes TEXT)")
+    conn.execute("INSERT INTO agent_artifacts VALUES('live', 0)")
+    conn.execute("INSERT INTO agent_artifacts VALUES('deleted', 1)")
+    for fid in ("live", "deleted", "missing"):
+        conn.execute("INSERT INTO artifact_reviews VALUES(?, 0, 'current', '{}')", (fid,))
+    conn.commit()
+    conn.close()
+    store.cleanup(days=30)
+    conn = sqlite3.connect(str(tmp_path / "ws.db"))
+    rows = {r[0] for r in conn.execute("SELECT file_id FROM artifact_reviews")}
+    conn.close()
+    assert rows == {"live"}
+
+
+def test_ofm_model_fetch_blocks_redirects():
+    import urllib.error
+    import urllib.request
+    import agent_ofm
+
+    handler = agent_ofm._NoRedirectHandler()
+    req = urllib.request.Request("http://127.0.0.1:18900/v1/models")
+    with pytest.raises(urllib.error.HTTPError):
+        handler.redirect_request(req, None, 302, "Found", {}, "http://evil.test/")
+
+
+def test_upload_xlsx_quality_and_visible_only(tmp_path,monkeypatch):
+    from io import BytesIO
+    from agent_uploads import extract_upload,UploadError
+    wb=pytest.importorskip('openpyxl').Workbook();ws=wb.active
+    ws.append(['题名','年份','来源']);ws.append(['示例',2020,None]);ws.append(['示例',2020,None]);ws.append(['其他',2021,'=1+2'])
+    hidden=wb.create_sheet('hidden');hidden.sheet_state='hidden';hidden.append(['not visible'])
+    buf=BytesIO();wb.save(buf);raw=buf.getvalue();item=extract_upload('table.xlsx',raw)
+    assert 'not visible' not in item['text_content'] and '=1+2' not in item['text_content']
+    assert len(item['quality'])==1
+    q=item['quality'][0];assert (q['rows'],q['duplicates'],q['missing'],q['formulas'])==(3,1,3,1)
+    with pytest.raises(UploadError):extract_upload('broken.xlsx',b'not a ZIP')
+    app,_=_make_app(tmp_path,monkeypatch);client=_client(app)
+    result=client.post('/api/agent/files',data={'file':(BytesIO(raw),'table.xlsx')})
+    assert result.status_code==200 and result.get_json()['files'][0]['quality']==[q]
+    csv=extract_upload('table.csv',b'a,a,c\n1,2,\n1,2,\n3,4\n')['quality'][0]
+    assert (csv['repeated_headers'],csv['duplicates'],csv['irregular'],csv['missing'])==(1,1,1,3)
+
+
+def test_review_queue_and_project_isolation(tmp_path,monkeypatch):
+    import time
+    from agent_runtime.tasks import TaskStore
+    app,_=_make_app(tmp_path,monkeypatch);client=_client(app);other=_client(app,'b')
+    q=app.extensions['pvdp_reviews'];owner='g_'+'a'*32
+    pid=client.post('/api/agent/projects',json={'title':'Review'}).get_json()['project']['id']
+    base='/api/agent/projects/'+pid+'/monitor'
+    cid=client.post('/api/agent/conversations',json=dict(project_id=pid)).get_json()['conversation']['id']
+    assert other.get(base).status_code==404
+    assert client.get(base).get_json()['enabled'] is False
+    assert client.post(base,json=dict(action='auto',enabled=True),headers={'Sec-Fetch-Site':'cross-site'}).status_code==403
+    assert client.post(base,json=dict(action='auto',enabled=True)).status_code==200
+    prompts=[]
+    def fake(messages,tools):
+        assert not tools and len(messages)==2
+        prompts.append(messages)
+        return dict(content=json.dumps(dict(verdict='supported',sources=['S1'],reason='The source metadata matches the cited table.')))
+    q.factory=lambda key:fake
+    meta=dict(presentation=[dict(type='table',dataset='literature.papers',rows=[dict(pmid='123',title='Paper')])],provider_kind='server',stopped='final')
+    msg=q.store.append_message(owner,cid,'assistant','<think>hidden</think>PMID: 456',meta)
+    path=tmp_path/'tasks.db';tasks=TaskStore(str(path))
+    task,_=tasks.submit(owner,'status test');tasks.update(owner,task['task_id'],progress=48,stage='review')
+    foreign,_=tasks.submit('others','status test');tasks.update('others',foreign['task_id'],stage='secret')
+    q.store.append_message(owner,cid,'assistant','status',dict(presentation=[dict(type='task',task_id=t['task_id']) for t in [task,foreign]]))
+    m=client.get(base).get_json();assert m['enabled'] and len(m['candidates'])==1
+    assert len(m['tasks'])==2 and sum(t['live'] for t in m['tasks'])==1 and 'secret' not in str(m)
+    body=dict(action='review',message=msg['id'])
+    job=client.post(base,json=body).get_json()['id']
+    for _ in range(100):
+        v=client.get(base).get_json()['reviews'][0]
+        if v['state']=='done':break
+        time.sleep(.02)
+    assert v['state']=='done' and v['report']['decision']=='conflict' and len(v['report']['reviews'])==3
+    assert len(set(p[0]['content'] for p in prompts))==3 and 'hidden' not in str(prompts)
+    assert client.post(base,json=body).get_json()['id']==job and len(prompts)==3
+    assert other.post(base,json=body).status_code==404
+    assert client.delete('/api/agent/conversations/'+cid).status_code==200
+    assert not client.get(base).get_json()['reviews']
+    with q.store._connect() as db:assert not db.execute('SELECT count(*) FROM pvdp_reviews').fetchone()[0]
+
+
+def test_review_guards_and_cancel(tmp_path,monkeypatch):
+    from agent_reviews import _owner_key, review_role, checks, adjudicate, evidence
+    app,_=_make_app(tmp_path,monkeypatch);q=app.extensions['pvdp_reviews'];client=_client(app)
+    owner='g_'+'a'*32;pid=q.store.create_project(owner)['id'];cid=q.store.create_conversation(owner,pid)['id']
+    base='/api/agent/projects/'+pid+'/monitor'
+    card=dict(dataset='reference.names',type='table',rows=[],reference={'full_counts':dict(rows=5,distinct=3,duplicates=2,missing=0)})
+    meta=dict(provider_kind='server',stopped='final',presentation=[card]);sources=evidence(meta)
+    assert len(checks('',sources)['facts'])==1
+    assert evidence(dict(meta,provider_kind='ofm_free'))==sources
+    assert not evidence(dict(meta,attachments=[{'id':'private'}])) and not evidence(dict(meta,provider_kind='custom'))
+    assert adjudicate([],dict(issues=[]))=='insufficient'
+    with pytest.raises(ValueError):
+        review_role(lambda key:lambda *a:dict(content='{"verdict":"supported","sources":["fake"],"reason":"x"}'),'scope','text',sources)
+    with pytest.raises(ValueError):
+        review_role(lambda key:lambda *a:dict(content='{"verdict":"supported","sources":["S1"],"reason":"S1"}'),'scope','text',sources)
+    mid=q.store.append_message(owner,cid,'assistant','answer',meta)['id']
+    assert q.enqueue(_owner_key(owner),pid,mid,True) is None
+    client.post(base,json=dict(action='auto',enabled=True));q.wake=lambda:None
+    jid=q.enqueue(_owner_key(owner),pid,mid,True);job=q.claim();assert job['id']==jid and q.claim() is None
+    assert client.post(base,json=dict(action='cancel',id=jid)).status_code==200
+    assert not q.write(job,'done',{})
+    assert q.enqueue(_owner_key(owner),pid,mid)==jid and q.claim()['attempts']==1
+    with q.store._connect() as db:db.execute('UPDATE pvdp_reviews SET updated=0')
+    assert q.claim()['attempts']==2 and not q.write(job,'done',{})

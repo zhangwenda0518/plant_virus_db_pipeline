@@ -57,6 +57,45 @@ The single best evidence bundle. Use these fields deliberately:
 `satellites_excluded` (when present) lists satellite/alphasatellite rows kept
 out of species counts — mention the exclusion if satellites are relevant.
 
+## Hosts, vectors and negative evidence (reviewer checklist)
+
+- **`hosts.range.Num_Hosts` is a list-entry count.** It counts semicolon-separated
+  `Host_List` entries, not deduplicated species. Check the list and
+  `hosts.taxonomy` for genus-/family-level labels (e.g. `Capsicum`,
+  `Cucurbitaceae`, `Piperaceae`), `Embryophyta`, `unidentified plant`, synonyms
+  and typos (`Solanum lycopersicon`). Report the raw count with that caveat and,
+  when possible, how many entries map to distinct NCBI taxids. Do not write
+  "138 host species" when the source is a 138-entry label list.
+- **Host-name breadth ≠ record support.** `associations.pairs` one row is a
+  virus–host pair with a `pairs` count of GenBank sequences. Grouping by host
+  family counts host names in that family (e.g. Asteraceae 19 vs Solanaceae 18
+  for TYLCV) — it does not mean Asteraceae is more important than tomato
+  (Solanaceae, ~3,000 records). Name the primary host by record support
+  separately and do not rank disease importance by host-name counts.
+- **Host records mix evidence classes.** `hosts.range.Origin` may say
+  `metadata+lit_edges`; GenBank metadata labels, natural-infection reports,
+  detection-only records and experimental inoculations are not equivalent.
+  Say which claim the record supports; absence is not non-host.
+- **Vectors have an evidence_status.** `vectors.triplets` carries
+  `evidence_status` (`verified_fulltext`, `verified_abstract`, `weak`,
+  `database_only`, `legacy_unverified`). `legacy_unverified` is a legacy
+  record, not a validated vector. Check the cited DOI and title polarity:
+  papers often compare a vector species with a **nonvector** species. Never
+  repeat a nonvector as a vector; if a row contradicts its DOI, flag the
+  conflict and exclude it from the vector claim. Also check `vectors.wur`
+  transmission notes for dead-end hosts (e.g. Capsicum annuum for TYLCV) or
+  seed-transmission caveats.
+- **Genome components can conflict.** For begomoviruses check
+  `taxonomy.begomovirus-components`: the VMR exemplar vs local segment labels
+  and a lone outlier DNA-B record. A single outlier doesn't make a monopartite
+  species bipartite; report the anomaly, not a flip-flopped call.
+- **Reconcile module counts.** `virus_profile` and a dataset query should use
+  the same source; if they disagree (e.g. cached associations vs
+  `associations.pairs`), prefer the queryable dataset with explicit filters and
+  state the scope once. Never present two unexplained conflicting numbers as
+  equally authoritative. A `sections.knowledge.error` or `coverage.hosts=0`
+  is unavailable/zero-count metadata, not evidence of absence — re-query.
+
 ## Caveats to carry into prose
 
 1. **Snapshot, not live literature.** Every count is tied to the deployed

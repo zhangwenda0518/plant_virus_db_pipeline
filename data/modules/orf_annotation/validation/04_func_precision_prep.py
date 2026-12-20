@@ -90,7 +90,7 @@ def main():
         picked = picked[:N]
     elif len(picked) < N:
         have = {id(x) for x in picked}
-        rest = [r for r in rows if id(x) not in have]
+        rest = [r for r in rows if id(r) not in have]
         rnd.shuffle(rest)
         picked.extend(rest[: N - len(picked)])
     picked.sort(key=lambda r: (r["family"], r["protein_id"]))

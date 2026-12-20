@@ -146,13 +146,13 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2
 </div></div>
 
 <div class="wrap">
-  <nav class="dock-pages" aria-label="Docking sub-pages">
+  <nav class="dock-pages" aria-label="Docking sub-pages" data-i18n-aria="Docking sub-pages|对接子页面">
     <a href="/docking/" data-i18n="Docking Workbench|分子对接工作台">Docking Workbench</a>
     <a href="/docking/tools/" class="on" aria-current="page" data-i18n="Research Tools|研究工具">Research Tools</a>
     <a href="/docking/wasm/" data-i18n="Browser Docking (WASM)|浏览器对接">Browser Docking (WASM)</a>
   </nav>
 
-  <div class="tooltabs" role="tablist" aria-label="Research tools">
+  <div class="tooltabs" role="tablist" aria-label="Research tools" data-i18n-aria="Research tools|研究工具">
     <button class="tooltab on" data-tab="prediction" role="tab" aria-selected="true"><span class="num">1</span><span data-i18n="Antiviral activity prediction|抗病毒活性预测">Antiviral activity prediction</span></button>
     <button class="tooltab" data-tab="similarity" role="tab" aria-selected="false"><span class="num">2</span><span data-i18n="Small-molecule structure similarity|小分子结构相似性">Small-molecule structure similarity</span></button>
     <button class="tooltab" data-tab="targets" role="tab" aria-selected="false"><span class="num">3</span><span data-i18n="Target search|靶标搜索">Target search</span></button>
@@ -187,12 +187,12 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2
       </div>
       <div class="chips">
         <span data-i18n="Examples (click to run):|示例（点击即运行）：">Examples (click to run):</span>
-        <button class="chip" data-smi="CCCc1cc(=O)oc2c3c(c4c(c12)OC(C)(C)C=C4)O[C@H](C)C[C@@H]3O">Calanolide A <small>PVDCDB example</small></button>
-        <button class="chip" data-smi="COc1ccc2cc3[n+](cc2c1OC)CCc1cc2c(cc1-3)OCO2">Berberine</button>
-        <button class="chip" data-smi="COc1cc2c3c(c4cc(OC)c(OC)cc4c2cc1OC)CN1CCCC1C3">Tylophorine</button>
+        <button class="chip" data-smi="CCCc1cc(=O)oc2c3c(c4c(c12)OC(C)(C)C=C4)O[C@H](C)C[C@@H]3O" data-i18n-skip>Calanolide A <small>PVDCDB example</small></button>
+        <button class="chip" data-smi="COc1ccc2cc3[n+](cc2c1OC)CCc1cc2c(cc1-3)OCO2" data-i18n-skip>Berberine</button>
+        <button class="chip" data-smi="COc1cc2c3c(c4cc(OC)c(OC)cc4c2cc1OC)CN1CCCC1C3" data-i18n-skip>Tylophorine</button>
         <button class="chip" data-smi="CC(N)C(=O)NC(Cc1cnc[nH]1)C(=O)NC(CCCCN)C(=O)O">AHK</button>
         <button class="chip" data-smi="O=C(O)c1cccc(-c2cnc(C(O)(O)CCc3ccc(-c4ccccc4)cc3)o2)n1">F27</button>
-        <button class="chip" data-smi="NC(=O)c1ncn(C2OC(CO)C(O)C2O)n1">Ribavirin</button>
+        <button class="chip" data-smi="NC(=O)c1ncn(C2OC(CO)C(O)C2O)n1" data-i18n-skip>Ribavirin</button>
       </div>
       <div class="actions">
         <button class="btn primary" id="predRun" data-i18n="Run validated prediction|运行验证预测">Run validated prediction</button>
@@ -227,11 +227,11 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2
         </div>
         <div class="field">
           <label for="simMwMin" data-i18n="Minimum molecular weight|最小分子量">Minimum molecular weight</label>
-          <input type="number" id="simMwMin" min="0" step="10" placeholder="No minimum">
+          <input type="number" id="simMwMin" min="0" step="10" placeholder="No minimum" data-i18n-ph="No minimum|无下限">
         </div>
         <div class="field">
           <label for="simMwMax" data-i18n="Maximum molecular weight|最大分子量">Maximum molecular weight</label>
-          <input type="number" id="simMwMax" min="0" step="10" placeholder="No maximum">
+          <input type="number" id="simMwMax" min="0" step="10" placeholder="No maximum" data-i18n-ph="No maximum|无上限">
         </div>
         <div class="field">
           <label for="simMinRows" data-i18n="Minimum activity rows|最少活性记录数">Minimum activity rows</label>
@@ -247,11 +247,11 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2
       </div>
       <div class="chips">
         <span data-i18n="Examples (click to run):|示例（点击即运行）：">Examples (click to run):</span>
-        <button class="chip" data-smi="CCCc1cc(=O)oc2c3c(c4c(c12)OC(C)(C)C=C4)O[C@H](C)C[C@@H]3O">Calanolide A</button>
-        <button class="chip" data-smi="COc1ccc2cc3[n+](cc2c1OC)CCc1cc2c(cc1-3)OCO2">Berberine</button>
+        <button class="chip" data-smi="CCCc1cc(=O)oc2c3c(c4c(c12)OC(C)(C)C=C4)O[C@H](C)C[C@@H]3O" data-i18n-skip>Calanolide A</button>
+        <button class="chip" data-smi="COc1ccc2cc3[n+](cc2c1OC)CCc1cc2c(cc1-3)OCO2" data-i18n-skip>Berberine</button>
         <button class="chip" data-smi="O=C(O)c1cccc(-c2cnc(C(O)(O)CCc3ccc(-c4ccccc4)cc3)o2)n1">F27</button>
-        <button class="chip" data-smi="NC(=O)c1ncn(C2OC(CO)C(O)C2O)n1">Ribavirin</button>
-        <button class="chip" data-smi="COc1cc2c3c(c4cc(OC)c(OC)cc4c2cc1OC)CN1CCCC1C3">Tylophorine</button>
+        <button class="chip" data-smi="NC(=O)c1ncn(C2OC(CO)C(O)C2O)n1" data-i18n-skip>Ribavirin</button>
+        <button class="chip" data-smi="COc1cc2c3c(c4cc(OC)c(OC)cc4c2cc1OC)CN1CCCC1C3" data-i18n-skip>Tylophorine</button>
       </div>
       <div class="actions">
         <button class="btn primary" id="simRun" data-i18n="Run filtered similarity search|运行筛选相似性检索">Run filtered similarity search</button>
@@ -270,21 +270,21 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2
           <h2 data-i18n="Target search|靶标搜索">Target search</h2>
           <p class="hint" data-i18n="Search plant-virus structures and general antiviral targets together.|联合检索植物病毒结构与通用抗病毒靶标。">Search plant-virus structures and general antiviral targets together.</p>
         </div>
-        <span class="badge" data-i18n="PDB · AlphaFold DB|PDB · AlphaFold DB">PDB · AlphaFold DB</span>
+        <span class="badge" data-i18n="PDB · AlphaFold DB|PDB · AlphaFold 数据库">PDB · AlphaFold DB</span>
       </div>
       <div class="formgrid">
         <div class="field span2">
           <label for="targetQuery" data-i18n="Target query|靶标查询">Target query</label>
-          <input type="text" id="targetQuery" placeholder="Target name, organism, PDB ID or protein accession">
+          <input type="text" id="targetQuery" placeholder="Target name, organism, PDB ID or protein accession" data-i18n-ph="Target name, organism, PDB ID or protein accession|靶标名称、生物体、PDB 编号或蛋白登录号">
         </div>
       </div>
       <div class="chips">
         <span data-i18n="Examples (click to search):|示例（点击即检索）：">Examples (click to search):</span>
-        <button class="chip" data-q="coat protein">coat protein</button>
+        <button class="chip" data-q="coat protein" data-i18n="coat protein|外壳蛋白">coat protein</button>
         <button class="chip" data-q="2TMV">2TMV</button>
-        <button class="chip" data-q="Tobacco mosaic virus">Tobacco mosaic virus</button>
+        <button class="chip" data-q="Tobacco mosaic virus" data-i18n="Tobacco mosaic virus|烟草花叶病毒">Tobacco mosaic virus</button>
         <button class="chip" data-q="Q83490">Q83490</button>
-        <button class="chip" data-q="replicase">replicase</button>
+        <button class="chip" data-q="replicase" data-i18n="replicase|复制酶">replicase</button>
       </div>
       <div class="actions">
         <button class="btn primary" id="targetRun" data-i18n="Search targets|搜索靶标">Search targets</button>
@@ -301,7 +301,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2
       <span data-i18n="Prediction model status|预测模型状态">Prediction model status</span>
       <span class="hint" data-i18n="Validated model metadata and live API state|已验证模型元数据与 API 实时状态">Validated model metadata and live API state</span>
     </h3>
-    <div class="status-line"><span class="dot checking" id="statusDot"></span><span id="statusText">Checking the local Python API...</span></div>
+    <div class="status-line"><span class="dot checking" id="statusDot"></span><span id="statusText" data-i18n="Checking the local Python API...|正在检查本地 Python API...">Checking the local Python API...</span></div>
     <div class="kpis" id="statusKpis"></div>
     <details class="panel-fold" id="virusPanelFold">
       <summary><span data-i18n="Supported virus panel (15 viruses)|支持的病毒面板（15 个病毒）">Supported virus panel (15 viruses)</span></summary>
@@ -318,7 +318,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2
 </div>
 <footer class="foot" data-i18n="Research tools reproduce the PlantVirDisConDB (dpai.ccnu.edu.cn/PVDCDB) tools page: six-model prediction and target search are proxied to the validated upstream API; structure similarity runs locally with RDKit over the bundled PVDCDB molecule index. Predictions support prioritization only — not experimental validation.|研究工具复现自 PlantVirDisConDB（dpai.ccnu.edu.cn/PVDCDB）Tools 页面：六模型预测与靶标搜索代理至已验证的上游 API；结构相似性使用本地 RDKit 与随库 PVDCDB 分子索引计算。预测结果仅用于候选排序，不等同于实验验证。">Research tools reproduce the PlantVirDisConDB (dpai.ccnu.edu.cn/PVDCDB) tools page: six-model prediction and target search are proxied to the validated upstream API; structure similarity runs locally with RDKit over the bundled PVDCDB molecule index. Predictions support prioritization only — not experimental validation.</footer>
 
-<script src="/lib/echarts.min.js"></script>
+<script src="/lib/echarts.min.js?v=42f8329d989b"></script>
 <script>
 const API = '/docking-api';
 

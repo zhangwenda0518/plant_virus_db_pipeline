@@ -1,12 +1,28 @@
 # PVDP (Plant Virus Database Platform) — agent interfaces
 
+The original five wisp-* skills are native PVDP adaptations inspired by
+[Wisp Science](https://github.com/xuzhougeng/wisp-science/tree/37649a83c00ee127ec2fff576b3dbc792a007688).
+They cover literature reviews, citation checks and maps, evidence audits and research handoffs.
+Hosted tools implement a bounded subset of Wisp's literature parameters (up to ten records)
+plus Crossref and Europe PMC. Public queries go to the named providers. When direct arXiv
+search is unavailable, plain keyword searches can use OpenAlex's arXiv location filter;
+the response identifies the actual source. No desktop automation is imported.
+
+Seven further native workflows cover PDF reading, figure review, journal club outlines, narrative, consistency checks, ontology lookup and analysis planning. Public queries may use NCBI PubMed and EBI OLS. These are web adaptations, not the Wisp desktop runtime.
+
+`skills/biopython/` is a PVDP runtime adaptation of the K-Dense Scientific Agent Skills
+`biopython` skill (pinned commit `157fc7be3a4b6784821be0b58fa19d69b26990e0`, Biopython 1.88),
+condensed to fit the per-skill injection budget and scoped so PVDP tools stay first for real
+database records while Biopython answers cover user-side Python scripts. Upstream `SKILL.md`
+and `references/*.md` are kept verbatim beside it; see `skills/biopython/SOURCE.md`.
+
 Three surfaces, one contract:
 
 | Surface | Where | What it gives an agent |
 |---|---|---|
 | **REST API** | `https://plantvirusdb.top/api/v1` | OpenAPI 3.0.3, 72 datasets + 34 document endpoints + handwritten routes (incl. `/api/v1/<module>/<name>/aggregate`); read-only JSON. |
 | **Local MCP** | [`src/web/api_gateway/mcp_server.py`](../src/web/api_gateway/mcp_server.py) | 21 tools (data + aggregate + controlled agent + phylodynamics), 6 resources, 3 prompts; stdio (or streamable-http). |
-| **Hosted MCP / agent** | [`src/web/api_gateway/agent_runtime/`](../src/web/api_gateway/agent_runtime/README.md) · `/mcp` · `/api/agent/chat` | 37 tools with personal Bearer tokens, quota, task lifecycle (Analyze/TaxaBLAST/Evolution/fold), similarity search, provenance envelope; see `/help/mcp.html`. |
+| **Hosted MCP / agent** | [`src/web/api_gateway/agent_runtime/`](../src/web/api_gateway/agent_runtime/README.md) · `/mcp` · `/api/agent/chat` | 66 tools with personal Bearer tokens, quota, task lifecycle (Analyze/TaxaBLAST/Evolution/fold), similarity search, provenance envelope; see `/help/mcp.html`. |
 | **Skills** | this directory | How to retrieve *and interpret* evidence: catalog-first queries, caveats, claim calibration, workflows. |
 
 ```text
@@ -52,7 +68,7 @@ cp -r skills/plant-virus-db skills/plant-virus-evidence skills/plant-virus-workf
 `evolution_temporal_signal`, `evolution_tdrp`, `deeppow_mode_b`,
 `evotempo_drt_xml`, `evotempo_bets`, `phylo_job_status`).
 
-**Hosted Streamable-HTTP MCP (37 tools):** the same core tools plus
+**Hosted Streamable-HTTP MCP (66 tools):** the same core tools plus
 `aggregate_dataset`, `cohort_report`, `get_structures`, `similarity_search`,
 `get_similarity_result`, `list_analysis_tools`, `plan_local_analysis`,
 `submit_analysis`, `submit_task`, `get_analysis_status`, `get_analysis_result`,

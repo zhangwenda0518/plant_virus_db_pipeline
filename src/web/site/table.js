@@ -1325,7 +1325,7 @@ function renderDataTable() {
                   next: T('Next', '下一页'), previous: T('Previous', '上一页') }
     },
     order: [[colPos(refFieldIdx.speciesIdx), 'asc']],
-    dom: 'Brtip',
+    dom: 'Br<"pv-table-window"t>ip',
     buttons: [
       { extend: 'colvis', text: T('Columns', '列') },
       { text: T('CSV Selected', '导出所选 CSV'), action: function() { exportSelected('csv'); } },
@@ -1334,6 +1334,11 @@ function renderDataTable() {
     ],
     columnDefs: [{ targets: [0], searchable: false, render: (d) => d }],
     initComplete: function () {
+      // Scroll only the grid. Export controls and pagination stay in the page flow.
+      const viewport = this.api().table().node().parentElement;
+      viewport.tabIndex = 0;
+      viewport.setAttribute('role', 'region');
+      viewport.setAttribute('aria-labelledby', 'tableTitle');
       this.api().columns.adjust().draw();
       updateRefCount();
     },
