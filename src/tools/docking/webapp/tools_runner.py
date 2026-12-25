@@ -85,13 +85,24 @@ def main():
         meta = {}
         mp = PKG / 'docking_inputs' / 'compound_metadata.tsv'
         if mp.exists():
-            meta = {m['dock_name']: m for m in csv.DictReader(open(mp, encoding='utf-8'), delimiter='	')}
+            # 同一 CID 可能有别名行(如 Berberine / Ber): 正名取活性证据最多的一行, 病毒取并集
+            for m in csv.DictReader(open(mp, encoding='utf-8'), delimiter='	'):
+                key = m['dock_name']
+                old = meta.get(key)
+                if old is None:
+                    meta[key] = dict(m)
+                    continue
+                if int(m.get('n_activity_rows') or 0) > int(old.get('n_activity_rows') or 0):
+                    vir = '; '.join(dict.fromkeys(x.strip() for x in (old.get('viruses', '') + '; ' + m.get('viruses', '')).split(';') if x.strip()))
+                    meta[key] = dict(m, viruses=vir)
+                else:
+                    vir = '; '.join(dict.fromkeys(x.strip() for x in (old.get('viruses', '') + '; ' + m.get('viruses', '')).split(';') if x.strip()))
+                    old['viruses'] = vir
         rows = list(csv.DictReader(open(sc, encoding='utf-8')))
         rows.sort(key=lambda r: float(r['Top Score']))
         n = int(a.get('n', 10))
         out = []
         for r in rows[:n]:
-            m = meta.get(r['Name'], {})
             m = meta.get(r['Name'], {})
             out.append(dict(id=r['Name'], name=m.get('compound_name', ''), score=float(r['Top Score']),
                             viruses=m.get('viruses', '')))

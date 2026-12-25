@@ -20,6 +20,7 @@ def main():
     ap.add_argument('--score', required=True, type=float)
     ap.add_argument('--out', required=True, help='输出目录(必须 ASCII 路径)')
     ap.add_argument('--tag', default='', help='显示用受体标签(默认取受体文件名)')
+    ap.add_argument('--protein', default='', help='受体/蛋白全名(可选, 显示在标题后)')
     args = ap.parse_args()
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
 
@@ -38,6 +39,7 @@ def main():
     html_doc = (tpl.replace('@@REC@@', json.dumps(rec_text))
                    .replace('@@POSES@@', json.dumps(poses))
                    .replace('@@TAG@@', args.tag or Path(args.receptor).stem)
+                   .replace('@@PROTEIN@@', (' · ' + args.protein) if args.protein else '')
                    .replace('@@LIG@@', args.label or args.name)
                    .replace('@@SCORE@@', ('%.2f' % args.score)))
     p = out / 'viewer.html'

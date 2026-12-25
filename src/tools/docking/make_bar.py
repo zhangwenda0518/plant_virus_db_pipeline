@@ -25,7 +25,12 @@ def main():
     rows = list(csv.DictReader(open(args.scores, encoding='utf-8')))
     meta = {}
     if args.meta:
-        meta = {m['dock_name']: m for m in csv.DictReader(open(args.meta, encoding='utf-8'), delimiter='\t')}
+        # 同一 CID 可能在化合物库里有别名行(如 Berberine/Ber): 取活性证据最多的一行作正名
+        for m in csv.DictReader(open(args.meta, encoding='utf-8'), delimiter='\t'):
+            key = m['dock_name']
+            old = meta.get(key)
+            if old is None or int(m.get('n_activity_rows') or 0) > int(old.get('n_activity_rows') or 0):
+                meta[key] = m
 
     scores = []
     for r in rows:

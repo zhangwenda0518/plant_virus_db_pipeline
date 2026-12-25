@@ -1,42 +1,63 @@
 <!DOCTYPE html>
 <html data-pvdp-view="docking-viewer"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docking viewer</title>
 <script src="/lib/3dmol/3Dmol-min.js"></script>
 <style>
-  body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; height: 100vh; }
-  #viewer { flex: 1; position: relative; }
-  #panel { width: 320px; padding: 16px; background: #f5f6f7; overflow-y: auto; font-size: 13px; }
-  #panel h1 { font-size: 16px; margin: 0 0 12px; }
-  .btn { display: inline-block; margin: 2px; padding: 6px 10px; background: #fff;
-         border: 1px solid #ccc; border-radius: 4px; cursor: pointer; font-size: 12px; }
-  .btn.active { background: #cfe3f7; }
-  .info { color: #555; margin-top: 10px; line-height: 1.5; }
-  select { padding: 4px; }
+  html,body{height:100%}
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; margin: 0; display: flex;
+         height: 100vh; color: #2c3e50; background: #fff; }
+  #viewer { flex: 1; min-width: 0; position: relative; }
+  #panel { width: 320px; padding: 16px; background: #f5f6f7; overflow-y: auto; font-size: 13px;
+           border-left: 1px solid #e3e8ee; }
+  #panel h1 { font-size: 16px; margin: 0 0 6px; color: #1a5276; line-height: 1.35; }
+  #panel .sub { color: #5d6b7a; font-size: 12px; margin-bottom: 12px; }
+  #panel .sub b { color: #2c3e50; }
+  .btn { display: inline-block; margin: 2px 4px 2px 0; padding: 6px 10px; background: #fff;
+         border: 1px solid #cfdae4; border-radius: 6px; cursor: pointer; font-size: 12px; color: #34495e; }
+  .btn:hover { background: #f2f7fb; border-color: #b9cfe0; }
+  .btn.active { background: #cfe3f7; border-color: #8fb8da; color: #12405f; }
+  .info { color: #555; margin-top: 10px; line-height: 1.55; }
+  #pocket-info { word-break: break-word; }
+  #pocket-info:empty { display: none; }
+  select { padding: 4px 6px; border: 1px solid #cfdae4; border-radius: 6px; background: #fff; }
+  @media (max-width: 760px) {
+    body { flex-direction: column; height: auto; min-height: 100vh; }
+    #viewer { flex: none; height: 56vh; min-height: 300px; }
+    #panel { width: auto; border-left: 0; border-top: 1px solid #e3e8ee; }
+  }
 </style><link rel="stylesheet" href="/lib/pvdp-interior.css?v=d1dc3b9e4a0a">
 </head>
 <body>
 <div id="viewer"></div>
 <div id="panel">
-  <h1>Docking · @@TAG@@</h1>
-  <div><b>@@LIG@@</b></div>
-  <div class="info">Vina score: <b>@@SCORE@@</b> kcal/mol</div>
-  <div style="margin-top:12px">
-    <button class="btn" id="b-surf">Surface</button>
-    <button class="btn" id="b-spin">Spin</button>
-    <button id="b-reset" class="btn">Reset</button>
+  <h1>Docking · @@TAG@@@@PROTEIN@@</h1>
+  <div class="sub"><b>@@LIG@@</b> · Vina score <b>@@SCORE@@</b> kcal/mol</div>
+  <div>
+    <button type="button" class="btn" id="b-surf">Surface</button>
+    <button type="button" class="btn" id="b-spin">Spin</button>
+    <button type="button" class="btn" id="b-pocket">Pocket</button>
+    <button type="button" class="btn" id="b-reset">Reset</button>
   </div>
-  <div style="margin-top:12px">Pose: <select id="pose-sel"></select> <span id="pose-info"></span></div>
-  <div class="info">交互: 左键旋转 · 滚轮缩放 · 右键平移。<br>Surface=分子表面 · Spin=自动旋转 · Pose 下拉切换构象。</div>
+  <div style="margin-top:12px">Pose <select id="pose-sel"></select> <span id="pose-info"></span></div>
+  <div class="info">Left-drag to rotate · scroll to zoom · right-drag to pan.<br>
+    Surface: molecular surface · Spin: auto-rotate · Pocket: residues within 4.5 Å of the ligand · Pose: switch conformation.</div>
   <div class="info" id="pocket-info"></div>
 </div>
 <script>
 const REC = @@REC@@;
 const POSES = @@POSES@@;
-let viewer = null, surfRef = null, surfOn = false, spinning = false, poseIdx = 0;
+let viewer = null, surfId = null, surfOn = false, surfSeq = 0;
+let spinning = false, pocketOn = false, poseIdx = 0;
+
+function T(en, zh) {
+  try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
+  return en;
+}
 
 function parseLigAtoms(molblock) {
   const lines = molblock.split('\n');
-  const na = parseInt(lines[3].substring(0, 3));
+  const na = parseInt(lines[3].substring(0, 3), 10);
   const atoms = [];
   for (let i = 4; i < 4 + na; i++) {
     const ln = lines[i];
@@ -67,7 +88,57 @@ function pocketResidues(ligAtoms) {
   return res;
 }
 
+// 3Dmol 的 addSurface() 返回 Promise<surfaceId>, removeSurface() 需要数字 id.
+function clearSurface() {
+  surfSeq++;
+  surfOn = false;
+  if (surfId != null) {
+    try { viewer.removeSurface(surfId); } catch (e) {}
+    surfId = null;
+  }
+}
+
+function addSurface() {
+  if (surfOn || !viewer) return;
+  surfOn = true;
+  const token = ++surfSeq;
+  Promise.resolve(viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.16, color: '#c9d3de' }))
+    .then(id => {
+      if (token !== surfSeq || !surfOn) {
+        try { viewer.removeSurface(id); } catch (e) {}
+        return;
+      }
+      surfId = id;
+      viewer.render();
+    })
+    .catch(() => {});
+}
+
+function applyPocket() {
+  const ligAtoms = parseLigAtoms(POSES[poseIdx]);
+  const res = pocketResidues(ligAtoms);
+  const names = [];
+  for (const k in res) {
+    const r = res[k];
+    viewer.addStyle({ chain: r.chain, resi: parseInt(r.resid, 10) },
+                    { stick: { radius: 0.16, colorscheme: 'orangeCarbon' } });
+    names.push(r.chain + ':' + r.resn + r.resid);
+  }
+  document.getElementById('pocket-info').innerHTML =
+    '<b>' + T('Pocket (≤4.5 Å):', '口袋残基（≤4.5 Å）：') + '</b><br>' + names.join(', ');
+  return res;
+}
+
+function clearPocket() {
+  pocketOn = false;
+  document.getElementById('b-pocket').classList.remove('active');
+  if (viewer.getModel(0)) viewer.getModel(0).setStyle({ cartoon: { color: 'gray' } });
+  document.getElementById('pocket-info').innerHTML = '';
+}
+
 function loadPose(i) {
+  const keepSurf = surfOn;
+  clearSurface();            // 旧表面属于旧模型，切 pose 前先移除，稍后按需重建
   poseIdx = i;
   viewer.removeAllModels();
   viewer.addModel(REC, 'pdb');
@@ -75,61 +146,69 @@ function loadPose(i) {
   viewer.getModel(0).setStyle({ cartoon: { color: 'gray' } });
   viewer.getModel(1).setStyle({ stick: { radius: 0.18, colorscheme: 'cyanCarbon' }, sphere: { scale: 0.25, colorscheme: 'cyanCarbon' } });
   if (pocketOn) applyPocket();
-  if (surfRef) { viewer.removeSurface(surfRef); surfRef = null; }
-  if (surfOn) surfRef = viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.15, colorscheme: 'gray' });
+  if (keepSurf) addSurface();
   if (spinning) viewer.spin('y');
   viewer.zoomTo();
   viewer.zoom(1.1);
   viewer.render();
-  document.getElementById('pose-info').textContent = 'pose ' + i + ' / ' + (Object.keys(POSES).length - 1);
+  const total = Object.keys(POSES).length;
+  document.getElementById('pose-info').textContent =
+    '· ' + T('pose', '构象') + ' ' + i + (i === 0 ? ' (top)' : '') + ' · ' + (i + 1) + ' / ' + total;
 }
 
-let pocketOn = false;
-function applyPocket() {
-  const ligAtoms = parseLigAtoms(POSES[poseIdx]);
-  const res = pocketResidues(ligAtoms);
-  const names = [];
-  for (const k in res) {
-    const r = res[k];
-    viewer.addStyle({ chain: r.chain, iresn: parseInt(r.resid) }, { stick: { radius: 0.15, colorscheme: 'orangeCarbon' } });
-    names.push(r.chain + ':' + r.resn + r.resid);
-  }
-  const badge = document.getElementById('pocket-info');
-  badge.innerHTML = '<b>Pocket (≤4.5 Å):</b><br>' + names.join(', ');
-  return res;
+function resetView() {
+  clearSurface();
+  clearPocket();
+  spinning = false;
+  document.getElementById('b-surf').classList.remove('active');
+  document.getElementById('b-spin').classList.remove('active');
+  viewer.spin(false);
+  loadPose(poseIdx);
 }
 
 document.getElementById('b-surf').onclick = () => {
-  surfOn = !surfOn;
+  if (surfOn) clearSurface(); else addSurface();
   document.getElementById('b-surf').classList.toggle('active', surfOn);
-  if (surfRef) { viewer.removeSurface(surfRef); surfRef = null; }
-  else surfRef = viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.15, colorscheme: 'gray' });
   viewer.render();
 };
 
-document.getElementById('b-spin').onclick = (e) => {
+document.getElementById('b-spin').onclick = () => {
   spinning = !spinning;
   document.getElementById('b-spin').classList.toggle('active', spinning);
   if (spinning) viewer.spin('y'); else viewer.spin(false);
 };
 
-document.getElementById('b-reset').onclick = () => {
-  if (surfRef) { viewer.removeSurface(surfRef); surfRef = null; surfOn = false; }
-  document.getElementById('b-surf').classList.remove('active');
-  spinning = false; document.getElementById('b-spin').classList.remove('active'); viewer.spin(false);
-  loadPose(poseIdx);
+document.getElementById('b-pocket').onclick = () => {
+  if (pocketOn) {
+    clearPocket();
+  } else {
+    pocketOn = true;
+    document.getElementById('b-pocket').classList.add('active');
+    applyPocket();
+  }
+  viewer.render();
 };
 
-document.getElementById('pose-sel').onchange = (e) => loadPose(parseInt(e.target.value));
+document.getElementById('b-reset').onclick = resetView;
+document.getElementById('pose-sel').onchange = (e) => loadPose(parseInt(e.target.value, 10));
 
-viewer = $3Dmol.createViewer(document.getElementById('viewer'), { backgroundColor: 'white' });
-const sel = document.getElementById('pose-sel');
-for (const k of Object.keys(POSES)) {
-  const opt = document.createElement('option');
-  if (k === '0') { opt.value = k; opt.textContent = k + ' (top)'; }
-  else { opt.value = k; opt.textContent = k; }
-  sel.appendChild(opt);
+function initViewer() {
+  if (!window.$3Dmol) {
+    document.getElementById('viewer').innerHTML = '<p style="padding:24px;color:#5d6b7a">3Dmol.js failed to load.</p>';
+    return;
+  }
+  viewer = $3Dmol.createViewer(document.getElementById('viewer'), { backgroundColor: 'white' });
+  const sel = document.getElementById('pose-sel');
+  for (const k of Object.keys(POSES)) {
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = k === '0' ? k + ' (top)' : k;
+    sel.appendChild(opt);
+  }
+  loadPose(0);
 }
-loadPose(0);
+// 等 /i18n.js(defer) 就绪后再渲染，首屏 label 才能按当前语言显示
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initViewer);
+else initViewer();
 </script>
 </body></html>

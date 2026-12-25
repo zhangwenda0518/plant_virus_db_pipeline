@@ -146,13 +146,15 @@ def build(mol, contacts, rec_rings, title, out):
     pts = np.array([[conf2d.GetAtomPosition(i).x, conf2d.GetAtomPosition(i).y]
                     for i in range(mol.GetNumAtoms())])
     bc = (pts.min(0) + pts.max(0)) / 2
-    half = 11.0
+    half = 11.5
+    BW, BH = 3.0, 1.25          # 气泡椭圆尺寸(数据坐标)
     fig, ax = plt.subplots(figsize=(10, 9), dpi=150)
     draw_ligand(ax, mol, pts)
     ax.set_xlim(bc[0] - half, bc[0] + half)
     ax.set_ylim(bc[1] - half, bc[1] + half)
     ax.axis('off')
-    # 先按“锚点向外”计算理想位置，再做简单排斥，避免残基气泡互相压字
+    # 先按“锚点向外”计算理想位置，再在缩放坐标里做排斥 + 边界夹取，
+    # 保证气泡完整落在坐标框内且互不压字(包括同一锚点上的多个残基)。
     keys = [k for k, c in contacts.items()
             if c['anchor'] is not None and c['anchor'] < len(pts)]
     desired = {}
@@ -162,32 +164,35 @@ def build(mol, contacts, rec_rings, title, out):
         dv = p2d - bc
         nn = np.linalg.norm(dv) or 1.0
         desired[key] = p2d + dv / nn * 3.4
-    pos = {k: desired[k].copy() for k in keys}
-    min_sep = 3.5
-    for _ in range(80):
+    sx, sy = BW + 0.45, BH + 0.28
+    lo = np.array([bc[0] - half + BW / 2 + 0.25, bc[1] - half + BH / 2 + 0.25])
+    hi = np.array([bc[0] + half - BW / 2 - 0.25, bc[1] + half - BH / 2 - 0.25])
+    qlo = np.array([(lo[0] - bc[0]) / sx, (lo[1] - bc[1]) / sy])
+    qhi = np.array([(hi[0] - bc[0]) / sx, (hi[1] - bc[1]) / sy])
+    qdes = {k: np.array([(desired[k][0] - bc[0]) / sx, (desired[k][1] - bc[1]) / sy])
+            for k in keys}
+    qpos = {k: np.clip(qdes[k], qlo, qhi) for k in keys}
+    for _ in range(200):
         moved = False
         for i in range(len(keys)):
             for j in range(i + 1, len(keys)):
                 a, b = keys[i], keys[j]
-                d = pos[b] - pos[a]
+                d = qpos[b] - qpos[a]
                 L = np.linalg.norm(d)
-                if L < 1e-3:   # 同锚点: 给一个确定方向，强制分开
-                    ang = i * 2.399 + j * 1.618
-                    d = np.array([math.cos(ang), math.sin(ang)])
-                    L = 1.0
-                if L < min_sep:
-                    shift = d / L * (min_sep - L) / 2
-                    pos[a] -= shift
-                    pos[b] += shift
+                if L < 1.25:
+                    if L < 1e-6:   # 同锚点: 给一个确定方向，强制分开
+                        ang = i * 2.399 + j * 1.618
+                        d = np.array([math.cos(ang), math.sin(ang)])
+                        L = 1.0
+                    shift = d / L * (1.25 - L) / 2
+                    qpos[a] = qpos[a] - shift
+                    qpos[b] = qpos[b] + shift
                     moved = True
         for k in keys:
-            d = pos[k] - bc
-            L = np.linalg.norm(d) or 1e-6
-            if L < 4.0:
-                pos[k] = bc + d / L * 4.0
-            pos[k] += (desired[k] - pos[k]) * 0.05
+            qpos[k] = np.clip(qpos[k] + (qdes[k] - qpos[k]) * 0.04, qlo, qhi)
         if not moved:
             break
+    pos = {k: bc + np.array([qpos[k][0] * sx, qpos[k][1] * sy]) for k in keys}
 
     for key in keys:
         c = contacts[key]
@@ -195,7 +200,7 @@ def build(mol, contacts, rec_rings, title, out):
         bub = pos[key]
         col, ls = COLORS[c['dom']]
         ax.plot([p2d[0], bub[0]], [p2d[1], bub[1]], ls=ls, lw=1.6, color=col, zorder=1)
-        ax.add_patch(Ellipse((bub[0], bub[1]), width=3.0, height=1.25,
+        ax.add_patch(Ellipse((bub[0], bub[1]), width=BW, height=BH,
                              facecolor='white', edgecolor=col, lw=2, zorder=3))
         ax.text(bub[0], bub[1], c['resname'] + ' ' + c['resid'],
                 ha='center', va='center', fontsize=10, zorder=4)

@@ -22,17 +22,18 @@
   .bot img { max-width: 100%; border-radius: 8px; margin-top: 8px; display: block; }
   .tool { color: var(--acc); font-size: 12px; align-self: flex-start; }
   #inputrow { display: flex; gap: 10px; padding: 14px 20px;
-                #inputrow { display: flex; gap: 10px; padding: 14px 20px;
               border-top: 1px solid var(--line); }
   #inp { flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line);
          background: var(--panel); color: var(--fg); font-size: 14px; outline: none; }
   #send { padding: 10px 22px; border-radius: 8px; border: 0;
           background: var(--acc); color: white; cursor: pointer; font-size: 14px; }
   #send:disabled { opacity: 0.5; }
-  .sug { color: var(--sub); font-size: 12px; padding: 0 20px 8px; }
-  .sug button { margin-right: 8px; padding: 4px 10px; border-radius: 6px;
+  .sug { color: var(--sub); font-size: 12px; padding: 0 20px 10px;
+         display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .sug button { padding: 4px 10px; border-radius: 6px;
                 border: 1px solid var(--line); background: var(--panel);
                 color: var(--sub); cursor: pointer; font-size: 12px; }
+  .sug button:hover { color: var(--fg); border-color: var(--acc); }
   #queuebox { padding: 8px 20px; font-size: 12px; color: var(--sub);
               border-top: 1px dashed var(--line); max-height: 150px; overflow-y: auto; }
   #queuebox b { color: var(--fg); font-size: 12px; }
@@ -44,7 +45,7 @@
   .qcancel { color: var(--sub); cursor: pointer; text-decoration: underline; }
 </style></head>
 <body>
-<header><h1>分子对接绘图助手</h1><span>AI 工具调用 · 本地管线 · 30.docking</span></header>
+<header><h1>分子对接绘图助手</h1><span>AI 工具调用 · 本地管线</span></header>
 <div id="log"></div>
 <div class="sug">试试:
   <button onclick="ask('有哪些受体批次?')">有哪些受体批次?</button>

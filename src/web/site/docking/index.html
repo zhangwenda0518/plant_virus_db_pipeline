@@ -134,24 +134,44 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .step b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:3px}
 .step .n{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;font-size:11px;line-height:18px;margin-right:6px}
 .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;background:#fff6e5;color:#8a6d1a;border:1px solid #f0dfae;margin-left:6px;vertical-align:middle}
-.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
 @media(max-width:900px){.gal{grid-template-columns:1fr}}
-.fig{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
-.fig img{width:100%;height:auto;border-radius:6px;border:1px solid #f0f3f6;background:#fff}
-.fig .cap{font-size:11.5px;color:var(--muted);line-height:1.45}
-.fig .cap b{color:#34495e;font-size:12px}
-.viewer{position:relative;width:100%;height:560px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.fig{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.fig:hover{border-color:#b9cfe0;box-shadow:0 3px 12px rgba(20,60,90,.08);text-decoration:none}
+.fig .imgbox{height:250px;display:flex;align-items:center;justify-content:center;border:1px solid #f0f3f6;border-radius:6px;background:#fff;overflow:hidden}
+.fig .imgbox img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;border-radius:0;border:0}
+.fig .cap{font-size:11.5px;color:var(--muted);line-height:1.5}
+.fig .cap b{color:#34495e;font-size:12.5px}
+.fig .cap .full{float:right;color:var(--ink2);font-size:11px;font-weight:normal}
+.viewer{position:relative;width:100%;height:580px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+@media(max-width:760px){.viewer{height:720px}}
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .tools .tool{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#eef6f0;color:#2c6e49;border:1px solid #d3e8da;border-radius:999px;padding:2px 8px}
 code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2f5f8;padding:1px 5px;border-radius:4px}
 .hero .meta{margin-top:10px;font-size:12px;opacity:.8;font-variant-numeric:tabular-nums}
-details.ovfold{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;padding:0;overflow:hidden}
+.ov-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:26px 0 12px}
+.ov-head h2{margin:0;font-size:16px;color:var(--ink)}
+.ov-head span{font-size:12px;color:var(--muted)}
+details.ovfold{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;padding:0;overflow:hidden;box-shadow:0 1px 3px rgba(20,60,90,.04)}
 details.ovfold>summary{cursor:pointer;list-style:none;padding:14px 20px;font-size:15px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 details.ovfold>summary::-webkit-details-marker{display:none}
-details.ovfold>summary::after{content:'展开 ▾';font-size:11.5px;color:var(--muted);font-weight:normal;white-space:nowrap}
-details.ovfold[open]>summary::after{content:'收起 ▴'}
+details.ovfold>summary::after{content:'▾';font-size:13px;color:var(--muted);font-weight:normal;white-space:nowrap}
+details.ovfold[open]>summary::after{content:'▴'}
 details.ovfold>summary:hover{background:#f7fafc}
-details.ovfold>.body{padding:2px 20px 16px}
+details.ovfold>.body{padding:4px 20px 18px}
+details.ovfold .ov-sub{font-size:11.5px;color:#8b98a5;font-weight:normal;text-align:right}
+details.ovfold .ov-lead{font-size:12.5px;color:#41576b;line-height:1.55;margin:0 0 10px}
+.filline{font-size:11.5px;color:var(--muted);margin-top:8px}
+.ai-shot{margin:12px 0 0}
+.ai-shot img{width:100%;max-width:980px;border:1px solid var(--line);border-radius:10px;display:block}
+.ai-shot figcaption{font-size:11.5px;color:var(--muted);margin-top:6px;max-width:980px}
+.tblwrap{overflow-x:auto}
+@media(max-width:640px){
+  .tblwrap table{min-width:560px}
+  details.ovfold>summary{display:grid;grid-template-columns:1fr auto;column-gap:8px;row-gap:2px;align-items:start}
+  details.ovfold>summary>.ov-sub{grid-column:1/-1;grid-row:2;text-align:left}
+  details.ovfold>summary::after{grid-column:2;grid-row:1}
+}
 
 .dock-pages{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
 .dock-pages a{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#41576b;font-size:13px;font-weight:600;text-decoration:none;box-shadow:0 1px 2px rgba(20,60,90,.04);transition:.15s}
@@ -325,7 +345,6 @@ details.ovfold>.body{padding:2px 20px 16px}
       </div>
     </div>
   </div>
-</div>
 <div id="picker" class="pickerOverlay" hidden>
   <div class="pickerPanel">
     <div class="pickerHead"><b id="pickerTitle" data-i18n="Select|选择">Select</b><button id="pickerClose" class="pickerX">✕</button></div>
@@ -347,42 +366,92 @@ details.ovfold>.body{padding:2px 20px 16px}
 </div>
 
 
-  <details class="ovfold">
-    <summary data-i18n="Example results|示例结果">Example results<small style="font-size:11px;color:#8b98a5;font-weight:normal" data-i18n="7XCD|现场对接 · 仅说明输出形态">7XCD</small></summary>
+  <div class="ov-head">
+    <h2 data-i18n="Examples and post-processing|示例与后处理">Examples and post-processing</h2>
+    <span data-i18n="Static examples produced by the same pipeline as online jobs|与在线任务同一管线产出的静态示例">Static examples produced by the same pipeline as online jobs</span>
+  </div>
+
+  <details class="ovfold" id="example-results">
+    <summary>
+      <span data-i18n="Example results|示例结果">Example results</span>
+      <small class="ov-sub" data-i18n="7XCD · top 5 compounds from a batch run|7XCD · 批量对接前 5 名">7XCD · top 5 compounds from a batch run</small>
+    </summary>
     <div class="body">
+      <p class="ov-lead" data-i18n="Receptor 7XCD is the Rice stripe virus (RSV) nucleoprotein. Scores are AutoDock Vina estimates in kcal/mol (more negative = stronger predicted binding), not experimental affinities.|受体 7XCD 为水稻条纹病毒（RSV）核蛋白。数值为 AutoDock Vina 打分估计（kcal/mol，越负代表预测结合越强），不等于实验结合力。">Receptor 7XCD is the Rice stripe virus (RSV) nucleoprotein. Scores are AutoDock Vina estimates in kcal/mol (more negative = stronger predicted binding), not experimental affinities.</p>
+      <div class="tblwrap">
       <table>
-        <thead><tr><th>#</th><th data-i18n="ID (PubChem)|化合物">ID (PubChem)</th><th data-i18n="Name|名称">Name</th><th data-i18n="Literature-linked virus|文献关联病毒">Literature-linked virus</th><th style="text-align:right">Vina (kcal/mol)</th></tr></thead>
-        <tbody><tr><td class="num">1</td><td>CID44472893</td><td>F27</td><td>Tobacco mosaic virus</td><td class="num">-7.45</td></tr>
-<tr><td class="num">2</td><td>CID2353</td><td>Ber</td><td>Tomato spotted wilt orthotospovirus</td><td class="num">-6.77</td></tr>
+        <thead><tr><th>#</th><th data-i18n="ID (PubChem)|化合物 ID">ID (PubChem)</th><th data-i18n="Name|名称">Name</th><th data-i18n="Literature-linked virus|文献关联病毒">Literature-linked virus</th><th style="text-align:right">Vina (kcal/mol)</th></tr></thead>
+        <tbody>
+<tr><td class="num">1</td><td>CID44472893</td><td>F27</td><td>Tobacco mosaic virus</td><td class="num">-7.45</td></tr>
+<tr><td class="num">2</td><td>CID2353</td><td>Berberine (Ber)</td><td>Tobacco mosaic virus; Tomato spotted wilt orthotospovirus</td><td class="num">-6.77</td></tr>
 <tr><td class="num">3</td><td>CID7408502</td><td>AHK</td><td>Tomato spotted wilt virus</td><td class="num">-6.65</td></tr>
 <tr><td class="num">4</td><td>CID2703</td><td>Chelerythrine</td><td>Tobacco mosaic virus; tomato brown rugose fruit virus (ToBRFV)</td><td class="num">-6.61</td></tr>
-<tr><td class="num">5</td><td>CID92114</td><td>Tylophorine</td><td>Tobacco mosaic virus</td><td class="num">-6.38</td></tr></tbody>
+<tr><td class="num">5</td><td>CID92114</td><td>Tylophorine</td><td>Tobacco mosaic virus</td><td class="num">-6.38</td></tr>
+        </tbody>
       </table>
+      </div>
+      <div class="filline" data-i18n="Source: docking_results_20261116.tsv (top 5 rows, sorted by Vina score).|来源：docking_results_20261116.tsv（按 Vina 分数排序的前 5 行）。">Source: docking_results_20261116.tsv (top 5 rows, sorted by Vina score).</div>
     </div>
   </details>
 
-  <details class="ovfold">
-    <summary data-i18n="Example figures|示例图表">Example figures<small style="font-size:11px;color:#8b98a5;font-weight:normal" data-i18n="Docking conventions and style examples; your job produces results in the same specification|对接口径与样式示例；你的任务产出同规格结果">Docking conventions and style examples; your job produces results in the same specification</small></summary>
-    <div class="body"><div class="gal"><div class="fig"><img src="figures/affinity_ranking.png" alt="排名条形图"><div class="cap"><b data-i18n="Ranking bar chart|排名条形图">Ranking bar chart</b><br data-i18n="Side-by-side comparison of multiple compounds (example: 7XCD × 10 compounds)|多化合物横向比较（示例：7XCD × 10 化合物）">Side-by-side comparison of multiple compounds (example: 7XCD × 10 compounds)</div></div>
-<div class="fig"><img src="figures/style1_F27_combo.png" alt="出版图 style 1"><div class="cap"><b data-i18n="style 1|出版图">style 1</b><br data-i18n="Overview (pocket outlined in black) + pocket zoom, connected by dashed lines|全景（黑框口袋）+ 口袋放大，虚线引出">Overview (pocket outlined in black) + pocket zoom, connected by dashed lines</div></div>
-<div class="fig"><img src="figures/style2_multi.png" alt="出版图 style 2"><div class="cap"><b data-i18n="style 2|出版图">style 2</b><br data-i18n="A/B/C multi-panel: overview / zoom / 2D map + BE caption|A/B/C 多面板：全景 / 放大 / 2D 图 + BE 字幕">A/B/C multi-panel: overview / zoom / 2D map + BE caption</div></div>
-<div class="fig"><img src="figures/ds2d_F27_7XCD.png" alt="2D 相互作用图（DS 风格）"><div class="cap"><b data-i18n="2D interaction diagram (DS style)|2D 相互作用图（DS 风格）">2D interaction diagram (DS style)</b><br data-i18n="Residue bubbles coloured by H-bond/hydrophobic/π/ionic|残基气泡按氢键/疏水/π/离子分色">Residue bubbles coloured by H-bond/hydrophobic/π/ionic</div></div>
-<div class="fig"><img src="figures/ai_chat_ui.png" alt="AI 对话绘图界面"><div class="cap"><b data-i18n="AI|对话绘图界面">AI</b><br data-i18n="Natural language → tool calls → figure; task queue at the bottom|自然语言 → 工具调用 → 出图；底部任务队列">Natural language → tool calls → figure; task queue at the bottom</div></div></div></div>
-  </details>
-
-  <details class="ovfold">
-    <summary data-i18n="Interactive 3D viewer|交互式 3D 查看器">Interactive 3D viewer<small style="font-size:11px;color:#8b98a5;font-weight:normal" data-i18n="Drag to rotate · scroll to zoom · switch poses|拖拽旋转 · 滚轮缩放 · Pose 切换">Drag to rotate · scroll to zoom · switch poses</small></summary>
-    <div class="body"><iframe class="viewer" src="viewer.html" title="Docking pose viewer" loading="lazy"></iframe></div>
-  </details>
-
-  <details class="ovfold">
-    <summary data-i18n="Post-processing · AI figure chat|后处理 · AI 对话绘图">Post-processing · AI figure chat<small style="font-size:11px;color:#8b98a5;font-weight:normal" data-i18n="Local pipeline: one sentence in, one figure out|本地管线，一句话出图">Local pipeline: one sentence in, one figure out</small></summary>
+  <details class="ovfold" id="example-figures">
+    <summary>
+      <span data-i18n="Example figures|示例图表">Example figures</span>
+      <small class="ov-sub" data-i18n="7XCD + F27 and 3 compounds · click any image to open full size|7XCD + F27 等 · 点击图片看大图">7XCD + F27 and 3 compounds · click any image to open full size</small>
+    </summary>
     <div class="body">
-      <div class="flow" style="margin-bottom:8px">
-        <div class="step"><b data-i18n="Local service|本地服务">Local service</b>FastAPI + LLM function calling；<code>uvicorn server:app --port 8600</code></div>
-        <div class="step"><b data-i18n="Capabilities|能力">Capabilities</b>查排名、画排名图、2D 图、3D 出版图、拼组合图、提交批量对接</div>
-        <div class="step"><b data-i18n="Stability|稳定性">Stability</b>全局任务队列：子进程隔离、独立超时、排队可取消</div>
-        <div class="step"><b data-i18n="Boundaries|边界">Boundaries</b>需装有 PyMOL/RDKit/ACD 的机器本地运行；本站仅提供说明与入口</div>
+      <p class="ov-lead" data-i18n="Each job produces the same output types: affinity ranking, 2D contact map, 3D overview + pocket zoom, and a composed publication figure.|每个任务产出相同的几类结果：亲和力排名图、2D 相互作用图、3D 全景 + 口袋放大图，以及拼版出版图。">Each job produces the same output types: affinity ranking, 2D contact map, 3D overview + pocket zoom, and a composed publication figure.</p>
+      <div class="gal">
+        <a class="fig" href="figures/affinity_ranking.png" target="_blank" rel="noopener">
+          <div class="imgbox"><img loading="lazy" src="figures/affinity_ranking.png" alt="Affinity ranking of 10 compounds against 7XCD"></div>
+          <div class="cap"><b data-i18n="Affinity ranking · 7XCD × 10 compounds|亲和力排名 · 7XCD × 10 化合物">Affinity ranking · 7XCD × 10 compounds</b><span class="full" data-i18n="full size ↗|大图 ↗">full size ↗</span><br><span data-i18n="Top 10 compounds ranked by Vina score (red ≤ −6, orange ≤ −5, grey weaker).|Top 10 化合物按 Vina 分数排序（红 ≤ −6、橙 ≤ −5，灰为更弱）。">Top 10 compounds ranked by Vina score (red ≤ −6, orange ≤ −5, grey weaker).</span></div>
+        </a>
+        <a class="fig" href="figures/style1_F27_combo.png" target="_blank" rel="noopener">
+          <div class="imgbox"><img loading="lazy" src="figures/style1_F27_combo.png" alt="Publication figure style 1: overview and pocket zoom for 7XCD with F27"></div>
+          <div class="cap"><b data-i18n="Style 1 · 7XCD + F27|Style 1 · 7XCD + F27">Style 1 · 7XCD + F27</b><span class="full" data-i18n="full size ↗|大图 ↗">full size ↗</span><br><span data-i18n="Overview with boxed pocket + pocket zoom, linked by dashed lines.|全景（黑框口袋）+ 口袋放大，虚线引出。">Overview with boxed pocket + pocket zoom, linked by dashed lines.</span></div>
+        </a>
+        <a class="fig" href="figures/style2_multi.png" target="_blank" rel="noopener">
+          <div class="imgbox"><img loading="lazy" src="figures/style2_multi.png" alt="Publication figure style 2: three compounds against 7XCD"></div>
+          <div class="cap"><b data-i18n="Style 2 · 7XCD × F27 / Berberine / AHK|Style 2 · 7XCD × F27 / Berberine / AHK">Style 2 · 7XCD × F27 / Berberine / AHK</b><span class="full" data-i18n="full size ↗|大图 ↗">full size ↗</span><br><span data-i18n="A/B/C rows: overview, pocket zoom and 2D contact map with BE captions.|A/B/C 三行：全景、口袋放大与 2D 接触图，带 BE 字幕。">A/B/C rows: overview, pocket zoom and 2D contact map with BE captions.</span></div>
+        </a>
+        <a class="fig" href="figures/ds2d_F27_7XCD.png" target="_blank" rel="noopener">
+          <div class="imgbox"><img loading="lazy" src="figures/ds2d_F27_7XCD.png" alt="2D interaction diagram for 7XCD with F27"></div>
+          <div class="cap"><b data-i18n="2D contact map · 7XCD + F27 (DS style)|2D 相互作用图 · 7XCD + F27（DS 风格）">2D contact map · 7XCD + F27 (DS style)</b><span class="full" data-i18n="full size ↗|大图 ↗">full size ↗</span><br><span data-i18n="Residue bubbles coloured by H-bond / hydrophobic / π-stacking / ionic.|残基气泡按氢键 / 疏水 / π 堆积 / 离子分色。">Residue bubbles coloured by H-bond / hydrophobic / π-stacking / ionic.</span></div>
+        </a>
+      </div>
+    </div>
+  </details>
+
+  <details class="ovfold" id="pose-viewer">
+    <summary>
+      <span data-i18n="Interactive 3D viewer|交互式 3D 查看器">Interactive 3D viewer</span>
+      <small class="ov-sub" data-i18n="7XCD + F27 · 10 poses · drag to rotate|7XCD + F27 · 10 个构象 · 拖拽旋转">7XCD + F27 · 10 poses · drag to rotate</small>
+    </summary>
+    <div class="body">
+      <p class="ov-lead" data-i18n="Example viewer for the top hit (7XCD + F27): switch between the 10 docked poses, toggle the molecular surface, highlight the 4.5 Å pocket residues, or reset the view. Your own jobs open in the 3D panel above.|榜首示例（7XCD + F27）的构象查看器：可切换 10 个对接构象、开关分子表面、高亮 4.5 Å 口袋残基、复位视角。你自己的任务结果在上方 3D 面板查看。">Example viewer for the top hit (7XCD + F27): switch between the 10 docked poses, toggle the molecular surface, highlight the 4.5 Å pocket residues, or reset the view. Your own jobs open in the 3D panel above.</p>
+      <iframe class="viewer" src="viewer.html" title="Docking pose viewer · 7XCD + F27" loading="lazy"></iframe>
+    </div>
+  </details>
+
+  <details class="ovfold" id="ai-figure-chat">
+    <summary>
+      <span data-i18n="Post-processing · AI figure chat|后处理 · AI 对话绘图">Post-processing · AI figure chat</span>
+      <small class="ov-sub" data-i18n="Local-only tool · one sentence in, one figure out|本地工具 · 一句话出图">Local-only tool · one sentence in, one figure out</small>
+    </summary>
+    <div class="body">
+      <p class="ov-lead" data-i18n="A small local FastAPI service that turns a sentence into LLM tool calls (rankings, 2D maps, 3D publication figures, composite figures, batch docking) and renders them with the same pipeline as the examples above. It is not hosted on this site because rendering needs PyMOL / RDKit / ACD on the machine.|一个本地 FastAPI 小服务：一句话经 LLM 工具调用转成排名图、2D 图、3D 出版图、组合图或批量对接，并用和上方示例相同的管线出图。渲染依赖本机的 PyMOL / RDKit / ACD，因此不在本站服务器上运行。">A small local FastAPI service that turns a sentence into LLM tool calls (rankings, 2D maps, 3D publication figures, composite figures, batch docking) and renders them with the same pipeline as the examples above. It is not hosted on this site because rendering needs PyMOL / RDKit / ACD on the machine.</p>
+      <div class="flow" style="margin-bottom:10px">
+        <div class="step"><b><span class="n">1</span><span data-i18n="Get the code|获取代码">Get the code</span></b>
+          <span data-i18n="Source folder in the repository:|仓库内源码目录：">Source folder in the repository:</span> <code>src/tools/docking/webapp/</code><br>
+          <a href="https://github.com/zhangwenda0518/pvdp/tree/main/src/tools/docking/webapp" target="_blank" rel="noopener" data-i18n="Open on GitHub ↗|在 GitHub 打开 ↗">Open on GitHub ↗</a>
+        </div>
+        <div class="step"><b><span class="n">2</span><span data-i18n="Configure|配置">Configure</span></b>
+          <span data-i18n="Copy config.example.json to config.json and fill in api_key, base_url and model (any OpenAI-compatible endpoint).|复制 config.example.json 为 config.json，填入 api_key、base_url 与 model（任意 OpenAI 兼容端点）。">Copy config.example.json to config.json and fill in api_key, base_url and model (any OpenAI-compatible endpoint).</span>
+        </div>
+        <div class="step"><b><span class="n">3</span><span data-i18n="Run locally|本地启动">Run locally</span></b>
+          <code>uvicorn server:app --port 8600</code> → <code>http://127.0.0.1:8600</code><br>
+          <span data-i18n="Requirements: the docking venv plus PyMOL, RDKit and ACD (AutoDock Vina).|环境要求：对接用的 venv，以及 PyMOL、RDKit、ACD（AutoDock Vina）。">Requirements: the docking venv plus PyMOL, RDKit and ACD (AutoDock Vina).</span>
+        </div>
       </div>
       <div class="tools">
         <span class="tool">list_available_data</span><span class="tool">get_top_scores</span>
@@ -390,7 +459,11 @@ details.ovfold>.body{padding:2px 20px 16px}
         <span class="tool">render_3d_figure</span><span class="tool">compose_publication_figure</span>
         <span class="tool">run_docking_batch</span>
       </div>
-      <div class="note" data-i18n="Example prompts: “draw another 2D interaction diagram for the example above on 7XCD”, “draw a style2 composite figure for the top 3 hits of 7XCD”|示例问法：「给 7XCD 上方的示例再画一张 2D 相互作用图」「给 7XCD 前 3 名各画一张 style2 组合图」">Example prompts: “draw another 2D interaction diagram for the example above on 7XCD”, “draw a style2 composite figure for the top 3 hits of 7XCD”</div>
+      <div class="note" data-i18n="Example prompts: “draw a 2D interaction diagram for F27 on 7XCD”, “draw a style2 composite figure for the top 3 hits of 7XCD”|示例问法：「给 7XCD 上的 F27 画一张 2D 相互作用图」「给 7XCD 前 3 名各画一张 style2 组合图」">Example prompts: “draw a 2D interaction diagram for F27 on 7XCD”, “draw a style2 composite figure for the top 3 hits of 7XCD”</div>
+      <figure class="ai-shot">
+        <img loading="lazy" src="figures/ai_chat_ui.png" alt="Local AI figure chat interface showing a ranking answer and a generated style 1 figure">
+        <figcaption data-i18n="Local chat UI (illustrative): natural language → tool calls → figure; job queue at the bottom.|本地对话界面示意：自然语言 → 工具调用 → 出图；底部为任务队列。">Local chat UI (illustrative): natural language → tool calls → figure; job queue at the bottom.</figcaption>
+      </figure>
     </div>
   </details>
 
@@ -411,6 +484,8 @@ details.ovfold>.body{padding:2px 20px 16px}
       示例表格取自 docking_results_20261116.tsv（前 5 行）。
     </div>
   </div>
+  </div>
+
 <footer style="max-width:1440px;margin:0 auto;padding:0 24px 30px;font-size:11.5px;color:var(--muted)" data-i18n="Engine AutoDock Vina 1.2.7 · structure preparation Open Babel · citations: ACD (DOI:10.1186/s13321-026-01306-2) / Vina (DOI:10.1021/acs.jcim.1c00203)|引擎 AutoDock Vina 1.2.7 · 结构准备 Open Babel · 引用：ACD (DOI:10.1186/s13321-026-01306-2) / Vina (DOI:10.1021/acs.jcim.1c00203)">Engine AutoDock Vina 1.2.7 · structure preparation Open Babel · citations: ACD (DOI:10.1186/s13321-026-01306-2) / Vina (DOI:10.1021/acs.jcim.1c00203)</footer>
 <script>
 const API = '/docking-api';
