@@ -134,25 +134,6 @@ def write_site_viewer(raw, dst):
                   '<div id="panel"><span id="pvdb-lang-slot"></span>\n'
                   '  <h1 data-i18n="Docking · 7XCD · Rice stripe virus nucleoprotein|对接 · 7XCD · 水稻条纹病毒核蛋白">'
                   'Docking · 7XCD · Rice stripe virus nucleoprotein</h1>')
-    s = s.replace('<div class="sub"><b>F27 (CID44472893)</b> · Vina score <b>-7.45</b> kcal/mol</div>',
-                  '<div class="sub"><b>F27 (CID44472893)</b> · '
-                  '<span data-i18n="Vina score|Vina 打分">Vina score</span> <b>-7.45</b> kcal/mol</div>')
-    for bid, en, zh in [('b-surf', 'Surface', '表面'), ('b-spin', 'Spin', '旋转'),
-                        ('b-pocket', 'Pocket', '口袋'), ('b-reset', 'Reset', '复位')]:
-        old = '<button type="button" class="btn" id="%s">%s</button>' % (bid, en)
-        new = '<button type="button" class="btn" id="%s" data-i18n="%s|%s">%s</button>' % (bid, en, zh, en)
-        s = s.replace(old, new)
-    s = s.replace('<div style="margin-top:12px">Pose <select id="pose-sel"></select> <span id="pose-info"></span></div>',
-                  '<div style="margin-top:12px"><span data-i18n="Pose|构象">Pose</span> '
-                  '<select id="pose-sel"></select> <span id="pose-info"></span></div>')
-    old_info = '''  <div class="info">Left-drag to rotate · scroll to zoom · right-drag to pan.<br>
-    Surface: molecular surface · Spin: auto-rotate · Pocket: residues within 4.5 Å of the ligand · Pose: switch conformation.</div>'''
-    new_info = '''  <div class="info">
-    <div data-i18n="Left-drag to rotate · scroll to zoom · right-drag to pan.|左键拖拽旋转 · 滚轮缩放 · 右键拖拽平移。">Left-drag to rotate · scroll to zoom · right-drag to pan.</div>
-    <div data-i18n="Surface: molecular surface · Spin: auto-rotate · Pocket: residues within 4.5 Å of the ligand · Pose: switch conformation.|Surface：分子表面 · Spin：自动旋转 · Pocket：距配体 4.5 Å 内的残基 · Pose：切换构象。">Surface: molecular surface · Spin: auto-rotate · Pocket: residues within 4.5 Å of the ligand · Pose: switch conformation.</div>
-  </div>'''
-    if old_info in s:
-        s = s.replace(old_info, new_info)
     dst.write_text(s, encoding='utf-8')
 
 def build():
@@ -217,9 +198,9 @@ OVERVIEW_PANELS = """
   </details>
 
   <details class="ovfold" id="pose-viewer">
-    <summary><span>交互式 3D 查看器</span><small class="ov-sub">7XCD + F27 · 10 个构象 · 拖拽旋转</small></summary>
+    <summary><span>交互式 3D 查看器</span><small class="ov-sub">7XCD + F27 · 10 个构象 · 互作着色</small></summary>
     <div class="body">
-      <p class="ov-lead">榜首示例（7XCD + F27）的构象查看器：可切换 10 个对接构象、开关分子表面、高亮 4.5 Å 口袋残基、复位视角。你自己的任务结果在上方 3D 面板查看。</p>
+      <p class="ov-lead">榜首示例（7XCD + F27）的构象查看器：交互残基按互作类型着色，4.6 Å 内的接触以虚线显示（氢键 / 疏水 / π 堆积 / 离子）；可切换 10 个对接构象、开关相互作用与分子表面、复位视角。你自己的任务结果在上方 3D 面板查看。</p>
       <iframe class="viewer" src="viewer.html" title="Docking pose viewer · 7XCD + F27" loading="lazy"></iframe>
     </div>
   </details>

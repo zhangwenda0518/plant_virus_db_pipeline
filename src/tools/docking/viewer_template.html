@@ -8,7 +8,7 @@
   body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; margin: 0; display: flex;
          height: 100vh; color: #2c3e50; background: #fff; }
   #viewer { flex: 1; min-width: 0; position: relative; }
-  #panel { width: 320px; padding: 16px; background: #f5f6f7; overflow-y: auto; font-size: 13px;
+  #panel { width: 340px; padding: 16px; background: #f5f6f7; overflow-y: auto; font-size: 13px;
            border-left: 1px solid #e3e8ee; }
   #panel h1 { font-size: 16px; margin: 0 0 6px; color: #1a5276; line-height: 1.35; }
   #panel .sub { color: #5d6b7a; font-size: 12px; margin-bottom: 12px; }
@@ -17,9 +17,20 @@
          border: 1px solid #cfdae4; border-radius: 6px; cursor: pointer; font-size: 12px; color: #34495e; }
   .btn:hover { background: #f2f7fb; border-color: #b9cfe0; }
   .btn.active { background: #cfe3f7; border-color: #8fb8da; color: #12405f; }
+  .legend { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 10px; font-size: 11.5px; color: #41576b; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .legend i { display: inline-block; width: 16px; height: 0; border-top: 2px dashed; }
   .info { color: #555; margin-top: 10px; line-height: 1.55; }
-  #pocket-info { word-break: break-word; }
-  #pocket-info:empty { display: none; }
+  .inter-box { margin-top: 10px; }
+  .inter-sum { font-size: 11.5px; color: #41576b; line-height: 1.55; margin-bottom: 6px; }
+  .inter-list { max-height: 190px; overflow: auto; border: 1px solid #e3e8ee; border-radius: 8px;
+                background: #fff; font-size: 11.5px; display: none; }
+  .inter-row { display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-bottom: 1px solid #eef2f6; }
+  .inter-row:last-child { border-bottom: 0; }
+  .inter-row b { font-weight: 600; color: #2c3e50; min-width: 62px; }
+  .inter-row .typ { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+  .inter-row .dist { margin-left: auto; color: #5d6b7a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .il-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
   select { padding: 4px 6px; border: 1px solid #cfdae4; border-radius: 6px; background: #fff; }
   @media (max-width: 760px) {
     body { flex-direction: column; height: auto; min-height: 100vh; }
@@ -32,60 +43,63 @@
 <div id="viewer"></div>
 <div id="panel">
   <h1>Docking · @@TAG@@@@PROTEIN@@</h1>
-  <div class="sub"><b>@@LIG@@</b> · Vina score <b>@@SCORE@@</b> kcal/mol</div>
+  <div class="sub"><b>@@LIG@@</b> · <span data-i18n="Vina score|Vina 打分">Vina score</span> <b>@@SCORE@@</b> kcal/mol</div>
   <div>
-    <button type="button" class="btn" id="b-surf">Surface</button>
-    <button type="button" class="btn" id="b-spin">Spin</button>
-    <button type="button" class="btn" id="b-pocket">Pocket</button>
-    <button type="button" class="btn" id="b-reset">Reset</button>
+    <button type="button" class="btn active" id="b-inter" data-i18n="Interactions|相互作用">Interactions</button>
+    <button type="button" class="btn" id="b-surf" data-i18n="Surface|表面">Surface</button>
+    <button type="button" class="btn" id="b-spin" data-i18n="Spin|旋转">Spin</button>
+    <button type="button" class="btn" id="b-reset" data-i18n="Reset|复位">Reset</button>
   </div>
-  <div style="margin-top:12px">Pose <select id="pose-sel"></select> <span id="pose-info"></span></div>
-  <div class="info">Left-drag to rotate · scroll to zoom · right-drag to pan.<br>
-    Surface: molecular surface · Spin: auto-rotate · Pocket: residues within 4.5 Å of the ligand · Pose: switch conformation.</div>
-  <div class="info" id="pocket-info"></div>
+  <div class="legend">
+    <span><i style="border-color:#2fb344"></i><span data-i18n="H-bond|氢键">H-bond</span></span>
+    <span><i style="border-color:#7a9e7a"></i><span data-i18n="Hydrophobic|疏水">Hydrophobic</span></span>
+    <span><i style="border-color:#e8a33d"></i><span data-i18n="π-stacking|π 堆积">π-stacking</span></span>
+    <span><i style="border-color:#c241c2"></i><span data-i18n="Ionic|离子">Ionic</span></span>
+  </div>
+  <div style="margin-top:12px"><span data-i18n="Pose|构象">Pose</span> <select id="pose-sel"></select> <span id="pose-info"></span></div>
+  <div class="inter-box">
+    <div class="inter-sum" id="inter-summary"></div>
+    <div class="inter-list" id="inter-list"></div>
+  </div>
+  <div class="info">
+    <div data-i18n="Left-drag to rotate · scroll to zoom · right-drag to pan.|左键拖拽旋转 · 滚轮缩放 · 右键拖拽平移。">Left-drag to rotate · scroll to zoom · right-drag to pan.</div>
+    <div data-i18n="Interactions: colored sticks + dashed contacts (≤4.6 Å) · Surface: molecular surface · Spin: auto-rotate · Pose: switch conformation.|Interactions：按互作类型着色的残基棒状 + 虚线接触（≤4.6 Å）· Surface：分子表面 · Spin：自动旋转 · Pose：切换构象。">Interactions: colored sticks + dashed contacts (≤4.6 Å) · Surface: molecular surface · Spin: auto-rotate · Pose: switch conformation.</div>
+  </div>
 </div>
 <script>
 const REC = @@REC@@;
 const POSES = @@POSES@@;
+const INTERACTIONS = @@INTERACTIONS@@;
+const CARTOON_COLOR = '#8fb0c9';
+const INTER_COLORS = { hbond: '#2fb344', hydrophobic: '#7a9e7a', pi: '#e8a33d', ionic: '#c241c2' };
+const INTER_LABELS = { hbond: 'H-bond', hydrophobic: 'Hydrophobic', pi: 'π-stacking', ionic: 'Ionic' };
+const INTER_ZH = { hbond: '氢键', hydrophobic: '疏水', pi: 'π 堆积', ionic: '离子' };
 let viewer = null, surfId = null, surfOn = false, surfSeq = 0;
-let spinning = false, pocketOn = false, poseIdx = 0;
+let spinning = false, interOn = true, poseIdx = 0;
 
 function T(en, zh) {
   try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
   return en;
 }
 
-function parseLigAtoms(molblock) {
-  const lines = molblock.split('\n');
-  const na = parseInt(lines[3].substring(0, 3), 10);
-  const atoms = [];
-  for (let i = 4; i < 4 + na; i++) {
-    const ln = lines[i];
-    atoms.push([parseFloat(ln.substring(0, 10)), parseFloat(ln.substring(10, 20)), parseFloat(ln.substring(20, 30))]);
-  }
-  return atoms;
+function interLabel(t) {
+  return T(INTER_LABELS[t] || t, INTER_ZH[t] || t);
 }
 
-function pocketResidues(ligAtoms) {
-  // 解析受体 PDB → 残基; 4.5 Å 内残基进 pocket
-  const res = {};
-  for (const ln of REC.split('\n')) {
-    if (!ln.startsWith('ATOM') && !ln.startsWith('HETATM')) continue;
-    const x = parseFloat(ln.substring(30, 38)), y = parseFloat(ln.substring(38, 46)), z = parseFloat(ln.substring(46, 54));
-    let dmin = 1e9;
-    for (const a of ligAtoms) {
-      const dx = a[0]-x, dy = a[1]-y, dz = a[2]-z;
-      const d = Math.sqrt(dx*dx + dy*dy + dz*dz);
-      if (d < dmin) dmin = d;
-    }
-    if (dmin < 4.5) {
-      const key = ln.substring(21, 22) + ':' + ln.substring(22, 26).trim() + ln.substring(26, 27).trim();
-      const resn = ln.substring(17, 20).trim();
-      if (!res[key]) res[key] = { resn: resn, chain: ln.substring(21, 22), resid: ln.substring(22, 26).trim(), minD: dmin };
-      else if (dmin < res[key].minD) res[key].minD = dmin;
-    }
+// 3Dmol 的 cylinder 不支持虚线，用短圆柱拼出虚线段(与 /docking/ 结果面板一致)
+function drawDashed(v, a, b, color, radius) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  const n = Math.max(3, Math.min(14, Math.round(len / 0.55)));
+  const dash = 0.58;
+  for (let i = 0; i < n; i++) {
+    const t0 = (i + (1 - dash) / 2) / n, t1 = (i + (1 + dash) / 2) / n;
+    v.addCylinder({
+      start: { x: a[0] + dx * t0, y: a[1] + dy * t0, z: a[2] + dz * t0 },
+      end: { x: a[0] + dx * t1, y: a[1] + dy * t1, z: a[2] + dz * t1 },
+      radius: radius, color: color, fromCap: 1, toCap: 1
+    });
   }
-  return res;
 }
 
 // 3Dmol 的 addSurface() 返回 Promise<surfaceId>, removeSurface() 需要数字 id.
@@ -114,26 +128,135 @@ function addSurface() {
     .catch(() => {});
 }
 
-function applyPocket() {
-  const ligAtoms = parseLigAtoms(POSES[poseIdx]);
-  const res = pocketResidues(ligAtoms);
-  const names = [];
-  for (const k in res) {
-    const r = res[k];
-    viewer.addStyle({ chain: r.chain, resi: parseInt(r.resid, 10) },
-                    { stick: { radius: 0.16, colorscheme: 'orangeCarbon' } });
-    names.push(r.chain + ':' + r.resn + r.resid);
-  }
-  document.getElementById('pocket-info').innerHTML =
-    '<b>' + T('Pocket (≤4.5 Å):', '口袋残基（≤4.5 Å）：') + '</b><br>' + names.join(', ');
-  return res;
+function styleProteinDefault() {
+  if (viewer.getModel(0)) viewer.getModel(0).setStyle({ cartoon: { color: CARTOON_COLOR } });
 }
 
-function clearPocket() {
-  pocketOn = false;
-  document.getElementById('b-pocket').classList.remove('active');
-  if (viewer.getModel(0)) viewer.getModel(0).setStyle({ cartoon: { color: 'gray' } });
-  document.getElementById('pocket-info').innerHTML = '';
+function hideInterPanel() {
+  document.getElementById('inter-summary').innerHTML = '';
+  const list = document.getElementById('inter-list');
+  list.innerHTML = '';
+  list.style.display = 'none';
+}
+
+function renderInterList(inter) {
+  const sum = document.getElementById('inter-summary');
+  const list = document.getElementById('inter-list');
+  if (!inter || !inter.residues || !inter.residues.length) {
+    sum.textContent = T('No residue contacts within 4.6 Å for this pose.', '该构象 4.6 Å 内未检测到残基接触。');
+    list.innerHTML = '';
+    list.style.display = 'none';
+    return;
+  }
+  const c = inter.counts || {};
+  const parts = [];
+  for (const t of ['hbond', 'hydrophobic', 'pi', 'ionic']) {
+    if (c[t]) {
+      parts.push('<span style="color:' + INTER_COLORS[t] + ';font-weight:600">' + interLabel(t) + ' ' + c[t] + '</span>');
+    }
+  }
+  sum.innerHTML = '<b>' + inter.n_residues + '</b> ' + T('residues in contact', '个残基参与互作') +
+    (parts.length ? ' · ' + parts.join(' · ') : '');
+  list.style.display = 'block';
+  list.innerHTML = inter.residues.map(function (r) {
+    const col0 = INTER_COLORS[r.types[0]] || '#888888';
+    const chips = r.types.map(function (t) {
+      const col = INTER_COLORS[t] || '#888888';
+      return '<span class="typ" style="color:' + col + ';border-color:' + col + '55;background:' + col + '14">' +
+        interLabel(t) + '</span>';
+    }).join('');
+    const chain = (r.chain && r.chain !== 'A') ? ' · ' + r.chain : '';
+    return '<div class="inter-row"><span class="il-dot" style="background:' + col0 + '"></span>' +
+      '<b>' + r.resname + ' ' + r.resid + chain + '</b>' + chips +
+      '<span class="dist">' + r.min_distance.toFixed(2) + ' Å</span></div>';
+  }).join('');
+}
+
+function applyInteractions(i) {
+  const inter = INTERACTIONS[String(i)];
+  viewer.removeAllShapes();
+  viewer.removeAllLabels();
+  styleProteinDefault();
+  if (!inter) { hideInterPanel(); return; }
+  for (const c of inter.contacts) {
+    drawDashed(viewer, c.rec_xyz, c.lig_xyz, INTER_COLORS[c.type] || '#888888', 0.08);
+  }
+  const labeled = {};
+  const lc = inter.ligand_center || [0, 0, 0];
+  const labels = [];
+  for (const res of inter.residues) {
+    const key = res.chain + ':' + res.resid;
+    if (labeled[key]) continue;
+    labeled[key] = 1;
+    const col = INTER_COLORS[res.types[0]] || '#7a9e7a';
+    viewer.addStyle({ model: 0, chain: res.chain, resi: String(res.resid) },
+                    { stick: { radius: 0.17, color: col } });
+    const p = res.ca_xyz;
+    // 标签沿“配体中心 -> 残基”方向外推，减少堆叠遮挡
+    let vx = p[0] - lc[0], vy = p[1] - lc[1], vz = p[2] - lc[2];
+    const n = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
+    const off = 1.6;
+    const base = [p[0] + vx / n * off, p[1] + vy / n * off, p[2] + vz / n * off];
+    labels.push({ text: res.resname + ' ' + res.resid, col: col, base: base, pos: base.slice() });
+  }
+  // 简单三维排斥：相邻残基标签互相推开，避免投影到屏幕上叠字
+  for (let it = 0; it < 80; it++) {
+    let moved = false;
+    for (let i = 0; i < labels.length; i++) {
+      for (let j = i + 1; j < labels.length; j++) {
+        const a = labels[i].pos, b = labels[j].pos;
+        let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        let d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d < 6.0) {
+          if (d < 1e-3) { dx = 0.3 + i; dy = 0.2 + j; dz = 0.1 * (i + 1); d = Math.sqrt(dx * dx + dy * dy + dz * dz); }
+          const sh = (6.0 - d) * 0.35;
+          a[0] -= dx / d * sh; a[1] -= dy / d * sh; a[2] -= dz / d * sh;
+          b[0] += dx / d * sh; b[1] += dy / d * sh; b[2] += dz / d * sh;
+          moved = true;
+        }
+      }
+    }
+    for (const l of labels) {
+      l.pos[0] += (l.base[0] - l.pos[0]) * 0.035;
+      l.pos[1] += (l.base[1] - l.pos[1]) * 0.035;
+      l.pos[2] += (l.base[2] - l.pos[2]) * 0.035;
+    }
+    if (!moved) break;
+  }
+  // 再按当前视角做屏幕空间去重：重叠的标签只保留更近的残基(完整列表仍在侧栏)
+  const boxes = [];
+  for (const l of labels) {
+    const sc = (typeof viewer.modelToScreen === 'function')
+      ? viewer.modelToScreen([{ x: l.pos[0], y: l.pos[1], z: l.pos[2] }]) : null;
+    if (sc && sc.length) {
+      const pt = sc[0];
+      const w = 18 + l.text.length * 6.4, h = 22;
+      const box = { x1: pt.x - w / 2, x2: pt.x + w / 2, y1: pt.y - h / 2, y2: pt.y + h / 2 };
+      if (boxes.some(b => box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1)) continue;
+      boxes.push(box);
+    }
+    viewer.addLabel(l.text, {
+      position: { x: l.pos[0], y: l.pos[1], z: l.pos[2] },
+      fontSize: 10, fontColor: '#1f2d3d',
+      backgroundColor: 'rgba(255,255,255,0.85)', backgroundOpacity: 0.85,
+      borderThickness: 1, borderColor: l.col, inFront: true
+    });
+  }
+  renderInterList(inter);
+}
+
+function clearInteractions() {
+  if (!viewer) return;
+  viewer.removeAllShapes();
+  viewer.removeAllLabels();
+  styleProteinDefault();
+  hideInterPanel();
+}
+
+function updatePoseInfo() {
+  const total = Object.keys(POSES).length;
+  document.getElementById('pose-info').textContent =
+    '· ' + T('pose', '构象') + ' ' + poseIdx + (poseIdx === 0 ? ' (top)' : '') + ' · ' + (poseIdx + 1) + ' / ' + total;
 }
 
 function loadPose(i) {
@@ -141,30 +264,37 @@ function loadPose(i) {
   clearSurface();            // 旧表面属于旧模型，切 pose 前先移除，稍后按需重建
   poseIdx = i;
   viewer.removeAllModels();
+  viewer.removeAllShapes();
+  viewer.removeAllLabels();
   viewer.addModel(REC, 'pdb');
   viewer.addModel(POSES[i], 'sdf');
-  viewer.getModel(0).setStyle({ cartoon: { color: 'gray' } });
+  styleProteinDefault();
   viewer.getModel(1).setStyle({ stick: { radius: 0.18, colorscheme: 'cyanCarbon' }, sphere: { scale: 0.25, colorscheme: 'cyanCarbon' } });
-  if (pocketOn) applyPocket();
   if (keepSurf) addSurface();
   if (spinning) viewer.spin('y');
   viewer.zoomTo();
   viewer.zoom(1.1);
   viewer.render();
-  const total = Object.keys(POSES).length;
-  document.getElementById('pose-info').textContent =
-    '· ' + T('pose', '构象') + ' ' + i + (i === 0 ? ' (top)' : '') + ' · ' + (i + 1) + ' / ' + total;
+  if (interOn) applyInteractions(i); else hideInterPanel();
+  viewer.render();
+  updatePoseInfo();
 }
 
 function resetView() {
   clearSurface();
-  clearPocket();
   spinning = false;
   document.getElementById('b-surf').classList.remove('active');
   document.getElementById('b-spin').classList.remove('active');
   viewer.spin(false);
   loadPose(poseIdx);
 }
+
+document.getElementById('b-inter').onclick = () => {
+  interOn = !interOn;
+  document.getElementById('b-inter').classList.toggle('active', interOn);
+  if (interOn) applyInteractions(poseIdx); else clearInteractions();
+  viewer.render();
+};
 
 document.getElementById('b-surf').onclick = () => {
   if (surfOn) clearSurface(); else addSurface();
@@ -178,19 +308,13 @@ document.getElementById('b-spin').onclick = () => {
   if (spinning) viewer.spin('y'); else viewer.spin(false);
 };
 
-document.getElementById('b-pocket').onclick = () => {
-  if (pocketOn) {
-    clearPocket();
-  } else {
-    pocketOn = true;
-    document.getElementById('b-pocket').classList.add('active');
-    applyPocket();
-  }
-  viewer.render();
-};
-
 document.getElementById('b-reset').onclick = resetView;
 document.getElementById('pose-sel').onchange = (e) => loadPose(parseInt(e.target.value, 10));
+
+document.addEventListener('pvdb:langchange', () => {
+  updatePoseInfo();
+  if (interOn) renderInterList(INTERACTIONS[String(poseIdx)]);
+});
 
 function initViewer() {
   if (!window.$3Dmol) {

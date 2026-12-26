@@ -425,10 +425,10 @@ details.ovfold .ov-lead{font-size:12.5px;color:#41576b;line-height:1.55;margin:0
   <details class="ovfold" id="pose-viewer">
     <summary>
       <span data-i18n="Interactive 3D viewer|交互式 3D 查看器">Interactive 3D viewer</span>
-      <small class="ov-sub" data-i18n="7XCD + F27 · 10 poses · drag to rotate|7XCD + F27 · 10 个构象 · 拖拽旋转">7XCD + F27 · 10 poses · drag to rotate</small>
+      <small class="ov-sub" data-i18n="7XCD + F27 · 10 poses · interactions coloured|7XCD + F27 · 10 个构象 · 互作着色">7XCD + F27 · 10 poses · interactions coloured</small>
     </summary>
     <div class="body">
-      <p class="ov-lead" data-i18n="Example viewer for the top hit (7XCD + F27): switch between the 10 docked poses, toggle the molecular surface, highlight the 4.5 Å pocket residues, or reset the view. Your own jobs open in the 3D panel above.|榜首示例（7XCD + F27）的构象查看器：可切换 10 个对接构象、开关分子表面、高亮 4.5 Å 口袋残基、复位视角。你自己的任务结果在上方 3D 面板查看。">Example viewer for the top hit (7XCD + F27): switch between the 10 docked poses, toggle the molecular surface, highlight the 4.5 Å pocket residues, or reset the view. Your own jobs open in the 3D panel above.</p>
+      <p class="ov-lead" data-i18n="Example viewer for the top hit (7XCD + F27): interacting residues are coloured by interaction type and contacts within 4.6 Å are drawn as dashed lines (H-bond / hydrophobic / π-stacking / ionic). Switch the 10 docked poses, toggle interactions or the molecular surface, or reset the view. Your own jobs open in the 3D panel above.|榜首示例（7XCD + F27）的构象查看器：交互残基按互作类型着色，4.6 Å 内的接触以虚线显示（氢键 / 疏水 / π 堆积 / 离子）；可切换 10 个对接构象、开关相互作用与分子表面、复位视角。你自己的任务结果在上方 3D 面板查看。">Example viewer for the top hit (7XCD + F27): interacting residues are coloured by interaction type and contacts within 4.6 Å are drawn as dashed lines (H-bond / hydrophobic / π-stacking / ionic). Switch the 10 docked poses, toggle interactions or the molecular surface, or reset the view. Your own jobs open in the 3D panel above.</p>
       <iframe class="viewer" src="viewer.html" title="Docking pose viewer · 7XCD + F27" loading="lazy"></iframe>
     </div>
   </details>
@@ -1170,7 +1170,7 @@ function render(rec) {
   if (!viewer) return;
   viewer.removeAllModels();
   viewer.addModel(rec, 'pdb');
-  viewer.getModel(0).setStyle({ cartoon: { color: 'gray' } });
+  viewer.getModel(0).setStyle({ cartoon: { color: '#8fb0c9' } });
   viewer.addModel(poses[curPose], 'sdf');
   viewer.getModel(1).setStyle({
     stick: { radius: 0.18, colorscheme: 'cyanCarbon' },
@@ -1223,35 +1223,80 @@ function drawInteractions() {
   if (!viewer) return;
   viewer.removeAllShapes();
   viewer.removeAllLabels();
-  if (!interOn || !interData || interPose !== curPose) { viewer.render(); return; }
+  if (!interOn || !interData || interPose !== curPose) {
+    if (viewer.getModel(0)) viewer.getModel(0).setStyle({ cartoon: { color: '#8fb0c9' } });
+    viewer.render();
+    return;
+  }
   for (const c of interData.contacts) {
     drawDashed(viewer, c.rec_xyz, c.lig_xyz, INTER_COLORS[c.type] || '#888888', 0.07);
   }
   const labeled = {};
   const lc = interData.ligand_center || [0, 0, 0];
+  const labels = [];
   for (const res of interData.residues) {
     const key = res.chain + ':' + res.resid;
     if (labeled[key]) continue;
     labeled[key] = 1;
+    const col = INTER_COLORS[res.types[0]] || '#7a9e7a';
     viewer.addStyle({ model: 0, chain: res.chain, resi: String(res.resid) },
-      { stick: { radius: 0.13, colorscheme: 'grayCarbon' } });
+      { stick: { radius: 0.16, color: col } });
     const p = res.ca_xyz;
     // 标签沿“配体中心 -> 残基”方向外推，减少堆叠遮挡
     let vx = p[0] - lc[0], vy = p[1] - lc[1], vz = p[2] - lc[2];
     const n = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
     const off = 1.6;
-    viewer.addLabel(res.resname + res.resid, {
-      position: { x: p[0] + vx / n * off, y: p[1] + vy / n * off, z: p[2] + vz / n * off },
-      fontSize: 11, fontColor: '#1f2d3d',
-      backgroundColor: 'rgba(255,255,255,0.85)', backgroundOpacity: 0.85,
-      borderThickness: 1, borderColor: '#cfdae4', inFront: true
-    });
+    const base = [p[0] + vx / n * off, p[1] + vy / n * off, p[2] + vz / n * off];
+    labels.push({ text: res.resname + res.resid, col: col, base: base, pos: base.slice() });
+  }
+  // 三维排斥：相邻残基标签互相推开，避免投影到屏幕后叠字
+  for (let it = 0; it < 80; it++) {
+    let moved = false;
+    for (let i = 0; i < labels.length; i++) {
+      for (let j = i + 1; j < labels.length; j++) {
+        const a = labels[i].pos, b = labels[j].pos;
+        let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        let d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d < 4.2) {
+          if (d < 1e-3) { dx = 0.3 + i; dy = 0.2 + j; dz = 0.1 * (i + 1); d = Math.sqrt(dx * dx + dy * dy + dz * dz); }
+          const sh = (4.2 - d) * 0.3;
+          a[0] -= dx / d * sh; a[1] -= dy / d * sh; a[2] -= dz / d * sh;
+          b[0] += dx / d * sh; b[1] += dy / d * sh; b[2] += dz / d * sh;
+          moved = true;
+        }
+      }
+    }
+    for (const l of labels) {
+      l.pos[0] += (l.base[0] - l.pos[0]) * 0.035;
+      l.pos[1] += (l.base[1] - l.pos[1]) * 0.035;
+      l.pos[2] += (l.base[2] - l.pos[2]) * 0.035;
+    }
+    if (!moved) break;
   }
   try {
     viewer.zoomTo({ model: 1 });   // 先对准配体
     viewer.zoom(0.55);             // 再拉远，带出结合口袋
   } catch (e) {
     viewer.zoomTo();
+  }
+  // 屏幕空间去重：重叠标签只保留更近的残基(完整列表仍在右侧表格)
+  const boxes = [];
+  for (const l of labels) {
+    const sc = (typeof viewer.modelToScreen === 'function')
+      ? viewer.modelToScreen([{ x: l.pos[0], y: l.pos[1], z: l.pos[2] }]) : null;
+    if (sc && sc.length) {
+      const pt = sc[0];
+      const w = 20 + l.text.length * 7.0, h = 24;
+      const box = { x1: pt.x - w / 2, x2: pt.x + w / 2, y1: pt.y - h / 2, y2: pt.y + h / 2 };
+      if (boxes.some(b => box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1)) continue;
+      boxes.push(box);
+    }
+    viewer.addLabel(l.text, {
+      position: { x: l.pos[0], y: l.pos[1], z: l.pos[2] },
+      fontSize: 11, fontColor: '#1f2d3d',
+      backgroundColor: 'rgba(255,255,255,0.85)', backgroundOpacity: 0.85,
+      borderThickness: 1, borderColor: l.col, inFront: true
+    });
   }
   viewer.render();
 }
