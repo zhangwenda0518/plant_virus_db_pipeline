@@ -907,7 +907,7 @@ def register_agent_workflow_routes(app, *, config=None, make_registry=None,
                                    make_llm=None, workspace_store=None) -> None:
     cfg = dict(config or {})
     state_dir = Path("/var/lib/pvdb-agent") if Path("/var/lib/pvdb-agent").is_dir() else (
-        _MODULE_DIR.parent.parent.parent / "src/web/api_gateway" / "agent_runtime")
+        _MODULE_DIR.parent.parent.parent / "src/agent" / "agent_runtime")
     tasks_db = str(cfg.get("PVDB_AGENT_TASKS_DB") or os.environ.get("PVDB_AGENT_TASKS_DB")
                    or (state_dir / "agent_chat_tasks.db"))
     runs_db = Path(str(cfg.get("PVDB_AGENT_WORKFLOW_DB") or

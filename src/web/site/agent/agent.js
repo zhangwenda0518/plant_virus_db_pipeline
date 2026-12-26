@@ -4238,11 +4238,16 @@
     row.appendChild(btn);
     box.appendChild(row);
   }
-  var ANSWER_REF_RE = /\b(?:PVDB-V\d{5,}|(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})|(?:NP|YP|XP|WP|AP)_\d+(?:\.\d+)?|(?=[0-9A-Z]{4}\b)(?=[0-9A-Z]*[A-Z])[0-9][0-9A-Z]{3}|[A-Z]{1,4}_?\d{5,}(?:\.\d{1,2})?|(?:isolate|taxonomy|reference|hosts|vectors|associations|literature|primers|structures|compounds|chem|control|disease|diseases|sra|serratus|gallery|symptoms|context|coverage|regulatory|genes|eve|protein_annotation|stats|pamir|phylo|features|network|proteomes|orf_annotation|qpd|evidence|viruses|geo|differential|health|isolates|litmin|mirna|plantpad|pvdcdb|search|suggest)\.[a-z0-9_.-]+|(?:get_record|get_sequence|virus_profile|dataset_query|knowledge_search|knowledge_query|literature_fulltext|search_primers|get_structures|get_control_measures|resolve_virus_name|aggregate_dataset|cohort_report|fetch_document))\b/g;
+  var ANSWER_REF_RE = /\b(?:PVDB-V\d{5,}|V\d{5,}(?!\.\d)|(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})|(?:NP|YP|XP|WP|AP)_\d+(?:\.\d+)?|(?=[0-9A-Z]{4}\b)(?=[0-9A-Z]*[A-Z])[0-9][0-9A-Z]{3}|[A-Z]{1,4}_?\d{5,}(?:\.\d{1,2})?|(?:isolate|taxonomy|reference|hosts|vectors|associations|literature|primers|structures|compounds|chem|control|disease|diseases|sra|serratus|gallery|symptoms|context|coverage|regulatory|genes|eve|protein_annotation|stats|pamir|phylo|features|network|proteomes|orf_annotation|qpd|evidence|viruses|geo|differential|health|isolates|litmin|mirna|plantpad|pvdcdb|search|suggest)\.[a-z0-9_.-]+|(?:get_record|get_sequence|virus_profile|dataset_query|knowledge_search|knowledge_query|literature_fulltext|search_primers|get_structures|get_control_measures|resolve_virus_name|aggregate_dataset|cohort_report|fetch_document))\b/g;
   function answerRefHref(token) {
     var value = String(token || '');
     if (/^PVDB-V\d{5,}$/.test(value)) {
-      return '/api/v1/viruses/registry/' + encodeURIComponent(value);
+      return '/viruspage/?q=' + encodeURIComponent(value);
+    }
+    // The model sometimes shortens PVDB-V00850 to V00850; keep that shortcut
+    // on the virus profile, never on the nucleotide sequence browser.
+    if (/^V\d{5,}$/.test(value)) {
+      return '/viruspage/?q=' + encodeURIComponent('PVDB-' + value);
     }
     // UniProt accessions (P36291, A0A7G8JUQ8, ...) must open the protein
     // structure atlas, not the nucleotide sequence browser.
@@ -4336,7 +4341,8 @@
       var row = el('div', 'ag-answer-links');
       row.appendChild(uiLabel('span', 'ag-answer-links-label', 'Jump to', '跳转：'));
       found.slice(0, 8).forEach(function (token) {
-        var a = el('a', 'ag-answer-link', token + ' ↗');
+        var label = /^V\d{5,}$/.test(token) ? ('PVDB-' + token) : token;
+        var a = el('a', 'ag-answer-link', label + ' ↗');
         a.href = answerRefHref(token);
         a.target = '_blank';
         a.rel = 'noopener noreferrer';

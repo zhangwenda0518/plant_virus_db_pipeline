@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-for extra in (ROOT / "src/web/api_gateway",
+for extra in (ROOT / "src/agent", ROOT / "src/web/api_gateway",
               ROOT / "src/tools/virus_primer",
               ROOT / "src/web/tools"):
     if str(extra) not in sys.path:

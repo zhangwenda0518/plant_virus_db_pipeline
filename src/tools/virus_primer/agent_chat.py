@@ -57,7 +57,8 @@ def _resolve_repo_root() -> Path:
     candidates.extend([_MODULE_DIR.parent.parent.parent, _MODULE_DIR.parent.parent.parent / "plant_virus_db_pipeline"])
     for cand in candidates:
         try:
-            if (cand / "src/web/api_gateway" / "agent_runtime" / "__init__.py").is_file():
+            if ((cand / "src/agent" / "agent_runtime" / "__init__.py").is_file()
+                    or (cand / "src/web/api_gateway" / "agent_runtime" / "__init__.py").is_file()):
                 return cand.resolve()
         except OSError:
             continue
@@ -65,7 +66,9 @@ def _resolve_repo_root() -> Path:
 
 
 _REPO_ROOT = _resolve_repo_root()
-_API_DIR = _REPO_ROOT / "src/web/api_gateway"
+_API_DIR = _REPO_ROOT / "src/agent"
+if not (_API_DIR / "agent_runtime" / "__init__.py").is_file():
+    _API_DIR = _REPO_ROOT / "src/web/api_gateway"
 if str(_API_DIR) not in sys.path:
     sys.path.insert(0, str(_API_DIR))
 _TOOLS_DIR = _REPO_ROOT / "src/web/tools"

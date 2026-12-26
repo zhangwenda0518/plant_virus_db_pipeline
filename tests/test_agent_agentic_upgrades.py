@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-for extra in (ROOT / "src/web/api_gateway",
+for extra in (ROOT / "src/agent", ROOT / "src/web/api_gateway",
               ROOT / "src/tools/virus_primer",
               ROOT / "src/web/tools"):
     if str(extra) not in sys.path:
@@ -376,3 +376,22 @@ def test_mcp_http_client_end_to_end_against_local_server():
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_virus_profile_not_found_is_structured_negative_result():
+    import agent_runtime.pvdb_tools as pvdb_tools
+
+    class _MissingApi:
+        def get_json(self, path, params=None):
+            raise ToolError("not_found", "no record at virus360/Nonexistent virus")
+
+    out = pvdb_tools._virus_profile_result(_MissingApi(), {"name": "Nonexistent virus"}, Path("."))
+    assert out["found"] is False and out["query"] == "Nonexistent virus"
+    assert "not proof" in out["note"].lower()
+
+    class _BrokenApi:
+        def get_json(self, path, params=None):
+            raise ToolError("upstream_unavailable", "down")
+
+    with pytest.raises(ToolError):
+        pvdb_tools._virus_profile_result(_BrokenApi(), {"name": "x"}, Path("."))

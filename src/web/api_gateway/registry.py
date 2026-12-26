@@ -537,8 +537,8 @@ DATASETS = [
          numeric=['num_algorithms', 'best_energy', 'seed_quality_score', 'alignment_length'],
          default_exclude=['consensus_detail', 'miranda_detail', 'psrnatab_detail', 'rnahybrid_detail']),
     dict(id='pamir.virus-hosts', path='src/tools/pamirdb/data/virus_host/virus_host.csv', format='csv',
-         description='22 virus-host curated pairs used by PAmiRDB.',
-         pk='virus_id', filter=[], search=['virus_name', 'host_species', 'host_common_name']),
+         description='22 virus-host curated pairs used by PAmiRDB (legacy local virus_id plus cross-module pvdb_virus_id).',
+         pk='pvdb_virus_id', filter=['pvdb_virus_id'], search=['virus_id', 'pvdb_virus_id', 'virus_name', 'host_species', 'host_common_name']),
 
     # ============ literature 文献 ============
     dict(id='literature.papers', path='src/knowledge/literature_tracker/data/papers.json', format='json_list',

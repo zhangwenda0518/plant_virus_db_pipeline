@@ -1551,7 +1551,7 @@ def _load_env_config() -> Dict[str, str]:
 def _default_state_dir() -> Path:
     if Path("/var/lib/pvdb-agent").is_dir():
         return Path("/var/lib/pvdb-agent")
-    return _MODULE_DIR.parent.parent.parent / "src/web/api_gateway" / "agent_runtime"
+    return _MODULE_DIR.parent.parent.parent / "src/agent" / "agent_runtime"
 
 
 def _workspace_db_from_config(cfg: Dict[str, str]) -> Path:
