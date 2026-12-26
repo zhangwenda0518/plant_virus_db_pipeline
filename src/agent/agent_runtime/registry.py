@@ -163,6 +163,7 @@ class Tool:
     output_schema: Optional[Dict[str, Any]] = None
     present_call: Optional[Callable[[Dict[str, Any]], Any]] = None
     present_result: Optional[Callable[[Dict[str, Any], Dict[str, Any]], Any]] = None
+    # Explicit per-tool execution timeout in ms; overrides the pipeline default.
     timeout_ms: Optional[int] = None
     # exact | compact | passthrough: controls lossy transport trimming and
     # context-compaction pruning/stubbing (see OUTPUT_POLICIES).

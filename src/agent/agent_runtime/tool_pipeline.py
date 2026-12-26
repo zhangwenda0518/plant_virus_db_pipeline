@@ -408,7 +408,9 @@ class ToolPipeline:
                                   extra={"deadline": deadline, "cancel_event": cancel_event})
                 timeout_s = self.tool_timeout_s
                 if tool is not None and tool.timeout_ms:
-                    timeout_s = min(timeout_s, max(0.01, float(tool.timeout_ms) / 1000.0))
+                    # Explicit per-tool budget overrides the pipeline default
+                    # (both longer, e.g. parallel_research, and shorter).
+                    timeout_s = max(0.01, float(tool.timeout_ms) / 1000.0)
                 if deadline is not None:
                     timeout_s = min(timeout_s, max(0.05, deadline - time.time()))
                 should_run = True

@@ -84,6 +84,29 @@ def test_parallel_research_tool_is_attached_and_callable(monkeypatch):
     assert len(data["roles_run"]) == 3
 
 
+def test_parallel_research_timeout_overrides_pipeline_default():
+    import agent_runtime.subagent as subagent
+    from agent_runtime.tool_pipeline import ToolPipeline
+
+    reg = _registry_with("knowledge_search", "dataset_query", "get_sequence")
+    out = subagent.attach_subagents(reg, llm=object(), token_id="tok")
+    assert out.get("parallel_research").timeout_ms == 120000
+
+    reg2 = ToolRegistry()
+
+    def slow(args, ctx):
+        time.sleep(0.1)
+        return {"ok": True}
+
+    reg2.register(Tool(name="slow", title="slow", description="slow",
+                       input_schema={"type": "object", "properties": {}},
+                       handler=slow, read_only=True, timeout_ms=400))
+    pipe = ToolPipeline(reg2, tool_timeout_s=0.05)
+    result = pipe.execute(1, {"id": "c1", "type": "function",
+                              "function": {"name": "slow", "arguments": "{}"}})
+    assert not result["is_error"], result
+
+
 # ---------------------------------------------------------------------------
 # 2. agentic retrieval
 # ---------------------------------------------------------------------------

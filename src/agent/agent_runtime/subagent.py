@@ -393,6 +393,7 @@ def _attach_parallel_research_tool(registry: ToolRegistry, llm: Any, *,
         idempotent=True,
         cost_class="model",
         egress="LLM provider (parallel subagents)",
+        timeout_ms=120000,
     ))
     return registry
 
