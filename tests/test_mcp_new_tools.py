@@ -84,10 +84,10 @@ def _call(reg, name, args=None, token="tok_test"):  # check_secrets: ignore (tes
     return json.loads(text), err
 
 
-def test_registry_has_66_tools_and_new_tools_are_read_only(tmp_path):
+def test_registry_has_70_tools_and_new_tools_are_read_only(tmp_path):
     reg, _ = _registry(tmp_path)
     names = set(reg.names())
-    assert len(names) == 66
+    assert len(names) == 76
     assert {'seqkit_stats','seqkit_file_info','seqkit_validate','seqkit_report'} <= names
     assert NEW_TOOLS <= names
     for name in NEW_TOOLS:

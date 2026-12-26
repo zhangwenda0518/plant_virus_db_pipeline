@@ -73,6 +73,70 @@ RECIPES = {
             "Find diagnostic primers for a virus",
         ],
     },
+    "virus_profile_qa": {
+        "key": "virus_profile_qa", "stage": "core",
+        "title": "Virus profile Q&A", "title_zh": "病毒档案问答",
+        "description": "End-to-end virus profile: resolve name → curated profile + knowledge passages → cited brief.",
+        "description_zh": "端到端病毒档案问答：名称解析 → 结构化档案 + 知识库段落 → 带引用简报。",
+        "allowed_tools": [
+            "resolve_virus_name", "virus_profile", "dataset_query", "get_record", "global_search",
+            "aggregate_dataset", "cohort_report", "knowledge_search", "knowledge_query",
+            "literature_fulltext", "search_diseases", "get_control_measures",
+            "get_molecular_phylogeny", "get_structures", "get_sequence", "suggest_names",
+            "pvdp_dictionary", "pvdp_dashboard", "export_task_result",
+        ],
+        "default_skills": ["plant-virus-db", "plant-virus-evidence"],
+        "system_prompt": (
+            "This is a virus-profile project. Resolve the name first, query the curated profile and "
+            "knowledge passages, and answer only from returned evidence. Copy counts exactly with the "
+            "dataset id and snapshot date; distinguish curated records from literature passages; an empty "
+            "section means not found in this snapshot, not absence. The review card lists data/filters."),
+        "example_questions": [
+            "番茄黄化曲叶病毒（TYLCV）的宿主、传播介体和分布是什么？",
+            "总结黄瓜花叶病毒（CMV）的基因组、症状与防治要点，并给出数据来源",
+        ],
+    },
+    "dataset_compare": {
+        "key": "dataset_compare", "stage": "core",
+        "title": "Dataset comparison", "title_zh": "数据集比较",
+        "description": "Compare two PVDP tables over a shared key using backend-computed counts.",
+        "description_zh": "按共享主键比较两个 PVDP 数据集（后端统计 shared / left_only / right_only）。",
+        "allowed_tools": [
+            "pvdp_dictionary", "pvdp_dashboard", "api_catalog", "dataset_query",
+            "aggregate_dataset", "cohort_report", "get_record", "get_structures",
+            "export_task_result",
+        ],
+        "default_skills": ["plant-virus-db", "pvdp-result-audit"],
+        "system_prompt": (
+            "This is a dataset-comparison project. Use pvdp_dictionary / aggregate_dataset for all "
+            "counts; report shared, left_only and right_only exactly as returned with dataset pair, keys, "
+            "filters, denominator and snapshot. Never infer species from rows or compute percentages on a "
+            "zero denominator; state limits and truncation."),
+        "example_questions": [
+            "比较 literature.papers 与 literature.curated 在 2020 年按 PMID 的重叠情况",
+            "用 pvdp_dictionary 比较 reference.sequences 和 reference.complete 按 Accession 的覆盖",
+        ],
+    },
+    "sequence_prescreen": {
+        "key": "sequence_prescreen", "stage": "core",
+        "title": "Sequence pre-screen", "title_zh": "序列初筛",
+        "description": "FASTA statistics followed by a reference similarity search (screening, not diagnosis).",
+        "description_zh": "FASTA 统计 + 参考库相似性检索的初筛流程（不是分类诊断）。",
+        "allowed_tools": [
+            "sequence_stats", "similarity_search", "get_similarity_result", "resolve_virus_name",
+            "get_sequence", "list_analysis_tools", "plan_local_analysis", "local_browser_tool",
+            "export_task_result",
+        ],
+        "default_skills": ["plant-virus-db", "plant-virus-workflow"],
+        "system_prompt": (
+            "This is a sequence pre-screen project. Start with deterministic sequence_stats, then "
+            "similarity_search; report search_id/status and never invent hits while pending. Hits are "
+            "screening evidence, not a taxonomic diagnosis; keep limits/truncation and links."),
+        "example_questions": [
+            "对这段 FASTA 做初筛：长度、GC、ORF，再做 BLAST 检索",
+            "帮我看看这条序列可能是什么病毒，并列出最接近的参考序列",
+        ],
+    },
     "primer_design": {
         "key": "primer_design", "title": "Primer design", "title_zh": "引物设计",
         "description": "Sequence-grounded primer design with confirmation before submission.",
@@ -124,6 +188,7 @@ RECIPES = {
             "pvdp_dictionary", "pvdp_dashboard", "pvdp_output_guide",
             "resolve_virus_name", "virus_profile", "dataset_query", "global_search",
             "get_record", "aggregate_dataset", "cohort_report", "knowledge_query",
+            "knowledge_search", "literature_fulltext",
             "search_diseases", "get_control_measures", "get_molecular_phylogeny",
             "export_task_result",
             "pubmed_search", "pubmed_fetch", "europepmc_search", "crossref_get_work",
@@ -153,6 +218,7 @@ RECIPES = {
             "cohort_report", "get_structures", "similarity_search", "get_similarity_result",
             "suggest_names", "search_primers", "search_diseases", "get_control_measures",
             "get_molecular_phylogeny", "sequence_stats", "knowledge_query",
+            "knowledge_search", "literature_fulltext",
             "docking_catalog", "sra_query", "list_analysis_tools", "plan_local_analysis",
             "get_analysis_status", "get_analysis_result", "wait_for_analysis",
             "get_analysis_events", "list_analyses", "export_task_result",
@@ -193,7 +259,11 @@ RECIPES = {
 
 
 def list_recipes():
-    return [dict(v) for v in RECIPES.values()]
+    recipes = [dict(v) for v in RECIPES.values()]
+    if str(os.environ.get("PVDB_AGENT_CORE_FLOWS_ONLY", "")).strip().lower() in (
+            "1", "true", "yes", "on"):
+        recipes = [r for r in recipes if r.get("stage") == "core"]
+    return recipes
 
 
 def get_recipe(key):
@@ -202,6 +272,19 @@ def get_recipe(key):
 
 def _now() -> float:
     return time.time()
+
+
+def _event_retention_limits():
+    """Per-conversation session-event retention (count and total bytes)."""
+    def _int(name, default):
+        raw = str(os.environ.get(name, "") or "").strip()
+        try:
+            value = int(raw)
+        except (TypeError, ValueError):
+            return default
+        return value if value > 0 else default
+    return (_int("PVDB_AGENT_EVENT_MAX_EVENTS", 4000),
+            _int("PVDB_AGENT_EVENT_MAX_BYTES", 20 * 1024 * 1024))
 
 
 def _owner_key(owner: str) -> str:
@@ -248,6 +331,38 @@ class WorkspaceStore:
                 "owner_key TEXT NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, "
                 "meta_json TEXT NOT NULL DEFAULT '{}', created_at REAL NOT NULL)"
             )
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS agent_session_events ("
+                "conversation_id TEXT NOT NULL, owner_key TEXT NOT NULL, seq INTEGER NOT NULL, "
+                "type TEXT NOT NULL, data_json TEXT NOT NULL DEFAULT '{}', created_at REAL NOT NULL, "
+                "PRIMARY KEY(conversation_id, seq))"
+            )
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS agent_plan_state ("
+                "conversation_id TEXT NOT NULL, owner_key TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 0, "
+                "status TEXT NOT NULL DEFAULT 'idle', plan_text TEXT NOT NULL DEFAULT '', updated_at REAL NOT NULL, "
+                "PRIMARY KEY(conversation_id, owner_key))"
+            )
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS agent_turn_inbox ("
+                "id TEXT PRIMARY KEY, owner_key TEXT NOT NULL, "
+                "conversation_id TEXT NOT NULL DEFAULT '', request_id TEXT NOT NULL, "
+                "kind TEXT NOT NULL DEFAULT 'chat', status TEXT NOT NULL DEFAULT 'running', "
+                "lease_until REAL NOT NULL DEFAULT 0, result_json TEXT NOT NULL DEFAULT '', "
+                "error TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL, updated_at REAL NOT NULL, "
+                "UNIQUE(owner_key, request_id))"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_agent_turn_inbox_owner "
+                "ON agent_turn_inbox(owner_key, updated_at)"
+            )
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS agent_conversation_locks ("
+                "owner_key TEXT NOT NULL, conversation_id TEXT NOT NULL, "
+                "request_id TEXT NOT NULL, lease_until REAL NOT NULL, updated_at REAL NOT NULL, "
+                "PRIMARY KEY(owner_key, conversation_id))"
+            )
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_agent_session_events_conv ON agent_session_events(conversation_id, seq)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_agent_projects_owner ON agent_projects(owner_key, updated_at)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_agent_convs_owner ON agent_conversations(owner_key, project_id, updated_at)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_agent_msgs_conv ON agent_messages(conversation_id, id)")
@@ -457,6 +572,10 @@ class WorkspaceStore:
                 cur = conn.execute(
                     "DELETE FROM agent_messages WHERE conversation_id=? AND owner_key=?", (cid, key))
                 deleted_messages += max(0, cur.rowcount)
+                conn.execute(
+                    "DELETE FROM agent_session_events WHERE conversation_id=? AND owner_key=?", (cid, key))
+                conn.execute(
+                    "DELETE FROM agent_plan_state WHERE conversation_id=? AND owner_key=?", (cid, key))
             cur = conn.execute(
                 "DELETE FROM agent_conversations WHERE project_id=? AND owner_key=?", (pid, key))
             deleted_convs = max(0, cur.rowcount)
@@ -496,12 +615,93 @@ class WorkspaceStore:
                 "(SELECT content FROM agent_messages m WHERE m.conversation_id=c.id ORDER BY m.id DESC LIMIT 1) AS last_message "
                 "FROM agent_conversations c WHERE c.owner_key=? AND c.project_id=? AND c.archived=0 "
                 "ORDER BY c.updated_at DESC, c.created_at DESC", (key, pid)).fetchall()
+            tool_counts: Dict[str, int] = {}
+            ids = [str(row["id"]) for row in rows][:500]
+            if ids:
+                placeholders = ",".join("?" for _ in ids)
+                try:
+                    # JSON1 keeps this O(messages) inside SQLite without parsing
+                    # every stored presentation/meta blob in Python.
+                    count_rows = conn.execute(
+                        "SELECT conversation_id, COALESCE(SUM(CASE WHEN json_valid(meta_json) THEN "
+                        "CAST(COALESCE(json_extract(meta_json, '$.tool_calls'), "
+                        "CASE WHEN json_type(meta_json, '$.steps')='array' "
+                        "THEN json_array_length(meta_json, '$.steps') ELSE 0 END) AS INTEGER) "
+                        "ELSE 0 END), 0) AS n FROM agent_messages "
+                        "WHERE owner_key=? AND role='assistant' AND conversation_id IN (%s) "
+                        "GROUP BY conversation_id" % placeholders, [key] + ids).fetchall()
+                    for count_row in count_rows:
+                        tool_counts[str(count_row["conversation_id"])] = max(0, int(count_row["n"] or 0))
+                except sqlite3.Error:
+                    meta_rows = conn.execute(
+                        "SELECT conversation_id, meta_json FROM agent_messages "
+                        "WHERE owner_key=? AND role='assistant' AND conversation_id IN (%s)" % placeholders,
+                        [key] + ids).fetchall()
+                    for meta_row in meta_rows:
+                        try:
+                            meta = json.loads(meta_row["meta_json"] or "{}")
+                        except (TypeError, ValueError):
+                            meta = {}
+                        if not isinstance(meta, dict):
+                            continue
+                        count = meta.get("tool_calls")
+                        if count is None:
+                            steps = meta.get("steps")
+                            count = len(steps) if isinstance(steps, list) else 0
+                        try:
+                            count = int(count or 0)
+                        except (TypeError, ValueError):
+                            count = 0
+                        cid = str(meta_row["conversation_id"])
+                        tool_counts[cid] = tool_counts.get(cid, 0) + max(0, count)
         out = []
         for row in rows:
             item = self._conv_row(row)
             item["message_count"] = int(row["message_count"] or 0)
             item["last_message"] = str(row["last_message"] or "")[:160]
+            item["tool_call_count"] = int(tool_counts.get(str(row["id"]), 0))
             out.append(item)
+        return out
+
+    def search_messages(self, owner: str, project_id: str, query: str,
+                        limit: int = 40) -> List[Dict[str, Any]]:
+        key = _owner_key(owner)
+        pid = str(project_id)
+        if not self.project_belongs(owner, pid):
+            raise WorkspaceError("project not found", 404, "not_found")
+        q = str(query or "").strip()
+        if not q or len(q) > 100:
+            return []
+        escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like = "%" + escaped + "%"
+        safe_limit = max(1, min(100, int(limit or 40)))
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT m.id, m.conversation_id, m.role, m.content, m.created_at, c.title "
+                "FROM agent_messages m JOIN agent_conversations c "
+                "ON c.id=m.conversation_id AND c.owner_key=m.owner_key "
+                "WHERE m.owner_key=? AND c.project_id=? AND c.archived=0 "
+                "AND m.content LIKE ? ESCAPE '\\' ORDER BY m.id DESC LIMIT ?",
+                (key, pid, like, safe_limit)).fetchall()
+        out: List[Dict[str, Any]] = []
+        needle = q.casefold()
+        for row in rows:
+            content = str(row["content"] or "")
+            pos = content.casefold().find(needle)
+            if pos < 0:
+                start, end = 0, min(len(content), 160)
+            else:
+                start = max(0, pos - 55)
+                end = min(len(content), pos + len(q) + 120)
+            snippet = ("…" if start > 0 else "") + content[start:end] + ("…" if end < len(content) else "")
+            out.append({
+                "conversation_id": row["conversation_id"],
+                "title": row["title"] or "New conversation",
+                "message_id": int(row["id"]),
+                "role": row["role"],
+                "snippet": snippet,
+                "created_at": float(row["created_at"] or 0),
+            })
         return out
 
     def create_conversation(self, owner: str, project_id: Optional[str] = None,
@@ -569,6 +769,151 @@ class WorkspaceStore:
         conv["messages"] = messages
         return conv
 
+    def append_session_events(self, owner: str, conversation_id: str,
+                              events: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Append turn events to a conversation's event log (monotonic seq)."""
+        key = _owner_key(owner)
+        cid = str(conversation_id)
+        if not isinstance(events, list) or not events:
+            return {"appended": 0, "last_seq": 0}
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM agent_conversations WHERE id=? AND owner_key=? AND archived=0",
+                (cid, key)).fetchone()
+            if row is None:
+                raise WorkspaceError("conversation not found", 404, "not_found")
+            last = conn.execute(
+                "SELECT COALESCE(MAX(seq), 0) FROM agent_session_events WHERE conversation_id=? AND owner_key=?",
+                (cid, key)).fetchone()[0]
+            seq = int(last or 0)
+            appended = 0
+            for item in events:
+                if not isinstance(item, dict):
+                    continue
+                seq += 1
+                etype = str(item.get("type") or "unknown")[:120]
+                data = item.get("data") if isinstance(item.get("data"), dict) else {}
+                raw = json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=str)
+                if len(raw) > 500000:
+                    raw = json.dumps({
+                        "truncated": True,
+                        "original_chars": len(raw),
+                        "preview": raw[:480000],
+                    }, ensure_ascii=False, separators=(",", ":"))
+                created = item.get("time")
+                try:
+                    created = float(created)
+                except (TypeError, ValueError):
+                    created = _now()
+                conn.execute(
+                    "INSERT INTO agent_session_events(conversation_id,owner_key,seq,type,data_json,created_at) "
+                    "VALUES(?,?,?,?,?,?)", (cid, key, seq, etype, raw, created))
+                appended += 1
+            if appended:
+                max_events, max_bytes = _event_retention_limits()
+                rows = conn.execute(
+                    "SELECT seq, length(data_json) AS n FROM agent_session_events "
+                    "WHERE conversation_id=? AND owner_key=? ORDER BY seq DESC",
+                    (cid, key)).fetchall()
+                kept = []
+                total = 0
+                for idx, row in enumerate(rows):
+                    if idx >= max_events:
+                        break
+                    size = int(row["n"] or 0)
+                    if kept and total + size > max_bytes:
+                        break
+                    kept.append(int(row["seq"]))
+                    total += size
+                if kept and len(kept) < len(rows):
+                    cutoff = min(kept)
+                    conn.execute(
+                        "DELETE FROM agent_session_events WHERE conversation_id=? AND owner_key=? AND seq<?",
+                        (cid, key, cutoff))
+                conn.execute("UPDATE agent_conversations SET updated_at=? WHERE id=? AND owner_key=?",
+                             (_now(), cid, key))
+        return {"appended": appended, "last_seq": seq}
+
+    def list_session_events(self, owner: str, conversation_id: str,
+                            after_seq: int = 0, limit: int = 2000) -> List[Dict[str, Any]]:
+        """Read a conversation's append-only turn event log."""
+        key = _owner_key(owner)
+        cid = str(conversation_id)
+        try:
+            after = max(0, int(after_seq or 0))
+        except (TypeError, ValueError):
+            after = 0
+        limit = max(1, min(5000, int(limit or 2000)))
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM agent_conversations WHERE id=? AND owner_key=?",
+                (cid, key)).fetchone()
+            if row is None:
+                raise WorkspaceError("conversation not found", 404, "not_found")
+            rows = conn.execute(
+                "SELECT seq,type,data_json,created_at FROM agent_session_events "
+                "WHERE conversation_id=? AND owner_key=? AND seq>? ORDER BY seq ASC LIMIT ?",
+                (cid, key, after, limit)).fetchall()
+        out: List[Dict[str, Any]] = []
+        for item in rows:
+            try:
+                data = json.loads(item["data_json"] or "{}")
+            except (TypeError, ValueError):
+                data = {}
+            out.append({
+                "seq": int(item["seq"]),
+                "type": item["type"],
+                "time": float(item["created_at"] or 0),
+                "data": data if isinstance(data, dict) else {},
+            })
+        return out
+
+    def get_plan_state(self, owner: str, conversation_id: str) -> Dict[str, Any]:
+        key = _owner_key(owner)
+        cid = str(conversation_id)
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT active,status,plan_text,updated_at FROM agent_plan_state "
+                "WHERE conversation_id=? AND owner_key=?", (cid, key)).fetchone()
+        if row is None:
+            return {"active": False, "status": "idle", "plan_text": "", "updated_at": 0.0}
+        return {
+            "active": bool(row["active"]),
+            "status": str(row["status"] or "idle"),
+            "plan_text": str(row["plan_text"] or ""),
+            "updated_at": float(row["updated_at"] or 0),
+        }
+
+    def set_plan_state(self, owner: str, conversation_id: str, *,
+                       active: Optional[bool] = None,
+                       status: Optional[str] = None,
+                       plan_text: Optional[str] = None) -> Dict[str, Any]:
+        key = _owner_key(owner)
+        cid = str(conversation_id)
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM agent_conversations WHERE id=? AND owner_key=? AND archived=0",
+                (cid, key)).fetchone()
+            if row is None:
+                raise WorkspaceError("conversation not found", 404, "not_found")
+            current = conn.execute(
+                "SELECT active,status,plan_text FROM agent_plan_state WHERE conversation_id=? AND owner_key=?",
+                (cid, key)).fetchone()
+            cur_active = bool(current["active"]) if current else False
+            cur_status = str(current["status"] or "idle") if current else "idle"
+            cur_plan = str(current["plan_text"] or "") if current else ""
+            new_active = cur_active if active is None else bool(active)
+            new_status = cur_status if status is None else str(status)[:32]
+            new_plan = cur_plan if plan_text is None else str(plan_text)[:12000]
+            conn.execute(
+                "INSERT INTO agent_plan_state(conversation_id,owner_key,active,status,plan_text,updated_at) "
+                "VALUES(?,?,?,?,?,?) ON CONFLICT(conversation_id,owner_key) DO UPDATE SET "
+                "active=excluded.active,status=excluded.status,plan_text=excluded.plan_text,"
+                "updated_at=excluded.updated_at",
+                (cid, key, 1 if new_active else 0, new_status, new_plan, _now()))
+        return {"active": new_active, "status": new_status, "plan_text": new_plan,
+                "updated_at": _now()}
+
     def update_conversation(self, owner: str, conversation_id: str, patch: Dict[str, Any]) -> Dict[str, Any]:
         key = _owner_key(owner)
         if not isinstance(patch, dict):
@@ -621,6 +966,10 @@ class WorkspaceStore:
             cur = conn.execute(
                 "DELETE FROM agent_messages WHERE conversation_id=? AND owner_key=?", (cid, key))
             deleted_messages = max(0, cur.rowcount)
+            conn.execute(
+                "DELETE FROM agent_session_events WHERE conversation_id=? AND owner_key=?", (cid, key))
+            conn.execute(
+                "DELETE FROM agent_plan_state WHERE conversation_id=? AND owner_key=?", (cid, key))
             conn.execute("DELETE FROM agent_conversations WHERE id=? AND owner_key=?", (cid, key))
             conn.execute("UPDATE agent_projects SET updated_at=? WHERE id=? AND owner_key=?",
                          (_now(), row["project_id"], key))
@@ -663,9 +1012,31 @@ class WorkspaceStore:
                   "provider_kind", "provider_id", "model", "model_label", "requested_model",
                   "answer_mode", "recipe_key", "project_id", "workflow_run_id", "workflow_key",
                   "verification", "finish_reason", "truncated", "retry_count", "model_params",
-                  "registry_version", "pending_calls", "empty_response"):
+                  "registry_version", "pending_calls", "empty_response",
+                  "mode", "solution_memory_used", "request_id", "trace_id",
+                  "corpus_version", "index_build_time", "answer_status",
+                  "domain_gate", "use_verification", "pending_confirmations",
+                  "retrieval_trace", "citation_map", "token_usage",
+                  "claims", "conflicts", "verification_summary"):
             if k in meta:
                 slim[k] = meta.get(k)
+        deep = meta.get("deep_analysis")
+        if isinstance(deep, dict):
+            slim["deep_analysis"] = {k: deep.get(k) for k in (
+                "status", "verify_status", "plan", "sandbox", "debug_status",
+                "debug_branches", "limitations", "rationale", "expected_outputs")}
+            slim["deep_analysis"]["code"] = str(deep.get("code") or "")[:8000]
+            try:
+                result_raw = json.dumps(deep.get("result"), ensure_ascii=False, default=str)
+                if len(result_raw) <= 40000:
+                    slim["deep_analysis"]["result"] = deep.get("result")
+                else:
+                    slim["deep_analysis"]["result"] = {
+                        "summary": str((deep.get("result") or {}).get("summary") or "")[:2000],
+                        "truncated": True,
+                    }
+            except Exception:
+                slim["deep_analysis"]["result"] = None
         if "attachments" in meta:
             slim["attachments"] = WorkspaceStore._compact_attachments(meta.get("attachments"))
         steps = []
@@ -835,6 +1206,252 @@ class WorkspaceStore:
                 "SELECT COUNT(*) FROM agent_messages WHERE owner_key=?", (key,)).fetchone()[0]
         return {"projects": int(projects or 0), "conversations": int(convs or 0), "messages": int(msgs or 0)}
 
+    # ----------------------------------------------------- turn inbox & lock
+    def claim_turn(self, owner: str, request_id: str, conversation_id: str = "", *,
+                   kind: str = "chat", lease_seconds: Optional[float] = None,
+                   wait_seconds: Optional[float] = None) -> Dict[str, Any]:
+        """Claim one chat turn idempotently and serialize per conversation.
+
+        Returns ``{"status": "acquired"|"replay"|"busy"|"in_progress", ...}``.
+        The same ``(owner, request_id)`` is executed once; duplicates either
+        wait for the active turn and replay its response, or return the cached
+        response immediately once done.  Different requests on the same
+        conversation wait for the conversation lock (FIFO not guaranteed, one
+        active turn at a time); other conversations proceed in parallel.
+        """
+        key = _owner_key(owner)
+        req = str(request_id or "").strip()
+        if not req or len(req) > 80:
+            raise WorkspaceError("request_id must be 1-80 chars", 400, "invalid_request_id")
+        conv = str(conversation_id or "")
+        try:
+            lease = float(lease_seconds if lease_seconds is not None
+                          else os.environ.get("PVDB_AGENT_TURN_LEASE_S", "600"))
+        except (TypeError, ValueError):
+            lease = 600.0
+        lease = max(1.0, min(3600.0, lease))
+        try:
+            wait = float(wait_seconds if wait_seconds is not None
+                         else os.environ.get("PVDB_AGENT_TURN_LOCK_WAIT_S", "30"))
+        except (TypeError, ValueError):
+            wait = 30.0
+        wait = max(0.0, min(300.0, wait))
+        deadline = time.time() + wait
+        inbox_id = "turn_" + uuid.uuid4().hex[:20]
+        now = time.time()
+        while True:
+            now = time.time()
+            existing = None
+            with self._lock:
+                conn = self._connect()
+                try:
+                    conn.execute("BEGIN IMMEDIATE")
+                    # Drop expired locks and expired active inbox rows so a
+                    # crashed worker cannot block the conversation forever.
+                    if conv:
+                        conn.execute(
+                            "DELETE FROM agent_conversation_locks WHERE owner_key=? "
+                            "AND conversation_id=? AND lease_until < ?",
+                            (key, conv, now))
+                    existing = conn.execute(
+                        "SELECT * FROM agent_turn_inbox WHERE owner_key=? AND request_id=?",
+                        (key, req)).fetchone()
+                    if existing is not None and str(existing["status"] or "") == "done":
+                        try:
+                            cached = json.loads(existing["result_json"] or "{}")
+                        except (TypeError, ValueError):
+                            cached = {}
+                        conn.commit()
+                        return {"status": "replay", "inbox_id": existing["id"],
+                                "request_id": req, "result": cached}
+                    active_same = (existing is not None
+                                   and str(existing["status"] or "") in ("queued", "running")
+                                   and float(existing["lease_until"] or 0) > now)
+                    lock_row = None
+                    if conv:
+                        lock_row = conn.execute(
+                            "SELECT * FROM agent_conversation_locks WHERE owner_key=? "
+                            "AND conversation_id=?", (key, conv)).fetchone()
+                    lock_held = bool(lock_row is not None
+                                     and str(lock_row["request_id"] or "") != req
+                                     and float(lock_row["lease_until"] or 0) > now)
+                    if not active_same and not lock_held:
+                        if conv:
+                            conn.execute(
+                                "INSERT OR REPLACE INTO agent_conversation_locks"
+                                "(owner_key, conversation_id, request_id, lease_until, updated_at) "
+                                "VALUES(?,?,?,?,?)", (key, conv, req, now + lease, now))
+                        if existing is None:
+                            conn.execute(
+                                "INSERT INTO agent_turn_inbox"
+                                "(id, owner_key, conversation_id, request_id, kind, status, "
+                                "lease_until, result_json, error, created_at, updated_at) "
+                                "VALUES(?,?,?,?,?, 'running', ?, '', '', ?, ?)",
+                                (inbox_id, key, conv, req, str(kind or "chat")[:32],
+                                 now + lease, now, now))
+                            row_id = inbox_id
+                        else:
+                            row_id = str(existing["id"])
+                            conn.execute(
+                                "UPDATE agent_turn_inbox SET status='running', conversation_id=?, "
+                                "kind=?, lease_until=?, result_json='', error='', updated_at=? "
+                                "WHERE id=?", (conv, str(kind or "chat")[:32], now + lease,
+                                               now, row_id))
+                        conn.commit()
+                        return {"status": "acquired", "inbox_id": row_id,
+                                "request_id": req, "lease_until": now + lease,
+                                "lease_seconds": lease}
+                    conn.commit()
+                except Exception:
+                    conn.rollback()
+                    raise
+                finally:
+                    conn.close()
+            if now >= deadline:
+                if existing is not None and str(existing["status"] or "") in ("queued", "running"):
+                    return {"status": "in_progress", "inbox_id": str(existing["id"]),
+                            "request_id": req}
+                return {"status": "busy", "request_id": req}
+            time.sleep(0.05)
+
+    def turn_status(self, owner: str, request_id: str) -> Optional[Dict[str, Any]]:
+        key = _owner_key(owner)
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM agent_turn_inbox WHERE owner_key=? AND request_id=?",
+                (key, str(request_id or "").strip())).fetchone()
+        if row is None:
+            return None
+        return {"id": row["id"], "request_id": row["request_id"],
+                "conversation_id": row["conversation_id"], "kind": row["kind"],
+                "status": row["status"], "lease_until": float(row["lease_until"] or 0),
+                "error": row["error"] or "", "created_at": float(row["created_at"] or 0),
+                "updated_at": float(row["updated_at"] or 0)}
+
+    def renew_turn(self, owner: str, request_id: str, lease_seconds: Optional[float] = None,
+                   now: Optional[float] = None) -> bool:
+        """Extend an active turn's inbox/lock lease without stealing ownership.
+
+        Returns False once the lease has expired, the turn is no longer
+        running, or another request owns the conversation lock.  A heartbeat
+        thread uses this so long running tool calls cannot let the lock lapse
+        and allow a second tab to start a concurrent turn on the same thread.
+        """
+        key = _owner_key(owner)
+        req = str(request_id or "").strip()
+        if not req:
+            return False
+        try:
+            lease = float(lease_seconds if lease_seconds is not None
+                          else os.environ.get("PVDB_AGENT_TURN_LEASE_S", "600"))
+        except (TypeError, ValueError):
+            lease = 600.0
+        lease = max(1.0, min(3600.0, lease))
+        ts = float(now) if now is not None else time.time()
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT conversation_id, status, lease_until FROM agent_turn_inbox "
+                "WHERE owner_key=? AND request_id=?", (key, req)).fetchone()
+            if (row is None or str(row["status"] or "") != "running"
+                    or float(row["lease_until"] or 0) <= ts):
+                conn.rollback()
+                return False
+            conv = str(row["conversation_id"] or "")
+            if conv:
+                lock = conn.execute(
+                    "SELECT request_id, lease_until FROM agent_conversation_locks "
+                    "WHERE owner_key=? AND conversation_id=?", (key, conv)).fetchone()
+                if (lock is None or str(lock["request_id"] or "") != req
+                        or float(lock["lease_until"] or 0) <= ts):
+                    conn.rollback()
+                    return False
+            until = ts + lease
+            conn.execute(
+                "UPDATE agent_turn_inbox SET lease_until=?, updated_at=? "
+                "WHERE owner_key=? AND request_id=?", (until, ts, key, req))
+            if conv:
+                conn.execute(
+                    "UPDATE agent_conversation_locks SET lease_until=?, updated_at=? "
+                    "WHERE owner_key=? AND conversation_id=? AND request_id=?",
+                    (until, ts, key, conv, req))
+            conn.commit()
+        return True
+
+    def complete_turn(self, owner: str, request_id: str,
+                      payload: Dict[str, Any]) -> bool:
+        key = _owner_key(owner)
+        req = str(request_id or "").strip()
+        now = time.time()
+        try:
+            raw = json.dumps(payload if isinstance(payload, dict) else {},
+                             ensure_ascii=False, separators=(",", ":"), default=str)
+        except (TypeError, ValueError):
+            raw = json.dumps({"ok": True, "request_id": req})
+        if len(raw) > 4_000_000:
+            slim = {
+                "ok": True, "replayed": True, "request_id": req,
+                "answer": str((payload or {}).get("answer") or "")[:200000],
+                "stopped": (payload or {}).get("stopped"),
+                "answer_status": (payload or {}).get("answer_status"),
+                "note": "Full response exceeded inbox replay storage; resend with a new request_id for full detail.",
+            }
+            raw = json.dumps(slim, ensure_ascii=False, separators=(",", ":"))
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT conversation_id FROM agent_turn_inbox WHERE owner_key=? AND request_id=?",
+                (key, req)).fetchone()
+            if row is None:
+                conn.rollback()
+                return False
+            conn.execute(
+                "UPDATE agent_turn_inbox SET status='done', result_json=?, lease_until=0, "
+                "error='', updated_at=? WHERE owner_key=? AND request_id=?",
+                (raw, now, key, req))
+            conv = str(row["conversation_id"] or "")
+            if conv:
+                conn.execute(
+                    "DELETE FROM agent_conversation_locks WHERE owner_key=? "
+                    "AND conversation_id=? AND request_id=?", (key, conv, req))
+            conn.commit()
+        return True
+
+    def fail_turn(self, owner: str, request_id: str, error: str = "") -> bool:
+        key = _owner_key(owner)
+        req = str(request_id or "").strip()
+        now = time.time()
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT conversation_id FROM agent_turn_inbox WHERE owner_key=? AND request_id=?",
+                (key, req)).fetchone()
+            if row is None:
+                conn.rollback()
+                return False
+            conn.execute(
+                "UPDATE agent_turn_inbox SET status='failed', lease_until=0, error=?, "
+                "updated_at=? WHERE owner_key=? AND request_id=?",
+                (str(error or "")[:400], now, key, req))
+            conv = str(row["conversation_id"] or "")
+            if conv:
+                conn.execute(
+                    "DELETE FROM agent_conversation_locks WHERE owner_key=? "
+                    "AND conversation_id=? AND request_id=?", (key, conv, req))
+            conn.commit()
+        return True
+
+    def project_conversation_messages(self, owner: str, conversation_id: str,
+                                      after_seq: int = 0) -> List[Dict[str, Any]]:
+        """Project the persisted append-only event log into model messages."""
+        try:
+            from agent_runtime.session_events import project_messages
+        except Exception:
+            return []
+        events = self.list_session_events(owner, conversation_id,
+                                          after_seq=after_seq, limit=5000)
+        return project_messages(events)
+
     # ---------------------------------------------------------------- cleanup
     def cleanup(self, *, days: float = DEFAULT_HISTORY_DAYS, now: Optional[float] = None,
                 dry_run: bool = False) -> Dict[str, int]:
@@ -949,7 +1566,8 @@ def _workspace_db_from_config(cfg: Dict[str, str]) -> Path:
 
 def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = None,
                                     store: Optional[WorkspaceStore] = None,
-                                    tool_names_provider: Optional[Callable[[], List[str]]] = None) -> WorkspaceStore:
+                                    tool_names_provider: Optional[Callable[[], List[str]]] = None,
+                                    solution_store: Any = None) -> WorkspaceStore:
     cfg = dict(config) if config is not None else _load_env_config()
     if store is None:
         store = WorkspaceStore(_workspace_db_from_config(cfg))
@@ -1094,6 +1712,13 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
         except Exception:
             pass
         try:
+            from agent_opencode import opencode_provider
+            opencode = opencode_provider(cfg)
+            if opencode:
+                server_providers.append(opencode)
+        except Exception:
+            pass
+        try:
             from agent_uploads import (
                 MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, MAX_UPLOAD_STORED_CHARS,
                 MAX_ATTACHMENT_PROMPT_CHARS, MAX_ATTACHMENT_TOTAL_CHARS, allowed_extensions,
@@ -1108,6 +1733,11 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
             }
         except Exception:
             upload_limits = {"max_bytes": 5 * 1024 * 1024, "max_files": 5, "extensions": []}
+        try:
+            context_budget_chars = max(800, min(2_000_000, int(
+                cfg.get("PVDB_AGENT_CONTEXT_CHARS") or os.environ.get("PVDB_AGENT_CONTEXT_CHARS") or 1_000_000)))
+        except (TypeError, ValueError):
+            context_budget_chars = 1_000_000
         resp = jsonify({
             "ok": True,
             "service": "pvdb-agent-workspace",
@@ -1124,6 +1754,8 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
             "workspace_scope": browser_scope(owner),
             "history_retention_days": retention_days,
             "retention_basis": {"conversation": "updated_at", "upload": "created_at"},
+            "max_steps": 16,
+            "context_budget_chars": context_budget_chars,
             "limits": {
                 "projects": MAX_PROJECTS,
                 "conversations_per_project": MAX_CONVERSATIONS_PER_PROJECT,
@@ -1431,7 +2063,15 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
                 return {"project": store.update_project(owner, project_id, patch)}
             return _call(_patch, owner, new_guest)
         if request.method == "DELETE":
-            return _call(lambda: store.delete_project(owner, project_id), owner, new_guest)
+            def _delete_project():
+                result = store.delete_project(owner, project_id)
+                if solution_store is not None:
+                    try:
+                        result["deleted_solutions"] = int(solution_store.delete_by_project(owner, project_id))
+                    except Exception:
+                        app.logger.warning("solution memory cascade delete failed")
+                return result
+            return _call(_delete_project, owner, new_guest)
         return _attach_guest(_err("method not allowed", 405, "method_not_allowed")[0], new_guest), 405
 
     def conversations_collection():
@@ -1447,6 +2087,17 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
             return _attach_guest(_err("JSON body required")[0], new_guest), 400
         return _call(lambda: {"conversation": store.create_conversation(
             owner, body.get("project_id"), body.get("title"))}, owner, new_guest)
+
+    def conversation_search():
+        owner, _user, new_guest = _owner_ok()
+        project_id = str(request.args.get("project_id") or "").strip()
+        query = str(request.args.get("q") or "").strip()
+        if not project_id:
+            return _attach_guest(_err("project_id is required")[0], new_guest), 400
+        if not query or len(query) > 100:
+            return _attach_guest(_err("q must be 1-100 characters")[0], new_guest), 400
+        return _call(lambda: {"results": store.search_messages(owner, project_id, query, 40)},
+                     owner, new_guest)
 
     def conversation_export(conversation_id: str):
         owner, _user, new_guest = _owner_ok()
@@ -1532,6 +2183,40 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
             return _call(lambda: store.delete_conversation(owner, conversation_id), owner, new_guest)
         return _attach_guest(_err("method not allowed", 405, "method_not_allowed")[0], new_guest), 405
 
+    def conversation_plan(conversation_id: str):
+        owner, _user, new_guest = _owner_ok()
+        if request.method == "GET":
+            return _call(lambda: {"plan_state": store.get_plan_state(owner, conversation_id)},
+                         owner, new_guest)
+        body = request.get_json(silent=True) or {}
+        if not isinstance(body, dict):
+            return _attach_guest(_err("expected object")[0], new_guest), 400
+        try:
+            if body.get("approve") is True:
+                state = store.set_plan_state(owner, conversation_id, active=False, status="approved")
+            elif body.get("active") is True:
+                state = store.set_plan_state(owner, conversation_id, active=True, status="planning")
+            elif body.get("active") is False or body.get("reset") is True:
+                state = store.set_plan_state(owner, conversation_id, active=False, status="idle")
+            else:
+                return _attach_guest(_err("send active:true/false or approve:true")[0], new_guest), 400
+        except WorkspaceError as exc:
+            resp, status = _err(exc.message, exc.status, exc.code)
+            return _attach_guest(resp, new_guest), status
+        return _call(lambda: {"plan_state": state}, owner, new_guest)
+
+    def conversation_events(conversation_id: str):
+        owner, _user, new_guest = _owner_ok()
+        try:
+            after = int(request.args.get("after", 0) or 0)
+            limit = int(request.args.get("limit", 2000) or 2000)
+        except (TypeError, ValueError):
+            return _attach_guest(_err("invalid after/limit")[0], new_guest), 400
+        return _call(lambda: {
+            "conversation_id": conversation_id,
+            "events": store.list_session_events(owner, conversation_id, after_seq=after, limit=limit),
+        }, owner, new_guest)
+
     app.add_url_rule("/api/agent/workspace/meta", "pvdb_agent_workspace_meta", workspace_meta, methods=["GET"])
     app.add_url_rule("/api/agent/recipes", "pvdb_agent_recipes",
                      lambda: jsonify({"ok": True, "recipes": list_recipes()}), methods=["GET"])
@@ -1540,10 +2225,16 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
                      methods=["GET", "PATCH", "DELETE"])
     app.add_url_rule("/api/agent/conversations", "pvdb_agent_conversations", conversations_collection,
                      methods=["GET", "POST"])
+    app.add_url_rule("/api/agent/conversations/search", "pvdb_agent_conversation_search",
+                     conversation_search, methods=["GET"])
     app.add_url_rule("/api/agent/conversations/import", "pvdb_agent_conversation_import",
                      conversation_import, methods=["POST"])
     app.add_url_rule("/api/agent/conversations/<conversation_id>/export", "pvdb_agent_conversation_export",
                      conversation_export, methods=["GET"])
+    app.add_url_rule("/api/agent/conversations/<conversation_id>/events", "pvdb_agent_conversation_events",
+                     conversation_events, methods=["GET"])
+    app.add_url_rule("/api/agent/conversations/<conversation_id>/plan", "pvdb_agent_conversation_plan",
+                     conversation_plan, methods=["GET", "POST"])
     app.add_url_rule("/api/agent/conversations/<conversation_id>", "pvdb_agent_conversation_item",
                      conversation_item, methods=["GET", "PATCH", "DELETE"])
     return store

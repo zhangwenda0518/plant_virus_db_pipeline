@@ -93,6 +93,10 @@ class _Idx:
     # 2026-12-07: worker startup warms this in a background thread; requests that
     # arrive meanwhile wait here instead of racing a second full load.
     _load_lock = threading.Lock()
+    preferred_common = {}
+    common_to_ictv = {}
+    acronyms_by_key = {}
+    registry = {}
 
     @classmethod
     def ensure(cls, root: Path):
@@ -277,6 +281,75 @@ class _Idx:
             cls.primers_by_species = {}
             cls.primers_by_family = {}
 
+        # Primary common names from name_mapping.tsv (Lookup_Key == ICTV_Name
+        # rows win over alias rows such as "Kromnek Virus" for TSWV).
+        primary, fallback = {}, {}
+        acronyms_by_key = {}
+        common_to_ictv = {}
+        for rel in ("data/site/name_mapping.tsv", "docs/data/name_mapping.tsv",
+                    "data/name_mapping.tsv"):
+            np = Path(root) / rel
+            if not np.is_file():
+                continue
+            try:
+                with np.open(encoding="utf-8-sig", newline="") as fh:
+                    for row in csv.DictReader(fh, delimiter="\t"):
+                        ictv = _canon(row.get("ICTV_Name"))
+                        common = (row.get("Common_Name") or "").strip()
+                        if not ictv or not common:
+                            continue
+                        key = _canon(row.get("Lookup_Key"))
+                        abbr = (row.get("Abbreviation") or "").strip().lower()
+                        if abbr:
+                            for name in (ictv, key, _canon(common)):
+                                if name:
+                                    acronyms_by_key.setdefault(name, set()).add(abbr)
+                        if key == ictv:
+                            primary[ictv] = common
+                        else:
+                            fallback.setdefault(ictv, common)
+                break
+            except Exception:
+                continue
+        fallback.update(primary)
+        cls.preferred_common = fallback
+        for ictv, common in fallback.items():
+            if ictv and common:
+                common_to_ictv.setdefault(_canon(common), ictv)
+
+        # Stable cross-module identity (PVDB-V...), keyed by canonical ICTV name.
+        registry = {}
+        for rel in ("data/site/virus_registry.tsv", "docs/data/virus_registry.tsv"):
+            rp = Path(root) / rel
+            if not rp.is_file():
+                continue
+            try:
+                with rp.open(encoding="utf-8-sig", newline="") as fh:
+                    for row in csv.DictReader(fh, delimiter="\t"):
+                        k = _canon(row.get("canonical_name"))
+                        if k:
+                            registry[k] = row
+                        for field in ("canonical_name", "common_name", "chinese_name"):
+                            nv = _canon(row.get(field))
+                            if nv and k:
+                                common_to_ictv.setdefault(nv, k)
+                        abbr = (row.get("abbreviation") or "").strip().lower()
+                        if abbr:
+                            for field in ("canonical_name", "common_name",
+                                          "chinese_name", "abbreviation"):
+                                nv = _canon(row.get(field))
+                                if nv:
+                                    acronyms_by_key.setdefault(nv, set()).add(abbr)
+                        for alias in str(row.get("aliases") or "").split(";"):
+                            av = _canon(alias)
+                            if av and k:
+                                common_to_ictv.setdefault(av, k)
+                break
+            except Exception:
+                continue
+        cls.registry = registry
+        cls.common_to_ictv = common_to_ictv
+        cls.acronyms_by_key = acronyms_by_key
         cls.loaded = True
 
 
@@ -307,23 +380,56 @@ def _resolve(name: str, resolver) -> dict:
                     latin = latin or cn
             for v in variants or []:
                 aliases.add(_canon(v))
-            for k, vids in resolver.alias.items():
-                if set(vids) & set(ints):
-                    aliases.add(_canon(k))
-            if ints and resolver._canon_norm.get(canon) is None:
-                multi = [k for k in aliases
-                         if " " in k
-                         and re.search(r"(?<![a-z])(virus|viroid)(?![a-z])", k)]
-                if multi:
-                    canon = min(multi, key=len)
-            return {"canonical": canon,
-                    "aliases": sorted(a for a in aliases if a),
-                    "ictv_species": latin or None,
-                    "acronym": acronym}
+            idset = set(ints)
+            if idset:
+                for k, vids in resolver.alias.items():
+                    if idset & set(vids or ()):
+                        aliases.add(_canon(k))
         except Exception:
             pass
-    return {"canonical": canon, "aliases": sorted(a for a in aliases if a),
-            "ictv_species": None, "acronym": acronym}
+    aliases.discard("")
+    # Cross-name bridge (ICTV binomial <-> common name <-> acronym) so that
+    # "Tobamovirus fructirugosum", "ToBRFV" and "Tomato brown rugose fruit
+    # virus" all resolve to the same identity and the same section counts.
+    ictv = None
+    for a in sorted(aliases):
+        if a in _Idx.common_to_ictv:
+            ictv = _Idx.common_to_ictv[a]
+            break
+    if not ictv:
+        for a in sorted(aliases):
+            row = _Idx.vmr.get(a)
+            sp = _canon(row.get("Species")) if row and row.get("Species") else ""
+            if sp:
+                ictv = sp
+                break
+    acronyms = set()
+    if acronym:
+        acronyms.add(acronym.lower())
+    for a in list(aliases) + ([ictv] if ictv else []):
+        for ab in _Idx.acronyms_by_key.get(a, ()):
+            if ab:
+                acronyms.add(ab)
+    pref = _Idx.preferred_common.get(ictv) if ictv else ""
+    if not pref and ictv:
+        reg = _Idx.registry.get(ictv) or {}
+        pref = (reg.get("common_name") or "").strip()
+    pref_key = _canon(pref)
+    if pref_key and (pref_key in aliases or (ictv and canon == ictv)):
+        canon = pref_key
+    elif not (" " in canon and canon in aliases):
+        # Acronym / ICTV / latin / alias query: prefer a species-form name
+        # that the resolver already links to this id.
+        multi = [k for k in aliases
+                 if " " in k
+                 and re.search(r"(?<![a-z])(virus|viroid)(?![a-z])", k)]
+        if multi:
+            canon = min(multi, key=len)
+    return {"canonical": canon,
+            "aliases": sorted(a for a in aliases if a),
+            "ictv_species": ictv or latin or None,
+            "acronym": acronym,
+            "acronyms": sorted(acronyms)}
 
 
 def _split_needles(ident: dict) -> tuple:
@@ -368,14 +474,25 @@ def _split_needles(ident: dict) -> tuple:
             # Oman virus": a plausible sibling species, keep in the auditor
             # bucket without polluting species needles.
             related.append(a)
+        elif re.search(r"(?<![a-z])(virus|viroid)(?![a-z])", a) and len(a) >= 6:
+            # Common name / isolate form of the same species (sp_ref absent or
+            # equal above); datasets may label rows with the common name while
+            # the query used the ICTV binomial or an acronym.
+            species.append(a)
         # else: bare isolate token (e.g. "cuba", "almeria") or abbreviation
         # fragment; keep it as an alias but do not invent a sibling species.
     return species, related
 
 
 def _acr_of(ident: dict) -> set:
+    out = set()
     q = (ident.get("acronym") or "")
-    return {q} if q else set()
+    if q:
+        out.add(q)
+    for a in ident.get("acronyms") or []:
+        if a:
+            out.add(a)
+    return out
 
 
 def _match(text_low: str, needles) -> bool:
@@ -452,6 +569,10 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
            "ictv_species": ident.get("ictv_species"),
            "aliases": sorted(ident["aliases"])[:MAX_LIST],
            "acronym": ident.get("acronym"), "sections": {}}
+    reg = (_Idx.registry.get(_canon(ident.get("ictv_species") or ""))
+           or _Idx.registry.get(_canon(canon)))
+    if reg and reg.get("virus_id"):
+        out["virus_id"] = reg["virus_id"]
     S = out["sections"]
     host_pool = set()
     t0 = time.time()

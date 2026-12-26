@@ -47,7 +47,8 @@ import plant_scope  # noqa: E402
 # before the directory move. Never infer the expected size from the input.
 EXPECTED_SPECIES = 5058
 SITE_EXPORT_DIGESTS = {
-    "species_crosswalk.tsv": "a4d904060ebead9fb88473713d50c0d05507eefa17e0174d2e31104c7f89c32f",
+    # 2026-12-26: additive virus_id foreign-key column added (same row set/count).
+    "species_crosswalk.tsv": "3012d003edf3292153114f19a8b1737b8ff628d882394148b9b31e1e81631af5",
     "coverage_summary.json": "618c976007cf4166a616e415ce6de89716e56c25406c7394ece357605f528d57",
 }
 EXPECTED_TAXONOMY_ROWS = 3632
@@ -716,6 +717,9 @@ CAP_PATTERN = re.compile(
 # Every cap that has been reviewed.  Format: "repo/relative/path.py:line".
 # New caps MUST be added here with a reason or the test fails.
 CAP_ALLOWLIST: Dict[str, str] = {
+    "scripts/build_agent_regression_pack.py:238": "Markdown table preview rows only; full records stay in the pack JSONL",
+    "scripts/build_home_showcase.py:521": "Slug/asset filename shortening only; path collision guarded by hash",
+    "scripts/build_home_showcase.py:522": "8-hex filename hash fragment only; not data truncation",
     "scripts/build_data_atlas.py:310": "Atlas chart head; remaining categories retained in tail",
     "scripts/build_data_atlas.py:564": "Atlas chart head; remaining categories retained in tail",
     "scripts/build_overview.py:50": "Single-byte marker check, not a row limit",
@@ -731,6 +735,9 @@ CAP_ALLOWLIST: Dict[str, str] = {
     "scripts/build_symptom_tasklist.py:118": "Console preview after writing the full report",
     "scripts/build_symptom_tasklist.py:119": "Console preview after writing the full report",
     "src/web/api_gateway/app.py:483": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
+    "src/web/api_gateway/app.py:695": "structure summary diagnostic alias preview; counts cover all matches",
+    "src/web/api_gateway/app.py:721": "structure summary diagnostic alias preview; counts cover all matches",
+    "src/web/api_gateway/app.py:723": "structure summary species preview; counts cover all matches",
     "src/web/api_gateway/app.py:568": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
     "src/web/api_gateway/app.py:2879": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
     "src/web/api_gateway/mcp_server.py:97": "MCP error detail trimmed to 300 chars; diagnostic text only",
@@ -886,6 +893,9 @@ CAP_ALLOWLIST: Dict[str, str] = {
 # drift (concurrent edits / reformatting).  A cap whose code text is not in
 # this map is new and fails the test.  Keep in sync with CAP_ALLOWLIST.
 CAP_LINE_SNIPPETS: Dict[str, str] = {
+    "scripts/build_agent_regression_pack.py:238": "for i, row in enumerate(picked[:8], start=1):",
+    "scripts/build_home_showcase.py:521": "stem = re.sub(r\"[^A-Za-z0-9._-]+\", \"_\", src.stem)[:60]",
+    "scripts/build_home_showcase.py:522": "digest = hashlib.sha1(src_rel.encode(\"utf-8\")).hexdigest()[:8]",
     "scripts/build_data_atlas.py:310": "top = items[:11]",
     "scripts/build_data_atlas.py:564": "keep = rose_items[:5]",
     "scripts/build_overview.py:50": "if line[:1] == b\">\":",
@@ -901,6 +911,9 @@ CAP_LINE_SNIPPETS: Dict[str, str] = {
     "scripts/build_symptom_tasklist.py:118": "for q in queue[:10]:",
     "scripts/build_symptom_tasklist.py:119": "print(f\" {q['virus'][:40]:40s} mentions={q['mentions']:3d} {Path(q['body_path']).name[:52]}\")",
     "src/web/api_gateway/app.py:483": "return _err(500, 'virus360 module unavailable: %s' % str(e)[:80])",
+    "src/web/api_gateway/app.py:695": "query=qname, aliases=sorted(aliases)[:20])",
+    "src/web/api_gateway/app.py:721": "'data': {'query': qname, 'aliases': sorted(aliases)[:20],",
+    "src/web/api_gateway/app.py:723": "'species': entries[:40], 'proteins': rows}})",
     "src/web/api_gateway/app.py:568": "return _err(404, 'family not found: %s' % family, suggestions=matches[:10])",
     "src/web/api_gateway/app.py:2879": "'hosts': hosts[:500],",
     "src/web/api_gateway/mcp_server.py:97": "raise RuntimeError('HTTP %s from %s: %s' % (r.status_code, url, r.text[:300]))",

@@ -202,11 +202,18 @@ def test_tokens_lifecycle_expiry_and_quota(tmp_path):
     token = created["token"]
     assert token.startswith("pvdb_ak_") and len(token) > 30
     assert created["revoked_at"] is None and created["bytes_used_today"] == 0
+    assert created["scope"] == "read"  # default scope is read-only
 
     listed = store.list()
     assert len(listed) == 1 and "token" not in listed[0] and "token_hash" not in listed[0]
+    assert listed[0]["scope"] == "read"
     rec = store.verify(token)
-    assert rec and rec["id"] == created["id"]
+    assert rec and rec["id"] == created["id"] and rec["scope"] == "read"
+    # explicit write scope + validation
+    writer = store.create("writer", daily_byte_limit=100, scope="write")
+    assert writer["scope"] == "write" and store.verify(writer["token"])["scope"] == "write"
+    with pytest.raises(ValueError):
+        store.create("bad-scope", scope="admin")
     assert store.verify("pvdb_ak_wrongwrongwrongwrong") is None
     assert store.verify("not-a-token") is None
 
@@ -510,11 +517,41 @@ def test_agent_loop_requires_confirmation_for_mutating_tools(tmp_path):
 
     out = AgentLoop(reg, make_llm()).run("run end_to_end")
     assert out["stopped"] == "confirmation_required"
-    assert out["pending_calls"][0]["tool"] == "submit_analysis"
+    pending = out["pending_calls"][0]
+    assert pending["tool"] == "submit_analysis"
+    # confirmation cards carry destination, cost class and a bounded param summary
+    assert pending["cost_class"] == "compute"
+    assert "Analyze" in pending["destination"]
+    assert pending["params"]["tool"] == "end_to_end"
+    assert "fasta" in pending["params"]
     assert fake.posts == []  # nothing executed
 
     out2 = AgentLoop(reg, make_llm()).run("run end_to_end", confirm_mutating=True)
     assert out2["stopped"] == "final" and len(fake.posts) == 1
+
+
+def test_tool_egress_and_cost_classification(tmp_path):
+    from agent_runtime.tool_presentation import summarize_call_arguments
+
+    reg, _, _ = _registry(tmp_path)
+    by = {t.name: t for t in reg.tools()}
+    assert by["api_catalog"].cost_class == "free" and by["api_catalog"].open_world is False
+    assert by["pubmed_search"].cost_class == "network" and by["pubmed_search"].open_world is True
+    assert by["openalex_search_works"].open_world is True
+    assert by["submit_analysis"].cost_class == "compute"
+    assert by["design_primers"].cost_class == "compute"
+    assert by["local_browser_tool"].cost_class == "compute"
+    assert by["knowledge_query"].cost_class == "model" and by["knowledge_query"].open_world is True
+    # long arguments are summarized for the confirmation card without dumping payloads
+    summary = summarize_call_arguments({"fasta": "A" * 500, "tool": "end_to_end", "mode": "fast"})
+    assert summary["tool"] == "end_to_end" and summary["mode"] == "fast"
+    assert summary["fasta"].endswith("(500 chars)") and len(summary["fasta"]) < 200
+    # MCP annotations + read-scoped view reflect the classification
+    mcp = {t.name: t for t in reg.mcp_tools()}
+    assert mcp["pubmed_search"].annotations.openWorldHint is True
+    assert mcp["api_catalog"].annotations.openWorldHint is False
+    read_names = {t.name for t in reg.mcp_tools(read_only_only=True)}
+    assert "submit_analysis" not in read_names and "api_catalog" in read_names
 
 
 def test_deepseek_client_rejects_untrusted_host():
@@ -560,13 +597,16 @@ def test_mcp_http_auth_and_tool_call(tmp_path):
 
         # token admin API
         assert client.post("/api/agent/v2/tokens", json={"name": "x"}).status_code == 401
-        created = client.post("/api/agent/v2/tokens", json={"name": "claude-code", "daily_gb": 0.0001},
+        created = client.post("/api/agent/v2/tokens",
+                              json={"name": "claude-code", "daily_gb": 0.0001, "scope": "write"},
                               headers={"X-Admin-Key": "dev-admin"})
         assert created.status_code == 201
         token = created.json()["token"]
+        assert created.json()["scope"] == "write"
         assert token.startswith("pvdb_ak_")
         listed = client.get("/api/agent/v2/tokens", headers={"X-Admin-Key": "dev-admin"}).json()
         assert listed["count"] == 1 and "token" not in listed["tokens"][0]
+        assert listed["tokens"][0]["scope"] == "write"
 
         # initialize -> session id, then tools/list
         init = _mcp_post(client, {
@@ -585,7 +625,7 @@ def test_mcp_http_auth_and_tool_call(tmp_path):
                        token=token, session_id=session_id)
         assert tl.status_code == 200, tl.text
         tools = tl.json()["result"]["tools"]
-        assert len(tools) == 66
+        assert len(tools) == 76
         by_name = {t["name"]: t for t in tools}
         assert by_name["submit_analysis"]["annotations"]["readOnlyHint"] is False
         assert by_name["api_catalog"]["annotations"]["readOnlyHint"] is True
@@ -617,6 +657,86 @@ def test_mcp_http_auth_and_tool_call(tmp_path):
         denied = _mcp_post(client, {"jsonrpc": "2.0", "id": 5, "method": "tools/list", "params": {}},
                            token=token, session_id=session_id)
         assert denied.status_code == 401
+
+
+def test_mcp_read_scope_filters_and_blocks_mutating_tools(tmp_path):
+    from starlette.testclient import TestClient
+
+    reg, fake, _ = _registry(tmp_path)
+    token_store = TokenStore(str(tmp_path / "tokens.db"))
+    app = build_app(reg, token_store, admin_key="dev-admin")
+    with TestClient(app) as client:
+        # invalid scope is rejected at token creation
+        bad = client.post("/api/agent/v2/tokens",
+                          json={"name": "bad", "scope": "admin"},
+                          headers={"X-Admin-Key": "dev-admin"})
+        assert bad.status_code == 400 and bad.json()["error"]["code"] == "invalid_arguments"
+
+        # default scope is read
+        created = client.post("/api/agent/v2/tokens", json={"name": "reader"},
+                              headers={"X-Admin-Key": "dev-admin"})
+        assert created.status_code == 201
+        body = created.json()
+        assert body["scope"] == "read"
+        token = body["token"]
+
+        init = _mcp_post(client, {
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {"protocolVersion": "2025-11-25", "capabilities": {},
+                       "clientInfo": {"name": "pytest", "version": "0.1"}}}, token=token)
+        assert init.status_code == 200, init.text
+        session_id = init.headers.get("mcp-session-id")
+        _mcp_post(client, {"jsonrpc": "2.0", "method": "notifications/initialized"}, token=token,
+                  session_id=session_id)
+
+        # read scope lists only read-only tools (no submit_analysis/submit_task/design_primers)
+        tl = _mcp_post(client, {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+                       token=token, session_id=session_id)
+        assert tl.status_code == 200, tl.text
+        names = {t["name"] for t in tl.json()["result"]["tools"]}
+        assert "api_catalog" in names
+        for blocked in ("submit_analysis", "submit_task", "design_primers",
+                        "classify_contigs", "cancel_analysis", "local_browser_tool"):
+            assert blocked not in names
+        assert len(names) == len(reg.mcp_tools(read_only_only=True))
+
+        # a read-only call still works through the body-replay middleware
+        ok_call = _mcp_post(client, {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                                     "params": {"name": "api_catalog", "arguments": {}}},
+                            token=token, session_id=session_id)
+        assert ok_call.status_code == 200, ok_call.text
+        result = ok_call.json()["result"]
+        assert result["isError"] is False
+        assert json.loads(result["content"][0]["text"])["tool"] == "api_catalog"
+
+        # side-effecting call with read scope -> HTTP 403, tool never executes
+        denied = _mcp_post(client, {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                                    "params": {"name": "submit_analysis",
+                                               "arguments": {"tool": "end_to_end",
+                                                             "fasta": ">s\nACGT"}}},
+                           token=token, session_id=session_id)
+        assert denied.status_code == 403, denied.text
+        err = denied.json()["error"]
+        assert err["code"] == "insufficient_scope" and err["tool"] == "submit_analysis"
+        assert err["required_scope"] == "write" and err["help_url"]
+        assert denied.headers.get("X-PVDB-Required-Scope") == "write"
+        assert fake.posts == []
+
+        # a write token sees and can reach mutating tools
+        writer = client.post("/api/agent/v2/tokens",
+                             json={"name": "writer", "scope": "write"},
+                             headers={"X-Admin-Key": "dev-admin"}).json()["token"]
+        init_w = _mcp_post(client, {
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {"protocolVersion": "2025-11-25", "capabilities": {},
+                       "clientInfo": {"name": "pytest", "version": "0.1"}}}, token=writer)
+        sid_w = init_w.headers.get("mcp-session-id")
+        _mcp_post(client, {"jsonrpc": "2.0", "method": "notifications/initialized"}, token=writer,
+                  session_id=sid_w)
+        tl_w = _mcp_post(client, {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+                         token=writer, session_id=sid_w)
+        names_w = {t["name"] for t in tl_w.json()["result"]["tools"]}
+        assert "submit_analysis" in names_w and len(names_w) == 76
 
 
 def test_mcp_middleware_quota_429(tmp_path):

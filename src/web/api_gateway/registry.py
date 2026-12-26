@@ -9,8 +9,86 @@
 路径均相对仓库根（服务器 = /opt/plant_virus_db/plant_virus_db_pipeline）。
 filter 列支持精确过滤，search 列支持 ?q= 模糊搜索，numeric 列排序按数值。
 """
+import csv
 import json
 import os
+import re
+import unicodedata
+
+_VIRUS_FK_CACHE = {}
+
+
+def _virus_fk_norm(value):
+    s = unicodedata.normalize("NFKD", str(value or ""))
+    s = "".join(ch for ch in s if not unicodedata.combining(ch)).casefold()
+    s = re.sub(r"[^0-9a-z一-鿿]+", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _virus_fk_index(root):
+    cache_key = str(root)
+    cached = _VIRUS_FK_CACHE.get(cache_key)
+    if cached and cached[0]:
+        return cached[1]
+    path = None
+    for rel in ("docs/data/virus_registry.json", "data/site/virus_registry.json"):
+        cand = os.path.join(str(root), rel)
+        if os.path.isfile(cand):
+            path = cand
+            break
+    if not path:
+        _VIRUS_FK_CACHE[cache_key] = (None, {})
+        return {}
+    try:
+        stamp = os.path.getmtime(path)
+        doc = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        _VIRUS_FK_CACHE[cache_key] = (None, {})
+        return {}
+    if cached and cached[0] == stamp:
+        return cached[1]
+    by_name = {k: v for k, v in (doc.get("by_name") or {}).items() if isinstance(v, str)}
+    for k, v in (doc.get("segment_by_name") or {}).items():
+        if isinstance(v, dict) and v.get("virus_id"):
+            by_name.setdefault(k, v["virus_id"])
+    tax = {}
+    for vid, entry in (doc.get("entries") or {}).items():
+        for tx in str(entry.get("taxids") or "").split(";"):
+            tx = tx.strip()
+            if tx and tx not in tax:
+                tax[tx] = vid
+    idx = {"by_name": by_name, "tax": tax}
+    _VIRUS_FK_CACHE[cache_key] = (stamp, idx)
+    return idx
+
+
+def _virus_fk(root, *names, taxid=None):
+    idx = _virus_fk_index(root)
+    if not idx:
+        return ""
+    by_name, tax = idx["by_name"], idx["tax"]
+    vals = [str(x).strip() for x in names if x not in (None, "") and str(x).strip()]
+    if taxid not in (None, ""):
+        vals.append(str(taxid).strip())
+    for value in vals:
+        if value.isdigit():
+            vid = tax.get(value)
+            if vid:
+                return vid
+            continue
+        cur = value
+        for _ in range(4):
+            k = _virus_fk_norm(cur)
+            if k in by_name:
+                return by_name[k]
+            nxt = re.sub(r"\s*[\(\[\{][^\)\]\}]*[\)\]\}]\s*$", "", cur)
+            nxt = re.sub(r"\s+[-–—]\s+(?:strain|isolate|variant|pathotype).*$", "", nxt, flags=re.I)
+            nxt = re.sub(r"\s+(?:strain|isolate|variant|pathotype).*$", "", nxt, flags=re.I)
+            nxt = nxt.strip(" ,;")
+            if not nxt or nxt == cur:
+                break
+            cur = nxt
+    return ""
 
 # ---------------------------------------------------------------------------
 # 复合数据集的行生成器（format='custom'）
@@ -25,7 +103,7 @@ def _associations_pairs(root):
     for virus, host, count in doc.get('pairs', []):
         v = vtax.get(virus, [None, None, None])
         h = htax.get(host, [None, None, None])
-        yield {'virus': virus, 'host': host, 'pairs': count,
+        yield {'virus_id': _virus_fk(root, virus), 'virus': virus, 'host': host, 'pairs': count,
                'virus_order': v[0] if len(v) > 0 else None,
                'virus_family': v[1] if len(v) > 1 else None,
                'virus_genus': v[2] if len(v) > 2 else None,
@@ -42,7 +120,7 @@ def _network_triplets(root):
         doc = json.load(fh)
     modes = doc.get('modes', [])
     for virus, vector, host, mode_idx, taxids in doc.get('vh', []):
-        yield {'virus': virus, 'vector': vector, 'host': host,
+        yield {'virus_id': _virus_fk(root, virus), 'virus': virus, 'vector': vector, 'host': host,
                'mode': modes[mode_idx] if isinstance(mode_idx, int) and 0 <= mode_idx < len(modes) else mode_idx,
                'taxids': json.dumps(taxids, ensure_ascii=False)}
 
@@ -65,7 +143,7 @@ def _pamir_genomes(root):
         data = json.load(fh)
     for acc, v in data.items():
         genes = v.get('genes') or []
-        yield {'accession': acc, 'name': v.get('name'), 'family': v.get('family'),
+        yield {'virus_id': _virus_fk(root, v.get('name')), 'accession': acc, 'name': v.get('name'), 'family': v.get('family'),
                'genome_length': v.get('genome_length'), 'n_genes': len(genes)}
 
 
@@ -74,7 +152,7 @@ def _rvpsd_species(root):
               encoding='utf-8') as fh:
         doc = json.load(fh)
     for sp in doc.get('species', []):
-        yield {'name': sp.get('name'), 'family': sp.get('family'),
+        yield {'virus_id': _virus_fk(root, sp.get('name'), sp.get('abbrev')), 'name': sp.get('name'), 'family': sp.get('family'),
                'abbrev': sp.get('abbrev'), 'count': sp.get('count'),
                'n_proteins': len(sp.get('proteins') or [])}
 
@@ -85,7 +163,7 @@ def _rvpsd_proteins(root):
         doc = json.load(fh)
     for sp in doc.get('species', []):
         for p in sp.get('proteins', []):
-            yield {'acc': p.get('acc'), 'species': sp.get('name'),
+            yield {'virus_id': _virus_fk(root, sp.get('name')), 'acc': p.get('acc'), 'species': sp.get('name'),
                    'family': sp.get('family'), 'product': p.get('product'),
                    'plddt': p.get('plddt'), 'host': p.get('host'), 'fas': p.get('fas')}
 
@@ -95,7 +173,7 @@ def _vad_species(root):
               encoding='utf-8') as fh:
         doc = json.load(fh)
     for sp in doc.get('species', []):
-        yield {'key': sp.get('key'), 'name': sp.get('name'), 'taxid': sp.get('taxid'),
+        yield {'virus_id': _virus_fk(root, sp.get('name'), sp.get('key'), taxid=sp.get('taxid')), 'key': sp.get('key'), 'name': sp.get('name'), 'taxid': sp.get('taxid'),
                'clade': sp.get('clade'), 'host': sp.get('host'),
                'n_proteins': len(sp.get('proteins') or [])}
 
@@ -106,7 +184,7 @@ def _uniprot_proteins(root):
               encoding='utf-8') as fh:
         items = json.load(fh)
     for p in items:
-        yield {'accession': p.get('a'), 'entry': p.get('e'),
+        yield {'virus_id': _virus_fk(root, p.get('o')), 'accession': p.get('a'), 'entry': p.get('e'),
                'organism': p.get('o'), 'length': p.get('L'),
                'rvpsd_model': p.get('rv'), 'afdb': p.get('af'),
                'selffold': p.get('sf'), 'bfvd': p.get('bf'),
@@ -119,9 +197,60 @@ def _uniprot_reps(root):
               encoding='utf-8') as fh:
         doc = json.load(fh)
     for r in doc.get('reps', []):
-        yield {'rep_id': r.get('a'), 'virus': r.get('v'), 'protein_id': r.get('p'),
+        yield {'virus_id': _virus_fk(root, r.get('v')), 'rep_id': r.get('a'), 'virus': r.get('v'), 'protein_id': r.get('p'),
                'length': r.get('L'), 'sources': json.dumps(r.get('s') or [], ensure_ascii=False),
                'n_models': len(r.get('m') or [])}
+
+
+def _uniprot_structures_index(root):
+    """Per-protein structure index (structures_index.tsv): PDB / AFDB / RVPSD flags."""
+    path = os.path.join(root, 'src/tools/uniprot_structures/structures_index.tsv')
+    with open(path, encoding='utf-8', errors='replace', newline='') as fh:
+        for row in csv.DictReader(fh, delimiter='\t'):
+            clean = {k: (v or '').strip() for k, v in row.items() if k}
+            yield {
+                'accession': clean.get('accession') or '',
+                'entry': clean.get('entry') or '',
+                'reviewed': clean.get('reviewed') or '',
+                'organism': clean.get('organism') or '',
+                'virus_id': _virus_fk(root, clean.get('organism')),
+                'length': clean.get('length') or '',
+                'protein_ids': clean.get('protein_ids') or '',
+                'pdb_ids': clean.get('pdb_ids') or '',
+                'has_pdb': 'yes' if clean.get('pdb_ids') else 'no',
+                'afdb_model': clean.get('afdb_model') or '',
+                'rvpsd_model': clean.get('rvpsd_model') or '',
+                'rvpsd_batch': clean.get('rvpsd_batch') or '',
+                'sources': clean.get('sources') or '',
+                'bfvd_cluster': clean.get('bfvd_cluster') or '',
+                'selffold_model': clean.get('selffold_model') or '',
+                'af3_model': clean.get('af3_model') or '',
+            }
+
+
+def _onekp_associations(root):
+    """OneKP virus-host association records (118 rows)."""
+    path = os.path.join(root, 'src/tools/onekp_virus/virus_host_full_analysis.csv')
+    with open(path, encoding='utf-8-sig', errors='replace', newline='') as fh:
+        for row in csv.DictReader(fh):
+            clean = {k: (v or '').strip() for k, v in row.items() if k}
+            yield {
+                'virus': clean.get('virus') or '',
+                'virus_id': _virus_fk(root, clean.get('virus'), clean.get('db_matched_name')),
+                'host_species': clean.get('host_species') or '',
+                'host_genus': clean.get('host_genus') or '',
+                'host_family': clean.get('host_family') or '',
+                'host_clade': clean.get('host_clade') or '',
+                'host_order': clean.get('host_order') or '',
+                'category': clean.get('category') or '',
+                'detail': clean.get('detail') or '',
+                'db_matched_name': clean.get('db_matched_name') or '',
+                'known_hosts_sample': clean.get('known_hosts_sample') or '',
+                'coverage': clean.get('coverage') or '',
+                'depth': clean.get('depth') or '',
+                'reads': clean.get('reads') or '',
+                'tpm': clean.get('tpm') or '',
+            }
 
 
 def _compounds(root):
@@ -193,6 +322,12 @@ DATASETS = [
          description='ICTV species crosswalk across modules: primer/vector/photo/symptom DB membership and counts.',
          pk='ictv_name', filter=['origin', 'in_primer_taxonomy', 'in_vector_db', 'in_photo_db', 'in_symptom_db'],
          search=['ictv_name', 'ncbi_names'], numeric=['ref_records', 'ref_complete', 'primers_count']),
+    dict(id='viruses.registry', path='data/site/virus_registry.tsv', format='tsv',
+         description='Stable cross-module virus identities (PVDB-V): canonical ICTV label, common name, '
+                     'abbreviation, Chinese name, taxonomy, taxids, aliases, static page URL and PVDB-V id.',
+         pk='virus_id', filter=['family', 'genus'], search=[
+             'virus_id', 'canonical_name', 'common_name', 'abbreviation', 'chinese_name',
+             'family', 'genus', 'ictv_id', 'aliases', 'segments', 'taxids']),
     dict(id='reference.segments', path='data/site/segment_canonical.tsv', format='tsv',
          description='Accession to standardized segment naming with style and source.',
          pk='Accession', filter=['Segment_Std2', 'Style', 'Source'], search=['Accession']),
@@ -410,13 +545,22 @@ DATASETS = [
          record_path=['papers'],
          description='33,325 tracked plant-virus papers (PubMed daily harvest). Full record: fields=abstract.',
          pk='pmid', filter=['year', 'relevant', 'ai_done', 'journal'],
-         search=['title', 'first_author', 'doi'], numeric=['year'],
+         search=['title', 'abstract', 'first_author', 'doi'], numeric=['year'],
          default_exclude=['abstract', 'authors', 'categories']),
     dict(id='literature.curated', path='src/knowledge/literature_tracker/web/data/data.json', format='json_list',
          description='6,525 AI deep-read papers: extracted virus, taxonomy, host, vector, methods, results.',
          pk='pmid', filter=['year', 'journal', 'source', 'source_strategy'],
-         search=['title', 'virus_name', 'host_plant', 'first_author'], numeric=['year'],
+         search=['title', 'abstract', 'overview', 'methods', 'results', 'discussion',
+                 'virus_name', 'host_plant', 'vector', 'first_author'], numeric=['year'],
          default_exclude=['abstract', 'overview', 'methods', 'results', 'discussion', 'authors', 'categories']),
+
+    # ============ onekp 宿主关联 ============
+    dict(id='onekp.associations', path=None, format='custom', records=_onekp_associations,
+         description='OneKP virus-host association analysis (118 records): known / extended / novel '
+                     'association categories with host taxonomy and coverage/depth/reads/TPM stats.',
+         filter=['category', 'host_family', 'host_genus', 'host_clade', 'host_order'],
+         search=['virus', 'host_species', 'host_genus', 'host_family', 'detail', 'db_matched_name'],
+         numeric=['coverage', 'depth', 'reads', 'tpm']),
 
     # ============ structures 结构 ============
     dict(id='structures.rvpsd.species', path=None, format='custom', records=_rvpsd_species,
@@ -439,6 +583,13 @@ DATASETS = [
          description='Coverage atlas by species: available files, source counts and percentages.',
          pk='organism', filter=[], search=['organism'],
          numeric=['n_proteins', 'n_pdb', 'n_afdb', 'n_rvpsd', 'own_pct', 'any_pct']),
+    dict(id='structures.uniprot.index', path=None, format='custom', records=_uniprot_structures_index,
+         description='Per-protein structure index (structures_index.tsv, 7,857 plant-virus proteins): '
+                     'PDB IDs, AlphaFoldDB model, RVPSD model and BFVD/AF3/self-fold flags. '
+                     'Species counts: GET /api/v1/structures/uniprot/summary/{name}.',
+         pk='accession', filter=['reviewed', 'organism', 'has_pdb'],
+         search=['accession', 'entry', 'organism', 'protein_ids', 'sources'],
+         numeric=['length']),
 
     # ============ proteomes 基因组/蛋白组 ============
     dict(id='proteomes.coverage', path='src/db_builder/genome_proteome/coverage_report.tsv', format='tsv',
@@ -560,6 +711,35 @@ DATASETS = [
                  'domains', 'family_consensus'],
          numeric=['aa_len', 'family_size', 'family_n_species']),
 ]
+
+# ---------------------------------------------------------------------------
+# 2026-12-26: every virus-keyed bottom table now carries a stable PVDB-V id;
+# expose it as an exact filter on the corresponding API dataset.
+# ---------------------------------------------------------------------------
+_VIRUS_FK_DATASETS = {
+    'isolate.entities', 'isolate.accessions',
+    'reference.sequences', 'reference.refseqs', 'reference.clusters',
+    'reference.complete', 'reference.names', 'reference.species-canonical',
+    'reference.species-crosswalk', 'reference.segments',
+    'taxonomy.vmr', 'taxonomy.species', 'taxonomy.plant-crosswalk',
+    'taxonomy.begomovirus-components',
+    'hosts.range', 'primers.catalog', 'primers.top-species',
+    'gallery.photos', 'symptoms.table', 'features.proteins',
+    'genes.vsirna', 'associations.pairs', 'network.triplets',
+    'vectors.triplets', 'vectors.wur',
+    'structures.rvpsd.species', 'structures.rvpsd.proteins',
+    'structures.vad.species', 'structures.uniprot.proteins',
+    'structures.uniprot.reps', 'structures.uniprot.index',
+    'structures.uniprot.coverage',
+    'coverage.matrix', 'evidence.records', 'context.events',
+    'regulatory.status', 'literature.curated', 'onekp.associations',
+    'orf_annotation.lite_ref',
+    'protein_annotation.cds', 'protein_annotation.families',
+    'protein_annotation.conflicts', 'pamir.predictions',
+}
+for _vds in DATASETS:
+    if _vds.get('id') in _VIRUS_FK_DATASETS and 'virus_id' not in (_vds.get('filter') or []):
+        _vds['filter'] = list(_vds.get('filter') or []) + ['virus_id']
 
 # ---------------------------------------------------------------------------
 # PASSTHROUGH —— 结构化 JSON 文档原样透出（支持 ?pretty，ETag 协商缓存）
@@ -714,6 +894,7 @@ CUSTOM_ROUTES = [
     ('/api/v1/pamir/genomes/{accession}', 'GET', 'One viral genome with full gene annotation.'),
     ('/api/v1/structures/rvpsd/species/{name}', 'GET', 'One species with its full protein-model list.'),
     ('/api/v1/structures/vad/species/{key}', 'GET', 'One VAD species with its full protein list.'),
+    ('/api/v1/structures/uniprot/summary/{name}', 'GET', 'Species-level structure counts from structures_index.tsv: unique PDB IDs, AFDB models, RVPSD models, total = PDB + AFDB + RVPSD. Accepts common name, acronym, or ICTV binomial.'),
     ('/api/v1/phylo/molecular/{family}', 'GET', 'All molecular trees for one virus family.'),
     ('/api/v1/literature/years/{year}', 'GET', 'Curated papers for one year (e.g. 2024).'),
     ('/api/v1/differential/lexicon', 'GET', 'Host + symptom differential dictionary: 51 symptom tags (bilingual aliases), host alias map and top 500 hosts.'),
@@ -721,10 +902,12 @@ CUSTOM_ROUTES = [
 ]
 
 MODULE_LABELS = {
+    'viruses': 'Stable virus identities (PVDB-V) and alias registry',
     'isolate': 'Isolate entities (PVDB-I): sequence-derived isolate groups with member accessions, hosts and countries',
     'reference': 'Reference sequences (GenBank, curated ref, clusters)',
     'taxonomy': 'ICTV taxonomy (VMR MSL41)',
     'hosts': 'Host range analysis',
+    'onekp': 'OneKP virus-host association analysis',
     'primers': 'PCR/qPCR primer catalog',
     'gallery': 'Symptom photo gallery',
     'compounds': 'Antiviral compounds',

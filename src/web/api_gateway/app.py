@@ -4,9 +4,11 @@
 设计：所有端点只读 GET；通用数据集路由 + 文档透传 + 少量手写端点。
 数据清单与说明见 registry.py；接口目录 GET /api/v1，机器规范 openapi.json。
 """
+import csv
 import hashlib
 import json
 import os
+import re
 import threading
 import time
 
@@ -136,8 +138,9 @@ def _catalog():
         'name': 'Plant Virus Database Platform — REST API v1',
         'version': '1.0',
         'base_url': request.host_url.rstrip('/') + '/api/v1',
-        'license': 'MIT',
-        'src/web/site': '/help/api.html',
+        'license': 'MIT (code); CC BY 4.0 (original curated data) — see /license.html',
+        'docs': '/help/api.html',
+        'license_url': '/license.html',
         'openapi': '/api/v1/openapi.json',
         'conventions': {
             'pagination': 'page (1-based), page_size (default 50, max 1000); meta.total gives full count',
@@ -269,6 +272,28 @@ def _search_records(docs=None):
 
 _SEARCH_POOL = {'stamp': None, 'items': []}
 
+# Bounded result cache for /api/v1/search: identical queries (repeated by the
+# RAG evaluation and the agent) return in O(1) until the underlying data files
+# change — load_json reloads on mtime change, so the doc object identities in
+# the cache key change too.
+_SEARCH_RESULT_CACHE = {}
+_SEARCH_RESULT_LOCK = threading.Lock()
+_SEARCH_RESULT_MAX = 512
+_SEARCH_RESULT_STAMP = {'stamp': None}
+
+
+def _search_fuzzy_limits():
+    """Caps for Pass-2 fuzzy matching (env-overridable, deterministic)."""
+    try:
+        max_checks = int(os.environ.get('PVDB_SEARCH_FUZZY_MAX', '6000') or 6000)
+    except ValueError:
+        max_checks = 6000
+    try:
+        budget_s = float(os.environ.get('PVDB_SEARCH_FUZZY_BUDGET_S', '2.0') or 2.0)
+    except ValueError:
+        budget_s = 2.0
+    return max(0, max_checks), max(0.0, budget_s)
+
 
 def _search_pool(dtype=None):
     """Precomputed (record, haystack) pairs; rebuilt only when the file changes."""
@@ -299,6 +324,17 @@ def global_search():
     all_docs = _search_docs()
     total_index = sum(int(d.get('meta', {}).get('total') or 0) for d in all_docs)
     docs = _search_docs(dtype) if dtype else all_docs
+    docs_stamp = tuple(id(d) for d in all_docs)
+    cache_key = (q, dtype or '', limit)
+    with _SEARCH_RESULT_LOCK:
+        if _SEARCH_RESULT_STAMP['stamp'] != docs_stamp:
+            _SEARCH_RESULT_CACHE.clear()
+            _SEARCH_RESULT_STAMP['stamp'] = docs_stamp
+        cached_hits = _SEARCH_RESULT_CACHE.get(cache_key)
+    if cached_hits is not None:
+        return _json({'meta': {'total_index': total_index,
+                               'returned': len(cached_hits), 'q': q, 'type': dtype},
+                      'data': cached_hits})
     # ICTV/NCBI 互查 + 拼写容错：别名索引把查询扩展到同一物种的其它写法
     terms = [t.lower() for t in q_terms(q)]
     idx = getattr(_VIRUS_NAMES, 'names', None) if _VIRUS_NAMES is not None else None
@@ -314,13 +350,27 @@ def global_search():
         elif idx is not None and idx.ready and rec.get('t') in (None, 'virus'):
             fuzzy_pool.append(rec)
     # Pass 2: fuzzy alias matching only when substring search is short.
+    # Bounded in both candidate count and wall-clock budget so a pathological
+    # query can never pin a worker thread indefinitely.
     if len(hits) < limit and fuzzy_pool:
+        max_checks, budget_s = _search_fuzzy_limits()
+        deadline = time.monotonic() + budget_s if budget_s else None
+        checked = 0
         for rec in fuzzy_pool:
+            if max_checks and checked >= max_checks:
+                break
+            if deadline is not None and time.monotonic() > deadline:
+                break
+            checked += 1
             names = [rec.get('n') or ''] + [a for a in (rec.get('a') or [])]
             if any(n and idx.matches(q, n) for n in names):
                 hits.append(rec)
                 if len(hits) >= limit:
                     break
+    with _SEARCH_RESULT_LOCK:
+        if len(_SEARCH_RESULT_CACHE) >= _SEARCH_RESULT_MAX:
+            _SEARCH_RESULT_CACHE.clear()
+        _SEARCH_RESULT_CACHE[cache_key] = list(hits)
     return _json({'meta': {'total_index': total_index,
                            'returned': len(hits), 'q': q, 'type': dtype},
                   'data': hits})
@@ -481,10 +531,16 @@ def virus360_profile(name):
         import virus360
     except Exception as e:
         return _err(500, 'virus360 module unavailable: %s' % str(e)[:80])
+    # The cross-module profile is useful without waiting for the slow RAG
+    # synthesis; callers such as the in-product Agent pass knowledge=0 and
+    # use knowledge_search/knowledge_query separately when needed.
+    raw_knowledge = str(request.args.get('knowledge', '1')).strip().lower()
+    include_knowledge = raw_knowledge not in ('0', 'false', 'no', 'off')
+    kurl = (os.environ.get('KNOWLEDGE360_URL', 'http://127.0.0.1:5002/query')
+            if include_knowledge else '')
     prof = virus360.build_profile(
         name, ROOT, getattr(_VIRUS_NAMES, 'names', None),
-        knowledge_url=os.environ.get('KNOWLEDGE360_URL',
-                                     'http://127.0.0.1:5002/query'))
+        knowledge_url=kurl)
     if not prof.get('ok'):
         return _err(404, prof.get('error', 'cannot resolve virus name'))
     return _json(prof)
@@ -535,6 +591,136 @@ def pamir_genome(acc):
     if g is None:
         return _err(404, 'genome not found: %s' % acc)
     return _json({'data': {'accession': acc, **g}})
+
+
+_STRUCTURE_INDEX = {"key": None, "species": {}}
+_STRUCTURE_INDEX_LOCK = threading.Lock()
+_NAME_STOPWORDS = {"virus", "viroid", "satellite", "rna", "dna", "isolate", "strain"}
+
+
+def _ncanon_name(value):
+    return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
+
+
+def _structure_species_index():
+    path = os.path.join(ROOT, 'src/tools/uniprot_structures/structures_index.tsv')
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        return {}
+    with _STRUCTURE_INDEX_LOCK:
+        if _STRUCTURE_INDEX["key"] == mtime:
+            return _STRUCTURE_INDEX["species"]
+    species = {}
+    try:
+        with open(path, encoding='utf-8', errors='replace', newline='') as fh:
+            for row in csv.DictReader(fh, delimiter='\t'):
+                org = (row.get('organism') or '').strip()
+                if not org:
+                    continue
+                ent = species.get(org)
+                if ent is None:
+                    ent = species[org] = {"organism": org, "rows": 0, "pdb_ids": set(),
+                                          "afdb": 0, "rvpsd": 0, "af3": 0}
+                ent["rows"] += 1
+                for pid in (row.get('pdb_ids') or '').split(';'):
+                    if pid.strip():
+                        ent["pdb_ids"].add(pid.strip())
+                if (row.get('afdb_model') or '').strip():
+                    ent["afdb"] += 1
+                if (row.get('rvpsd_model') or '').strip():
+                    ent["rvpsd"] += 1
+                if (row.get('af3_model') or '').strip():
+                    ent["af3"] += 1
+    except OSError:
+        return {}
+    with _STRUCTURE_INDEX_LOCK:
+        _STRUCTURE_INDEX["key"] = mtime
+        _STRUCTURE_INDEX["species"] = species
+    return species
+
+
+def _structure_aliases(name):
+    aliases = set()
+    base = _ncanon_name(name)
+    if base:
+        aliases.add(base)
+    names = getattr(_VIRUS_NAMES, 'names', None) if _VIRUS_NAMES is not None else None
+    if names is not None and getattr(names, 'ready', False):
+        try:
+            ids, variants = names.resolve(name)
+            ids = [i for i in (ids or []) if isinstance(i, int) and 0 <= i < len(names.canon)]
+            for variant in variants or []:
+                nv = _ncanon_name(variant)
+                if nv:
+                    aliases.add(nv)
+            for vid in ids:
+                nv = _ncanon_name(names.canon[vid])
+                if nv:
+                    aliases.add(nv)
+            idset = set(ids)
+            if idset:
+                for key, vids in names.alias.items():
+                    if idset & set(vids or ()):
+                        nk = _ncanon_name(key)
+                        if nk:
+                            aliases.add(nk)
+        except Exception:
+            pass
+    return {a for a in aliases if len(a) >= 3 and a not in _NAME_STOPWORDS}
+
+
+def _structure_match(org, aliases):
+    nm = _ncanon_name(org)
+    base = _ncanon_name(re.split(r"[\(\[]", org)[0])
+    acronyms = [a.strip().lower() for a in re.findall(r"\(([^()]+)\)", org)]
+    for alias in aliases:
+        if base == alias or base.startswith(alias + " ") or nm == alias or nm.startswith(alias + " "):
+            return True
+        if alias in acronyms:
+            return True
+    return False
+
+
+@app.route('/api/v1/structures/uniprot/summary/<path:name>')
+def structure_uniprot_summary(name):
+    qname = str(name or '').strip()
+    if not qname:
+        return _err(400, 'name is required')
+    species = _structure_species_index()
+    aliases = _structure_aliases(qname)
+    matched = [(org, ent) for org, ent in species.items() if _structure_match(org, aliases)]
+    if not matched:
+        return _err(404, 'no structure-index species matched: %s' % qname,
+                    query=qname, aliases=sorted(aliases)[:20])
+    pdb_ids = set()
+    afdb = rvpsd = af3 = rows = 0
+    entries = []
+    for org, ent in matched:
+        rows += ent['rows']
+        pdb_ids.update(ent['pdb_ids'])
+        afdb += ent['afdb']
+        rvpsd += ent['rvpsd']
+        af3 += ent['af3']
+        entries.append({'organism': org, 'proteins': ent['rows'],
+                        'pdb': len(ent['pdb_ids']), 'afdb': ent['afdb'],
+                        'rvpsd': ent['rvpsd'], 'af3': ent['af3']})
+    entries.sort(key=lambda e: (-e['proteins'], e['organism']))
+    counts = {'pdb': len(pdb_ids), 'afdb': afdb, 'rvpsd': rvpsd,
+              'total': len(pdb_ids) + afdb + rvpsd, 'af3': af3, 'proteins': rows}
+    try:
+        snapshot = time.strftime('%Y-%m-%d', time.gmtime(os.path.getmtime(
+            os.path.join(ROOT, 'src/tools/uniprot_structures/structures_index.tsv'))))
+    except OSError:
+        snapshot = ''
+    return _json({'meta': {'query': qname,
+                           'source': 'src/tools/uniprot_structures/structures_index.tsv',
+                           'matched_species': len(entries), 'snapshot': snapshot,
+                           'rule': 'unique PDB IDs + protein rows with AlphaFoldDB model '
+                                   '+ protein rows with RVPSD model'},
+                  'data': {'query': qname, 'aliases': sorted(aliases)[:20],
+                           'counts': counts, 'pdb_ids': sorted(pdb_ids),
+                           'species': entries[:40], 'proteins': rows}})
 
 
 @app.route('/api/v1/structures/rvpsd/species/<path:name>')
