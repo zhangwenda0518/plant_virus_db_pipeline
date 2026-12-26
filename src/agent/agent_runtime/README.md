@@ -53,8 +53,9 @@ Patterns borrowed from PhageAgent-MCP (reviewed 2026-12-18):
   (`{"condition": "...", "max_blocks": 2}` or a string) adds a session-scoped
   completion condition; an independent tool-less evaluator judges the stop
   boundary (`allow` / `block` with reason fed back into the loop / `impossible`
-  / `defer` when tasks are pending / `error`), bounded by `max_blocks` and
-  `max_steps`; outcomes are surfaced as `payload["goal"]` and session events.
+  / `defer` when tasks are pending / `error`), bounded by `max_blocks`; outcomes are surfaced as
+  `payload["goal"]` and session events. The main chat loop has no default step cap
+  (`max_steps` is optional and only used internally by bounded subagents/workflows).
 - **Feedback metrics**: `POST /api/agent/feedback` records explicit
   (`up`/`down` or 1–5) and implicit feedback counters (no free text/user ids);
   `/api/agent/metrics` exposes `feedback.total/positive_rate/by_reason`.

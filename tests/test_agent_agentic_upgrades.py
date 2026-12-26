@@ -304,6 +304,27 @@ def test_agent_loop_nudges_agentic_retrieval_when_verification_fails():
     assert any(s.get("tool") == "agentic_retrieval" for s in out.get("steps") or [])
 
 
+def test_main_loop_runs_past_old_step_cap_without_max_steps():
+    from agent_runtime.agent_loop import AgentLoop
+
+    reg = _registry_with("echo_tool")
+    state = {"calls": 0}
+
+    def llm(messages, tools):
+        state["calls"] += 1
+        if state["calls"] <= 14:
+            return {"role": "assistant", "content": "", "tool_calls": [{
+                "id": "c%d" % state["calls"], "type": "function",
+                "function": {"name": "echo_tool", "arguments": json.dumps({"q": "v%d" % state["calls"]})}}]}
+        return {"role": "assistant", "content": "Final after 14 tool rounds."}
+
+    out = AgentLoop(reg, llm).run("multi-step research question")
+    assert out["stopped"] == "final"
+    assert out["tool_calls"] == 14
+    assert not out.get("step_limit_reached")
+    assert out["answer"] == "Final after 14 tool rounds."
+
+
 def test_step_limit_bounded_synthesis_metadata():
     from agent_runtime.agent_loop import AgentLoop
 

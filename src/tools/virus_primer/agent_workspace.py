@@ -1754,7 +1754,6 @@ def register_agent_workspace_routes(app, *, config: Optional[Dict[str, str]] = N
             "workspace_scope": browser_scope(owner),
             "history_retention_days": retention_days,
             "retention_basis": {"conversation": "updated_at", "upload": "created_at"},
-            "max_steps": 16,
             "context_budget_chars": context_budget_chars,
             "limits": {
                 "projects": MAX_PROJECTS,

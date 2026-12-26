@@ -199,7 +199,8 @@ def test_duplicate_calls_and_empty_response():
         if not tools:return dict(content='')
         return dict(content='',tool_calls=[dict(id='t'+str(len(messages)),type='function',function=dict(name='pvdp_output_guide',arguments='{"tool":"demo"}'))])
     out=AgentLoop(reg,llm).run('查一下文件说明')
-    assert out['tool_calls']==1 and out['answer'] and out['stopped']=='max_steps'
+    assert out['tool_calls']==1 and out['answer'] and out['stopped']=='final'
+    assert not out.get('step_limit_reached')
     assert AgentLoop(reg,lambda *a:dict(content='  ')).run('问题')['answer']
 
 

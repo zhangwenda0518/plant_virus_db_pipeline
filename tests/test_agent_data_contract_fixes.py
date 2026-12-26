@@ -137,14 +137,15 @@ def test_submit_analysis_rejects_non_end_to_end_tools(tmp_path):
     assert tools["taxablast"]["server_submittable"] is False
 
 
-def test_default_max_steps_budget():
+def test_main_agent_has_no_default_max_steps_cap():
     import agent_chat
-    assert agent_chat.MAX_STEPS_DEFAULT == 16
-    assert agent_chat.MAX_STEPS_CAP == 16
-    assert agent_chat.default_max_steps("What hosts does TYLCV infect?") == 16
-    assert agent_chat.default_max_steps(
-        "Identify the virus, annotate ORFs, and then build a full workflow summary") == 16
-    assert agent_chat.default_max_steps("比较两套数据并逐步说明") == 16
+    assert not hasattr(agent_chat, "MAX_STEPS_DEFAULT")
+    assert not hasattr(agent_chat, "MAX_STEPS_CAP")
+    assert not hasattr(agent_chat, "default_max_steps")
+    js = (ROOT / "src/web/site/agent/agent.js").read_text(encoding="utf-8")
+    assert "maxSteps" not in js and "max_steps: Number(state.maxSteps)" not in js
+    ws = (ROOT / "src/tools/virus_primer/agent_workspace.py").read_text(encoding="utf-8")
+    assert '"max_steps": 16' not in ws
 
 
 def test_fast_lookup_and_scenarios_are_wired_in_frontend():
@@ -202,3 +203,82 @@ def test_quick_hint_is_wired_in_frontend():
     assert 'id="quick-hint"' in html
     assert ".ag-quick-hint" in css
     assert "function updateQuickHint" in js and "updateQuickHint();" in js
+
+
+def test_get_structures_family_coverage_counts():
+    import agent_runtime.pvdb_tools as pvdb_tools
+
+    class _FakeApi:
+        def get_json(self, path, params=None):
+            if path == "taxonomy/species":
+                if params["Family"] != "Geminiviridae":
+                    return {"meta": {"total": 0}, "data": []}
+                return {"meta": {"total": 3}, "data": [
+                    {"Species": "Begomovirus a", "Genus": "Begomovirus",
+                     "Family": "Geminiviridae", "virus_id": "PVDB-V001"},
+                    {"Species": "Begomovirus b", "Genus": "Begomovirus",
+                     "Family": "Geminiviridae", "virus_id": "PVDB-V002"},
+                    {"Species": "Mastrevirus c", "Genus": "Mastrevirus",
+                     "Family": "Geminiviridae", "virus_id": "PVDB-V003"},
+                ]}
+            if path == "structures/uniprot.coverage":
+                return {"meta": {"total": 3}, "data": [
+                    {"organism": "Happy virus", "virus_id": "PVDB-V001", "n_proteins": 10,
+                     "n_pdb": 1, "n_afdb": 0, "n_rvpsd": 2, "n_af3": 1, "n_esm": 0,
+                     "n_homology": 5, "n_own_structure": 10, "n_any": 10, "n_none": 0},
+                    {"organism": "Happy strain", "virus_id": "PVDB-V001", "n_proteins": 4,
+                     "n_pdb": 0, "n_afdb": 0, "n_rvpsd": 0, "n_af3": 0, "n_esm": 4,
+                     "n_homology": 0, "n_own_structure": 4, "n_any": 4, "n_none": 0},
+                    {"organism": "Other family virus", "virus_id": "PVDB-V999",
+                     "n_proteins": 99, "n_pdb": 9, "n_any": 99},
+                ]}
+            raise AssertionError("unexpected path " + str(path))
+
+    out = pvdb_tools._get_structures_family(_FakeApi(), "Geminiviridae")
+    assert out["level"] == "family" and out["found"] is True
+    assert out["counts"]["species"] == 3 and out["counts"]["genera"] == 2
+    assert out["counts"]["coverage_rows"] == 2
+    assert out["counts"]["virus_ids_with_coverage"] == 1
+    assert out["counts"]["taxonomy_species_without_coverage"] == 2
+    assert out["field_totals"]["n_proteins"] == 14
+    assert out["field_totals"]["n_pdb"] == 1
+    assert out["source_rows"]["any"] == 2 and out["source_rows"]["none"] == 0
+    assert out["sample_coverage_rows"][0]["organism"] == "Happy virus"
+    missing = pvdb_tools._get_structures_family(_FakeApi(), "NoSuchFamily")
+    assert missing["found"] is False
+
+
+def test_control_measure_argument_tolerance_and_catalog_warning():
+    import agent_runtime.pvdb_tools as pvdb_tools
+
+    class _FakeApi:
+        def __init__(self):
+            self.calls = []
+
+        def get_json(self, path, params=None):
+            self.calls.append((path, dict(params or {})))
+            if path == "":
+                return {"modules": {"taxonomy": {"datasets": ["taxonomy.species"]}},
+                        "custom_endpoints": []}
+            if path == "control/records":
+                if params.get("virus"):
+                    return {"meta": {"total": 0}, "data": []}
+                return {"meta": {"total": 2}, "data": [{"id": "m1"}, {"id": "m2"}]}
+            raise AssertionError("unexpected path " + str(path))
+
+    api = _FakeApi()
+    res = pvdb_tools._get_control_measures(api, {
+        "page_size": 500, "virus": "Tomato yellow leaf curl virus",
+        "category": "Management", "evidence": "official_status,unknown_class",
+    })
+    assert res["meta"]["total"] == 2 and "fallback" in res["meta"]
+    last = api.calls[-1][1]
+    assert last["page_size"] == 100
+    assert "category" not in last and "virus" not in last
+    assert last["q"] == "Tomato yellow leaf curl virus"
+    assert last["evidence"] == "official_status"
+    cat = pvdb_tools._api_catalog(api, {"module": "structure"})
+    assert cat["requested_module"] == "structure"
+    assert "unknown module" in cat["warning"] and "taxonomy" in cat["warning"]
+    assert "modules" in cat
+

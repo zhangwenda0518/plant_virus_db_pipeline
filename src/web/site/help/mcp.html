@@ -414,7 +414,7 @@ build_ncbi_submission(mode="batch", fasta="...", metadata_tsv="...") → batch_i
 <pre>POST /api/agent/chat
 {"message": "Tell me about tomato yellow leaf curl virus",
  "conversation": [{"role":"user","content":"..."}],
- "context": "hub", "confirm_mutating": false, "max_steps": 6}
+ "context": "hub", "confirm_mutating": false}
 
 # read-only tools run automatically; side-effecting tools stop at:
 {"ok": true, "stopped": "confirmation_required",
@@ -616,6 +616,37 @@ DELETE /api/agent/skills/{name}</pre>
   var refreshBtn = $('tok-refresh');
   if (refreshBtn) refreshBtn.onclick = load;
   load();
+})();
+</script>
+<script>
+(function(){
+  function slug(x){return String(x||'').replace(/[^A-Za-z0-9_.-]/g,'-');}
+  function markTools(){
+    var head=document.getElementById('tools');
+    var card=head&&head.nextElementSibling;
+    var tbl=card&&card.querySelector?card.querySelector('table'):null;
+    var rows=tbl?tbl.querySelectorAll('tr'):document.querySelectorAll('table tr');
+    Array.prototype.forEach.call(rows,function(tr){
+      var code=tr.querySelector&&tr.querySelector('td code');
+      if(!code)return;
+      var name=String(code.textContent||'').trim();
+      if(!/^[a-z][a-z0-9_]+$/.test(name))return;
+      tr.id='tool-'+slug(name);
+    });
+  }
+  function revealTool(){
+    try{
+      var h=decodeURIComponent(location.hash||'');
+      if(h.indexOf('#tool-')!==0)return;
+      var el=document.getElementById(h.slice(1));
+      if(!el)return;
+      el.scrollIntoView({block:'center'});
+      el.style.background='#fff3bf';
+    }catch(e){}
+  }
+  markTools();
+  revealTool();
+  window.addEventListener('hashchange',revealTool);
 })();
 </script>
 </body>

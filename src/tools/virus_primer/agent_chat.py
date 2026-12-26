@@ -160,23 +160,6 @@ except Exception:  # pragma: no cover
 MAX_MESSAGE_CHARS = 8000
 MAX_HISTORY_ITEMS = 12
 MAX_HISTORY_ITEM_CHARS = 2000
-MAX_STEPS_DEFAULT = 16
-MAX_STEPS_COMPLEX = 16
-MAX_STEPS_CAP = 16
-_COMPLEX_TASK_RE = re.compile(
-    r"(?:compare|comparison|workflow|end[- ]to[- ]end|annotat|identif|classif|"
-    r"step by step|multi[- ]?step|and then|"
-    r"比较|对比|全流程|注释|鉴定|分类|多步|逐步|然后|并且|同时|流程)", re.I)
-
-
-def default_max_steps(message: str) -> int:
-    """Per-turn step budget: 16 for complex/multi-part tasks, 12 otherwise."""
-    text = str(message or "")
-    if len(text) >= 160 or text.count("?") + text.count("？") >= 2:
-        return MAX_STEPS_COMPLEX
-    if _COMPLEX_TASK_RE.search(text):
-        return MAX_STEPS_COMPLEX
-    return MAX_STEPS_DEFAULT
 MAX_API_KEY_CHARS = 512
 CUSTOM_MODEL_RE = re.compile(r"^[A-Za-z0-9~][A-Za-z0-9._:/~-]{0,127}$")
 MAX_ALLOWED_TOOLS = 64
@@ -904,15 +887,6 @@ def register_agent_chat_routes(app, *, llm_factory: Optional[Callable[[Optional[
             mode = "deep"
         else:
             return None, _json_error("'mode' must be 'fast' or 'deep'.", 400, code="invalid_mode")
-        raw_max_steps = body.get("max_steps")
-        if raw_max_steps is None:
-            max_steps = default_max_steps(message)
-        else:
-            try:
-                max_steps = int(raw_max_steps)
-            except (TypeError, ValueError):
-                return None, _json_error("'max_steps' must be an integer.", 400)
-        max_steps = max(1, min(MAX_STEPS_CAP, max_steps))
         try:
             history = _clean_history(body.get("conversation"))
         except ValueError as exc:
@@ -948,7 +922,6 @@ def register_agent_chat_routes(app, *, llm_factory: Optional[Callable[[Optional[
             "acceptance": acceptance_contract or None,
             "request_id": request_id_field,
             "mode": mode,
-            "max_steps": max_steps,
             "history": history,
             "context": context,
             "user_key": user_key,
@@ -1643,8 +1616,8 @@ def register_agent_chat_routes(app, *, llm_factory: Optional[Callable[[Optional[
                 payload["message"] = ("Step limit reached; the final answer was synthesized from the "
                                       "collected tool results and verified.")
             else:
-                payload["message"] = ("Stopped at max_steps before a final answer; narrow the question "
-                                      "or raise max_steps (1-%d)." % MAX_STEPS_CAP)
+                payload["message"] = ("The agent stopped before producing a final answer; "
+                                      "please retry.")
         return payload
 
     def _audit_turn(req, result, comp, skill_names, allowed_tools, owner, started,
@@ -2222,7 +2195,7 @@ def register_agent_chat_routes(app, *, llm_factory: Optional[Callable[[Optional[
                         lazy_tools=tool_lazy_enabled)
                     result.setdefault("trace_id", trace_id)
                 else:
-                    loop = AgentLoop(registry, llm, max_steps=req["max_steps"], token_id=owner,
+                    loop = AgentLoop(registry, llm, token_id=owner,
                                      allowed_tools=_loop_allowed_tools(allowed_tools, skill_state),
                                      approval_policy=req.get("approval_policy") or "ask",
                                      plan_mode=bool(req.get("plan_mode")),
@@ -2481,7 +2454,7 @@ def register_agent_chat_routes(app, *, llm_factory: Optional[Callable[[Optional[
                         lazy_tools=tool_lazy_enabled)
                     result.setdefault("trace_id", trace_id)
                 else:
-                    loop = AgentLoop(registry, llm, max_steps=req["max_steps"], token_id=owner,
+                    loop = AgentLoop(registry, llm, token_id=owner,
                                      allowed_tools=_loop_allowed_tools(allowed_tools, skill_state),
                                      approval_policy=req.get("approval_policy") or "ask",
                                      plan_mode=bool(req.get("plan_mode")),

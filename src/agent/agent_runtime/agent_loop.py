@@ -62,8 +62,8 @@ from .verification import describe_evidence_scope, verify_answer
 
 DEFAULT_LLM_URL = "https://api.deepseek.com/v1/chat/completions"
 ALLOWED_LLM_HOST = "api.deepseek.com"
-PROMPT_VERSION = "2026-12-26.2"
-MAX_STEPS_DEFAULT = 12
+PROMPT_VERSION = "2026-12-26.3"
+MAX_STEPS_DEFAULT = None
 MAX_TOOL_CALLS_PER_STEP = 8
 MAX_TURN_TOOL_RESULT_CHARS = 240_000
 # Aligned with the 2M-character context budget cap plus bounded tool/system
@@ -281,6 +281,7 @@ ask for clarification, never merge counts. Expected outputs are not actual files
    identity.species as the ICTV canonical name, identity.common_name only as
    display text, and carry identity.virus_id (stable PVDB-V id) when comparing
    modules; aliases in data rows (e.g. Kromnek Virus) are not separate species.
+   Always write identity.virus_id in full as PVDB-Vxxxxx (never abbreviate to Vxxxxx).
 3. Prefer virus_profile(name) for "tell me about X" and call it directly as your
    first tool with the user's name/acronym (it resolves aliases internally; do
    not spend a separate resolve_virus_name turn for a simple profile). Use
@@ -304,6 +305,36 @@ ask for clarification, never merge counts. Expected outputs are not actual files
    candidates with get_structures. For "how is virus V with host H classified
    in OneKP", call onekp_association(virus=V, host=H) and state only its
    returned category label.
+3d. For a single virus structure question call get_structures(name=V). For a
+   family-level structure coverage question (e.g. "UniProt structure coverage
+   counts for Geminiviridae"), call get_structures(family="Geminiviridae") ONCE;
+   never pass a family name as name, and do not probe with dataset_query,
+   aggregate_dataset, api_catalog or fetch_document.
+3e. For "symptoms and control measures" questions, call virus_profile(name=...)
+   and get_control_measures(q=<common name or acronym>) together. Use q for
+   common names/acronyms, use virus only for an exact ICTV species name, and
+   never invent control-measure category values.
+3f. "Tell me about X and its <module>" is a module-specific request, not a
+   profile-only summary: in the SAME assistant step call virus_profile(name=X)
+   AND the dedicated module retrieval tool(s) for what was asked:
+   hosts -> dataset_query(dataset="hosts.range", q=<name>);
+   vectors -> dataset_query(dataset="vectors.triplets", q=<name>);
+   primers -> search_primers(q=<name>);
+   structures -> get_structures(name=<name>);
+   photos -> dataset_query(dataset="gallery.photos", q=<name>);
+   symptoms -> dataset_query(dataset="symptoms.table", q=<name>);
+   diseases -> search_diseases(q=<name>);
+   control -> get_control_measures(q=<name>);
+   sequences -> dataset_query(dataset="reference.refseqs", q=<name>) or get_sequence(accessions=...);
+   literature/knowledge -> literature_fulltext(q=<name>) or agentic_retrieval(query=...).
+   Use the dedicated query total/rows in the answer and never stop after
+   virus_profile alone when the user explicitly asked for one of these modules.
+3g. For comparative, ranking, grouping, filtering or analytical questions,
+   actively use the most specific analysis tool(s) in parallel where possible:
+   aggregate_dataset, cohort_report, find_viruses_with_structures,
+   onekp_association, get_molecular_phylogeny, sequence_stats, get_sequence,
+   parallel_research. Do not answer from a single profile summary when the
+   question requires grouping, comparisons, cross-virus counts or synthesis.
 4. For analysis requests, list_analysis_tools() first, then submit_analysis()
    and poll get_analysis_status(). Never claim a task completed unless the
    tool says status=completed.
@@ -385,7 +416,10 @@ ask for clarification, never merge counts. Expected outputs are not actual files
 19. For a simple virus overview ("tell me about X"), lead with a 1-2 sentence
     direct summary: accepted identity, primary host, host-range summary, and
     the main vector when relevant. Then give only the details the user asked
-    for (for example, hosts) and at most 1-2 material caveats. Do NOT append
+    for (for example, hosts) and at most 1-2 material caveats. For a
+    module-specific request (and its hosts/vectors/primers/structures/...),
+    include the dedicated module tool result, not only the profile summary.
+    Do NOT append
     unrequested primers/symptoms/photos/structures/compounds/literature
     counts, genome-component anomalies, "other coverage" sections, or
     next-query suggestions. Keep tool-error narration to one short sentence;
@@ -1122,7 +1156,7 @@ def _normalise_message(msg: Dict[str, Any]) -> Dict[str, Any]:
 class AgentLoop:
     def __init__(self, registry: ToolRegistry,
                  llm: Callable[[List[Dict[str, Any]], List[Dict[str, Any]]], Dict[str, Any]],
-                 *, max_steps: int = MAX_STEPS_DEFAULT,
+                 *, max_steps: Optional[int] = MAX_STEPS_DEFAULT,
                  token_id: str = "in-product",
                  snapshot: Optional[str] = None,
                  allowed_tools: Optional[List[str]] = None,
@@ -1139,7 +1173,7 @@ class AgentLoop:
         self.hooks = hooks if callable(getattr(hooks, "trigger", None)) else None
         self.registry_version = _registry_version(registry)
         self.llm = llm
-        self.max_steps = max(1, int(max_steps))
+        self.max_steps = None if max_steps is None else max(1, int(max_steps))
         self.token_id = token_id
         self.snapshot = snapshot or registry.snapshot or snapshot_date()
         self.token_meter = TokenMeter.from_env()
@@ -1160,6 +1194,10 @@ class AgentLoop:
                 self.registry, core_names=core_tools)
             if self._tool_search_state is not None and self._allowed_names is not None:
                 self._allowed_names.add("tool_search")
+
+    def _can_continue(self, step_no: int) -> bool:
+        """No default step cap; only an explicitly passed max_steps bounds a run."""
+        return self.max_steps is None or step_no < self.max_steps
 
     def _emit(self, emit: Optional[Callable[[str, Dict[str, Any]], Any]],
               event: str, payload: Dict[str, Any]) -> None:
@@ -1607,7 +1645,9 @@ class AgentLoop:
             if labels:
                 return '本轮未完成全部核对。已取得以下数据集的结果，请查看下方记录：' + '、'.join(labels[:8]) + '。未核实的数字不作结论。'
             return ('本轮没有生成完整结论。' + ('已返回的结果见下方卡片。' if cards else '尚未获得可核验的记录，请补充数据集或筛选范围后重试。'))
-        for step_no in range(1, self.max_steps + 1):
+        step_no = 0
+        while self.max_steps is None or step_no < self.max_steps:
+            step_no += 1
             _check_budget()
             if verification_revised:
                 if revision_max_step is not None and step_no > revision_max_step:
@@ -1926,7 +1966,7 @@ class AgentLoop:
                         "LLM response was truncated before any visible answer (finish_reason=%s)"
                         % (last_llm_meta.get("finish_reason") or "unknown"))
                 if (content and last_llm_meta.get("truncated")
-                        and truncation_retries < 1 and step_no < self.max_steps):
+                        and truncation_retries < 1 and self._can_continue(step_no)):
                     truncation_retries += 1
                     messages.append({"role": "assistant", "content": content})
                     session_log.append("context/message", {
@@ -1946,7 +1986,7 @@ class AgentLoop:
                     continue
                 if (require_tool_evidence and content
                         and not any(not s.get("is_error") for s in steps)
-                        and live_recheck_nudges < 1 and step_no < self.max_steps):
+                        and live_recheck_nudges < 1 and self._can_continue(step_no)):
                     live_recheck_nudges += 1
                     messages.append({"role": "assistant", "content": content})
                     session_log.append("context/message", {
@@ -2018,7 +2058,7 @@ class AgentLoop:
                     and not acceptance_state.get("accepted")
                     and acceptance_state.get("revise_needed"))
                 if (content and enable_verification and enable_revision
-                        and agentic_retrieval_nudges < 1 and step_no < self.max_steps
+                        and agentic_retrieval_nudges < 1 and self._can_continue(step_no)
                         and (verification.get("needs_revision")
                              or verification.get("status") in ("warning", "failed")
                              or bool(verification.get("unverified_claims")))
@@ -2051,7 +2091,7 @@ class AgentLoop:
                     continue
                 if (content and enable_verification and enable_revision
                         and (verification.get("needs_revision") or acceptance_needs_revision)
-                        and revision_count < max_revisions and step_no < self.max_steps):
+                        and revision_count < max_revisions and self._can_continue(step_no)):
                     revision_count += 1
                     verification_revised = True
                     verification_initial = verification
@@ -2098,7 +2138,7 @@ class AgentLoop:
                             "step": step_no, "action": "continue",
                             "reason": stop_reason[:300], "block": stop_hook_blocks,
                         })
-                        if stop_hook_blocks <= max_stop_hook_blocks and step_no < self.max_steps:
+                        if stop_hook_blocks <= max_stop_hook_blocks and self._can_continue(step_no):
                             messages.append({"role": "assistant", "content": answer})
                             stop_continue_msg = "Stop hook: do not finish yet. %s" % stop_reason
                             messages.append({"role": "user", "content": stop_continue_msg})
@@ -2142,7 +2182,7 @@ class AgentLoop:
                                         empty_response=empty_response)
                     if decision.action == "block":
                         goal_state["blocks"] += 1
-                        if goal_state["blocks"] > goal_spec.max_blocks or step_no >= self.max_steps:
+                        if goal_state["blocks"] > goal_spec.max_blocks or not self._can_continue(step_no):
                             goal_state["status"] = "block_limit"
                             return _summary(answer, "goal_blocked", verification=verification,
                                             empty_response=empty_response)
@@ -2579,8 +2619,12 @@ class AgentLoop:
             except Exception:
                 acceptance_state = None
         self._emit(emit,'text-delta',{'step':step_no+1,'delta':answer})
-        out = _summary(answer, 'max_steps', verification=verification)
+        hit_step_cap = self.max_steps is not None and step_no >= self.max_steps
+        out = _summary(answer, 'max_steps' if hit_step_cap else 'final', verification=verification)
         if synthesized_final:
-            out['finalization'] = 'bounded_synthesis_after_step_limit'
-            out['step_limit_reached'] = True
+            if hit_step_cap:
+                out['finalization'] = 'bounded_synthesis_after_step_limit'
+                out['step_limit_reached'] = True
+            else:
+                out['finalization'] = 'bounded_synthesis'
         return out

@@ -1469,3 +1469,25 @@ html[data-theme="dark"] .ag-downgrade-banner { background: rgba(181, 64, 56, .18
 .ag-datahub-loading, .ag-datahub-empty { padding: 18px 6px; }
 
 .ag-quick-hint { margin: 6px 0 0; font-size: 11.5px; font-weight: 600; color: var(--ag-accent); }
+
+/* Answer sources/resources row and rich profile card (2026-12-26) */
+.ag-answer-sources, .ag-answer-resources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; font-size: 11.5px; }
+.ag-answer-resources { margin-top: 4px; }
+.ag-resource-link { color: var(--ag-accent-strong); text-decoration: none; border: 1px solid var(--ag-line); border-radius: 6px; padding: 1px 8px; background: var(--ag-panel-2); }
+.ag-resource-link:hover { border-color: var(--ag-accent); background: var(--ag-accent-soft); }
+.ag-source-note { color: var(--ag-muted); font-size: 11px; margin-left: 2px; }
+.ag-profile-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 7px; font-size: 12.5px; }
+.ag-profile-identity strong { font-size: 13px; }
+.ag-profile-zh, .ag-profile-species { color: var(--ag-muted); }
+.ag-profile-badge { border: 1px solid var(--ag-line); border-radius: 999px; padding: 0 6px; font-size: 11px; background: var(--ag-panel-3); }
+.ag-profile-identity code { background: var(--ag-accent-soft); border-radius: 4px; padding: 0 5px; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+.ag-profile-host-summary { margin: 6px 0 4px; font-size: 12px; color: var(--ag-ink-2); }
+.ag-host-chart { margin-top: 8px; border-top: 1px dashed var(--ag-line); padding-top: 7px; }
+.ag-host-chart-title { font-weight: 650; margin-bottom: 4px; font-size: 12px; }
+.ag-host-row { display: grid; grid-template-columns: minmax(110px, 210px) minmax(80px, 1fr) auto; gap: 8px; align-items: center; margin: 3px 0; font-size: 11.5px; }
+.ag-host-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-host-track { height: 8px; background: var(--ag-panel-3); border-radius: 4px; overflow: hidden; }
+.ag-host-fill { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--ag-accent), #2c6e49); }
+.ag-host-val { font-variant-numeric: tabular-nums; color: var(--ag-muted); }
+.ag-link-note { margin-top: 5px; color: var(--ag-muted); font-size: 11px; line-height: 1.4; }
+.ag-profile-vectors { margin-top: 6px; font-size: 12px; }
